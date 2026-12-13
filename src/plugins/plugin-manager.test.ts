@@ -25,6 +25,7 @@ import { StickerViewModel } from '../viewmodels/sticker.vm.js';
 import { FishingStore } from '../models/fishing.store.js';
 import { AmongUsViewModel } from '../viewmodels/among-us.vm.js';
 import { PublicPriceViewModel } from '../viewmodels/public-price.vm.js';
+import { CitizenRefViewModel } from '../viewmodels/citizen-ref.vm.js';
 import { PluginManager } from './plugin-manager.js';
 
 function createKursViewModel(): KursViewModel {
@@ -365,6 +366,45 @@ function createPublicPriceViewModel(): PublicPriceViewModel {
   });
 }
 
+function createCitizenRefViewModel(): CitizenRefViewModel {
+  const detail = {
+    kind: 'detail' as const,
+    item: {
+      code: '62019',
+      level: 'kelompok' as const,
+      parent: '6201',
+      title: 'AKTIVITAS PEMROGRAMAN KOMPUTER LAINNYA',
+      description: 'Kegiatan pemrograman perangkat lunak.',
+    },
+    ancestors: [],
+    children: [],
+  };
+  return new CitizenRefViewModel({
+    validatePlate: async () => ({
+      valid: true,
+      plate: 'K 1234 AA',
+      prefix: 'K',
+      regionName: 'Kabupaten Kudus',
+      sourceInstrument: 'Perpol No. 7 Tahun 2021',
+      effectiveDate: '2021-05-05',
+    }),
+    getPassportFees: async () => [{
+      feeCode: 'passport_biasa_nonelektronik_5y',
+      category: 'passport',
+      item: 'Paspor Biasa Nonelektronik',
+      unit: 'per permohonan',
+      amountIdr: 350_000,
+      location: 'Lampiran III',
+      sourceInstrument: 'PP Nomor 45 Tahun 2024',
+      effectiveDate: '2024-12-17',
+      sourceUrl: 'https://example.test/pp45.pdf',
+    }],
+    searchKbli: async () => detail,
+    getKbliDetail: async () => detail,
+    formatRupiah: (amount) => `Rp ${amount}`,
+  });
+}
+
 const delay = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 
@@ -406,6 +446,7 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
     ),
     amongUsVM: new AmongUsViewModel(),
     publicPriceVM: createPublicPriceViewModel(),
+    citizenRefVM: createCitizenRefViewModel(),
   };
 
   t.after(async () => {
@@ -517,9 +558,16 @@ test('built-in command plugins register metadata requirements and mandi works in
   for (const command of ['amongus', 'au', 'impostor', 'vote', 'tuduh']) {
     assert.equal(commands.includes(command), true);
   }
-  for (const command of ['sembako', 'pangan', 'hargapangan', 'het', 'bbm', 'ojol', 'tarifojol']) {
+  for (const command of [
+    'sembako', 'pangan', 'hargapangan', 'het', 'bbm', 'ojol', 'tarifojol',
+  ]) {
     assert.equal(commands.includes(command), true);
   }
+  for (const command of ['plat', 'cekplat', 'nopol', 'paspor', 'imigrasi', 'visa', 'kbli']) {
+    assert.equal(commands.includes(command), true);
+  }
+  assert.equal(commands.includes('nik'), false);
+  assert.equal(commands.includes('ceknik'), false);
 
   const services = {
     stickerVM: new StickerViewModel(),
@@ -546,6 +594,7 @@ test('built-in command plugins register metadata requirements and mandi works in
     ),
     amongUsVM,
     publicPriceVM: createPublicPriceViewModel(),
+    citizenRefVM: createCitizenRefViewModel(),
   };
   const fishingHelp = await manager.dispatch('mancing', {
     ...context,
@@ -655,6 +704,18 @@ test('built-in command plugins register metadata requirements and mandi works in
     args: [],
   }, services);
   assert.match(hetReply?.menuText || '', /Sumber: Refnusa/);
+  const plateReply = await manager.dispatch('plat', {
+    ...context,
+    command: 'plat',
+    args: ['K'],
+  }, services);
+  assert.match(plateReply?.menuText || '', /Kabupaten Kudus/);
+  const kbliReply = await manager.dispatch('kbli', {
+    ...context,
+    command: 'kbli',
+    args: ['62019'],
+  }, services);
+  assert.match(kbliReply?.menuText || '', /AKTIVITAS PEMROGRAMAN KOMPUTER LAINNYA/);
   const freeFireHelpReply = await manager.dispatch('ff', {
     ...context,
     command: 'ff',

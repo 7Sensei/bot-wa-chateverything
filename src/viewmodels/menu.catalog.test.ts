@@ -4,7 +4,8 @@ import { buildMenuMessages } from './menu.catalog.js';
 
 test('default menu lists features without command details', () => {
   const result = buildMenuMessages(undefined, '.', [
-    'ff', 'freefire', 'cekff', 'mandi', 'cekgila', 'mancing', 'amongus', 'sembako', 'het', 'bbm', 'ojol',
+    'ff', 'freefire', 'cekff', 'mandi', 'cekgila', 'mancing', 'amongus',
+    'sembako', 'het', 'bbm', 'ojol', 'plat', 'paspor', 'kbli',
   ]);
 
   assert.ok(result);
@@ -12,6 +13,7 @@ test('default menu lists features without command details', () => {
   assert.match(result.messages[0]!, /Stiker dan media/);
   assert.match(result.messages[0]!, /Game dan trivia/);
   assert.match(result.messages[0]!, /Hiburan & Fun/);
+  assert.match(result.messages[0]!, /Layanan Publik & Wilayah/);
   assert.doesNotMatch(result.messages[0]!, /\.s\b|Ubah gambar/i);
   assert.doesNotMatch(result.messages[0]!, /Free Fire|freefire/i);
 });
@@ -81,6 +83,13 @@ test('all menu lists registered commands without summaries', () => {
     'bbm',
     'ojol',
     'tarifojol',
+    'plat',
+    'cekplat',
+    'nopol',
+    'paspor',
+    'imigrasi',
+    'visa',
+    'kbli',
     'ff',
     'freefire',
     'cekff',
@@ -150,6 +159,9 @@ test('all menu lists registered commands without summaries', () => {
   assert.match(result.messages[0]!, /\.het\b/);
   assert.match(result.messages[0]!, /\.bbm\b/);
   assert.match(result.messages[0]!, /\.ojol\b/);
+  assert.match(result.messages[0]!, /\.plat\b/);
+  assert.match(result.messages[0]!, /\.paspor\b/);
+  assert.match(result.messages[0]!, /\.kbli\b/);
   assert.doesNotMatch(result.messages[0]!, /\.ff\b|\.freefire\b|\.cekff\b/i);
   assert.match(result.messages[0]!, /\.custom-plugin-command\b/);
   assert.doesNotMatch(result.messages[0]!, /Ubah gambar|Tampilkan ranking/);
@@ -190,6 +202,13 @@ test('detailed menu includes summaries and splits output into multiple messages'
     'bbm',
     'ojol',
     'tarifojol',
+    'plat',
+    'cekplat',
+    'nopol',
+    'paspor',
+    'imigrasi',
+    'visa',
+    'kbli',
     'ff',
     'freefire',
     'cekff',
@@ -244,6 +263,9 @@ test('detailed menu includes summaries and splits output into multiple messages'
   ));
   assert.ok(result.messages.some((message) =>
     /Cek harga pangan per komoditas\/provinsi, HET beras dan LPG, harga BBM subsidi, serta batas tarif ojek online.*\(\.sembako beras jateng, \.het wilayah, \.bbm pertalite, \.ojol zona 2\)/i.test(message)
+  ));
+  assert.ok(result.messages.some((message) =>
+    /Cari referensi asal plat nomor kendaraan, tarif PNBP paspor\/visa, serta kode dan uraian KBLI 2020.*\(\.plat K, \.paspor, \.visa, \.kbli 62019\)/i.test(message)
   ));
   assert.ok(result.messages.every((message) =>
     !/\.ff\b|\.freefire\b|\.cekff\b/i.test(message)

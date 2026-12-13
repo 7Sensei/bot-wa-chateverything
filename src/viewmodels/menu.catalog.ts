@@ -94,6 +94,11 @@ const MENU_GROUPS: readonly MenuGroup[] = [
         summary: 'Cek harga pangan per komoditas/provinsi, HET beras dan LPG, harga BBM subsidi, serta batas tarif ojek online (.sembako beras jateng, .het wilayah, .bbm pertalite, .ojol zona 2).',
         plugin: true,
       },
+      {
+        commands: ['plat', 'cekplat', 'nopol', 'paspor', 'imigrasi', 'visa', 'kbli'],
+        summary: 'Cari referensi asal plat nomor kendaraan, tarif PNBP paspor/visa, serta kode dan uraian KBLI 2020 (.plat K, .paspor, .visa, .kbli 62019).',
+        plugin: true,
+      },
     ],
   },
   {
