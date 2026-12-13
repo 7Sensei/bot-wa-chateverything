@@ -19,6 +19,7 @@ import type { StickerViewModel } from '../viewmodels/sticker.vm.js';
 import type { CekGilaViewModel } from '../viewmodels/cek-gila.vm.js';
 import type { FishingViewModel } from '../viewmodels/fishing.vm.js';
 import type { AmongUsViewModel } from '../viewmodels/among-us.vm.js';
+import type { PublicPriceViewModel } from '../viewmodels/public-price.vm.js';
 
 export interface PluginServices {
   stickerVM: StickerViewModel;
@@ -41,6 +42,7 @@ export interface PluginServices {
   cekGilaVM: CekGilaViewModel;
   fishingVM: FishingViewModel;
   amongUsVM: AmongUsViewModel;
+  publicPriceVM: PublicPriceViewModel;
 }
 
 export interface PluginResponse {

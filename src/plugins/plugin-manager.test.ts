@@ -24,6 +24,7 @@ import { FishingViewModel } from '../viewmodels/fishing.vm.js';
 import { StickerViewModel } from '../viewmodels/sticker.vm.js';
 import { FishingStore } from '../models/fishing.store.js';
 import { AmongUsViewModel } from '../viewmodels/among-us.vm.js';
+import { PublicPriceViewModel } from '../viewmodels/public-price.vm.js';
 import { PluginManager } from './plugin-manager.js';
 
 function createKursViewModel(): KursViewModel {
@@ -335,6 +336,35 @@ function createFreeFireViewModel(): FreeFireViewModel {
   });
 }
 
+function createPublicPriceViewModel(): PublicPriceViewModel {
+  return new PublicPriceViewModel({
+    getFoodCommodities: async () => [{
+      code: 'beras',
+      nameId: 'Beras',
+      nameEn: 'Rice',
+      unit: 'Rp/kg',
+      markets: ['tradisional'],
+      items: [],
+    }],
+    findProvince: async () => null,
+    getLatestFoodPrices: async () => ({
+      source: 'PIHPS',
+      sourceInstrument: 'PIHPS',
+      sourceUrl: 'https://example.test/food',
+      unit: 'Rp/kg',
+      priceType: 'province value',
+      market: null,
+      observedOnMax: '2026-12-11',
+      national: [],
+      prices: [],
+    }),
+    getHetPrices: async () => [],
+    getFuelPrices: async () => [],
+    getOjolTariffs: async () => [],
+    formatRupiah: (amount) => `Rp ${amount}`,
+  });
+}
+
 const delay = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 
@@ -375,6 +405,7 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
       () => 0.2
     ),
     amongUsVM: new AmongUsViewModel(),
+    publicPriceVM: createPublicPriceViewModel(),
   };
 
   t.after(async () => {
@@ -486,6 +517,9 @@ test('built-in command plugins register metadata requirements and mandi works in
   for (const command of ['amongus', 'au', 'impostor', 'vote', 'tuduh']) {
     assert.equal(commands.includes(command), true);
   }
+  for (const command of ['sembako', 'pangan', 'hargapangan', 'het', 'bbm', 'ojol', 'tarifojol']) {
+    assert.equal(commands.includes(command), true);
+  }
 
   const services = {
     stickerVM: new StickerViewModel(),
@@ -511,6 +545,7 @@ test('built-in command plugins register metadata requirements and mandi works in
       () => 0.2
     ),
     amongUsVM,
+    publicPriceVM: createPublicPriceViewModel(),
   };
   const fishingHelp = await manager.dispatch('mancing', {
     ...context,
@@ -608,6 +643,18 @@ test('built-in command plugins register metadata requirements and mandi works in
   }, services);
   assert.match(umkReply?.menuText || '', /UMK Kabupaten Kudus/);
   assert.match(umkReply?.menuText || '', /Sumber: Refnusa/);
+  const publicPriceHelp = await manager.dispatch('sembako', {
+    ...context,
+    command: 'sembako',
+    args: [],
+  }, services);
+  assert.match(publicPriceHelp?.menuText || '', /Panduan Harga Pangan/);
+  const hetReply = await manager.dispatch('het', {
+    ...context,
+    command: 'het',
+    args: [],
+  }, services);
+  assert.match(hetReply?.menuText || '', /Sumber: Refnusa/);
   const freeFireHelpReply = await manager.dispatch('ff', {
     ...context,
     command: 'ff',

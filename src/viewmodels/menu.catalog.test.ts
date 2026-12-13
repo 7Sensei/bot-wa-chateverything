@@ -4,7 +4,7 @@ import { buildMenuMessages } from './menu.catalog.js';
 
 test('default menu lists features without command details', () => {
   const result = buildMenuMessages(undefined, '.', [
-    'ff', 'freefire', 'cekff', 'mandi', 'cekgila', 'mancing', 'amongus',
+    'ff', 'freefire', 'cekff', 'mandi', 'cekgila', 'mancing', 'amongus', 'sembako', 'het', 'bbm', 'ojol',
   ]);
 
   assert.ok(result);
@@ -74,6 +74,13 @@ test('all menu lists registered commands without summaries', () => {
     'umk',
     'umr',
     'upah',
+    'sembako',
+    'pangan',
+    'hargapangan',
+    'het',
+    'bbm',
+    'ojol',
+    'tarifojol',
     'ff',
     'freefire',
     'cekff',
@@ -139,6 +146,10 @@ test('all menu lists registered commands without summaries', () => {
   assert.match(result.messages[0]!, /\.umk\b/);
   assert.match(result.messages[0]!, /\.umr\b/);
   assert.match(result.messages[0]!, /\.upah\b/);
+  assert.match(result.messages[0]!, /\.sembako\b/);
+  assert.match(result.messages[0]!, /\.het\b/);
+  assert.match(result.messages[0]!, /\.bbm\b/);
+  assert.match(result.messages[0]!, /\.ojol\b/);
   assert.doesNotMatch(result.messages[0]!, /\.ff\b|\.freefire\b|\.cekff\b/i);
   assert.match(result.messages[0]!, /\.custom-plugin-command\b/);
   assert.doesNotMatch(result.messages[0]!, /Ubah gambar|Tampilkan ranking/);
@@ -172,6 +183,13 @@ test('detailed menu includes summaries and splits output into multiple messages'
     'kodepos',
     'ump',
     'umk',
+    'sembako',
+    'pangan',
+    'hargapangan',
+    'het',
+    'bbm',
+    'ojol',
+    'tarifojol',
     'ff',
     'freefire',
     'cekff',
@@ -223,6 +241,9 @@ test('detailed menu includes summaries and splits output into multiple messages'
   ));
   assert.ok(result.messages.some((message) =>
     /Cek daftar dan riwayat upah minimum provinsi.*\(\.ump Jawa Tengah, \.ump semua, \.ump riwayat DKI Jakarta, \.umk Kota Bandung\)/i.test(message)
+  ));
+  assert.ok(result.messages.some((message) =>
+    /Cek harga pangan per komoditas\/provinsi, HET beras dan LPG, harga BBM subsidi, serta batas tarif ojek online.*\(\.sembako beras jateng, \.het wilayah, \.bbm pertalite, \.ojol zona 2\)/i.test(message)
   ));
   assert.ok(result.messages.every((message) =>
     !/\.ff\b|\.freefire\b|\.cekff\b/i.test(message)

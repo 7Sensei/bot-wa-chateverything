@@ -89,6 +89,11 @@ const MENU_GROUPS: readonly MenuGroup[] = [
         summary: 'Cek daftar dan riwayat upah minimum provinsi serta UMK kabupaten/kota (.ump Jawa Tengah, .ump semua, .ump riwayat DKI Jakarta, .umk Kota Bandung).',
         plugin: true,
       },
+      {
+        commands: ['sembako', 'pangan', 'hargapangan', 'het', 'bbm', 'ojol', 'tarifojol'],
+        summary: 'Cek harga pangan per komoditas/provinsi, HET beras dan LPG, harga BBM subsidi, serta batas tarif ojek online (.sembako beras jateng, .het wilayah, .bbm pertalite, .ojol zona 2).',
+        plugin: true,
+      },
     ],
   },
   {

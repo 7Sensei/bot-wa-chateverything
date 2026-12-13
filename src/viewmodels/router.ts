@@ -28,6 +28,7 @@ import { freeFireViewModel, FreeFireViewModel } from './freefire.vm.js';
 import { cekGilaViewModel, CekGilaViewModel } from './cek-gila.vm.js';
 import { fishingViewModel, FishingViewModel } from './fishing.vm.js';
 import { amongUsViewModel, AmongUsViewModel } from './among-us.vm.js';
+import { publicPriceViewModel, PublicPriceViewModel } from './public-price.vm.js';
 import { commandPluginManager, PluginManager } from '../plugins/plugin-manager.js';
 import { buildMenuMessages } from './menu.catalog.js';
 
@@ -69,7 +70,8 @@ export class CommandRouter {
     private readonly wageVM: WageViewModel = wageViewModel,
     private readonly freefireVM: FreeFireViewModel = freeFireViewModel,
     private readonly cekGilaVM: CekGilaViewModel = cekGilaViewModel,
-    private readonly fishingVM: FishingViewModel = fishingViewModel
+    private readonly fishingVM: FishingViewModel = fishingViewModel,
+    private readonly publicPriceVM: PublicPriceViewModel = publicPriceViewModel
   ) {}
   /**
    * Menghasilkan teks informasi kesehatan bot Termux (uptime, RAM, antrean, sesi aktif)
@@ -464,6 +466,7 @@ export class CommandRouter {
             cekGilaVM: this.cekGilaVM,
             fishingVM: this.fishingVM,
             amongUsVM: this.amongUsVM,
+            publicPriceVM: this.publicPriceVM,
           });
           return pluginResponse
             ? { handled: true, ...pluginResponse }

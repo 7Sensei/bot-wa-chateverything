@@ -1,0 +1,15 @@
+import type { CommandPlugin } from './plugin.types.js';
+
+const plugin: CommandPlugin = {
+  name: 'public-price',
+  commands: ['sembako', 'pangan', 'hargapangan', 'het', 'bbm', 'ojol', 'tarifojol'],
+  async handle(context, services) {
+    const rawInput = [context.command, ...context.args].join(' ');
+    return {
+      isMenu: true,
+      menuText: await services.publicPriceVM.handleCommand(rawInput),
+    };
+  },
+};
+
+export default plugin;
