@@ -1,0 +1,140 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { FunCheckViewModel } from './fun-check.vm.js';
+
+const firstJid = '6281111111111@s.whatsapp.net';
+const secondJid = '6282222222222@s.whatsapp.net';
+
+function context(rawInput = '') {
+  return {
+    rawInput,
+    senderJid: firstJid,
+    senderName: 'Budi',
+  };
+}
+
+test('khodam returns a funny name, element, power, side effect and target mention', () => {
+  const viewModel = new FunCheckViewModel(() => 0.5);
+  const result = viewModel.handleCommandResult('cekkhodam', {
+    ...context(),
+    mentionedJids: [secondJid],
+  });
+
+  assert.match(result.text, /Khodam @6282222222222/);
+  assert.match(result.text, /Elemen: \*(Api|Es|Listrik|Angin|Tanah|Bayangan|Wi-Fi)\*/);
+  assert.match(result.text, /Kesaktian: \*\d{1,3}%\*/);
+  assert.match(result.text, /Efek samping:/);
+  assert.deepEqual(result.mentions, [secondJid]);
+
+  const byName = viewModel.handleCommandResult('khodam', {
+    ...context('Budi'),
+  });
+  assert.match(byName.text, /Khodam Budi/);
+  assert.equal(byName.mentions, undefined);
+});
+
+test('jodoh pairs two mentions and returns both mention JIDs', () => {
+  const result = new FunCheckViewModel(() => 0.5).handleCommandResult(
+    'jodoh',
+    { ...context(), mentionedJids: [firstJid, secondJid] }
+  );
+  assert.match(result.text, /@6281111111111 💘 @6282222222222/);
+  assert.match(result.text, /Skor: \*\d{1,3}%\*/);
+  assert.match(result.text, /❤️|🖤/);
+  assert.match(result.text, /Status:/);
+  assert.match(result.text, /Ramalan:/);
+  assert.deepEqual(result.mentions, [firstJid, secondJid]);
+});
+
+test('jodoh pairs the sender with one mention or a replied-to sender', () => {
+  const viewModel = new FunCheckViewModel(() => 0.2);
+  const mentioned = viewModel.handleCommandResult('cekjodoh', {
+    ...context(),
+    mentionedJids: [secondJid],
+  });
+  assert.match(mentioned.text, /@6281111111111 💘 @6282222222222/);
+  assert.deepEqual(mentioned.mentions, [firstJid, secondJid]);
+
+  const replied = viewModel.handleCommandResult('jodoh', {
+    ...context(),
+    quotedSenderJid: secondJid,
+  });
+  assert.match(replied.text, /@6281111111111 💘 @6282222222222/);
+  assert.deepEqual(replied.mentions, [firstJid, secondJid]);
+});
+
+test('jodoh parses two manual names and pairs one name with the sender', () => {
+  const viewModel = new FunCheckViewModel(() => 0.8);
+  const twoNames = viewModel.handleCommandResult('jodoh', {
+    ...context('Budi & Siti'),
+  });
+  assert.match(twoNames.text, /Budi 💘 Siti/);
+  assert.equal(twoNames.mentions, undefined);
+
+  const oneName = viewModel.handleCommandResult('jodoh', {
+    ...context('Siti'),
+  });
+  assert.match(oneName.text, /@6281111111111 💘 Siti/);
+  assert.deepEqual(oneName.mentions, [firstJid]);
+
+  for (const names of ['Budi dan Siti', 'Budi, Siti']) {
+    const result = viewModel.handleCommandResult('jodoh', {
+      ...context(names),
+    });
+    assert.match(result.text, /Budi 💘 Siti/);
+  }
+});
+
+test('bucin, sultan and sabar use command-specific diagnoses and ten-box bars', () => {
+  const viewModel = new FunCheckViewModel(() => 0.5);
+  const checks = [
+    ['cekbucin', 'Kadar Kebucinan', 'Bucin menengah'],
+    ['ceksultan', 'Kondisi Kesultanan Dompet', 'Kelas menengah bahagia'],
+    ['ceksabar', 'Tingkat Kesabaran', 'Cukup tenang'],
+  ] as const;
+
+  for (const [command, title, diagnosis] of checks) {
+    const result = viewModel.handleCommandResult(command, context());
+    assert.match(result.text, new RegExp(title));
+    assert.match(result.text, /\[▓{5}░{5}\]/);
+    assert.match(result.text, new RegExp(diagnosis, 'i'));
+    assert.deepEqual(result.mentions, [firstJid]);
+  }
+});
+
+test('apakah and kapan answer supplied questions and explain when the question is missing', () => {
+  const viewModel = new FunCheckViewModel(() => 0);
+  const answer = viewModel.handleCommandResult('apakah', {
+    ...context('besok hujan?'),
+  });
+  assert.match(answer.text, /Pertanyaan: besok hujan\?/);
+  assert.match(answer.text, /Jawaban:/);
+
+  const when = viewModel.handleCommandResult('kapan', {
+    ...context('gajian?'),
+  });
+  assert.match(when.text, /Ramalan Waktu/);
+  assert.match(when.text, /Pertanyaan: gajian\?/);
+  assert.match(when.text, /Jawaban:/);
+
+  assert.match(
+    viewModel.handleCommandResult('apakah', context()).text,
+    /Sertakan pertanyaan.*\.apakah besok hujan/
+  );
+  assert.match(
+    viewModel.handleCommandResult('kapan', context()).text,
+    /Sertakan hal.*\.kapan gajian/
+  );
+});
+
+test('random scores include both zero and one hundred boundaries', () => {
+  const lowest = new FunCheckViewModel(() => 0)
+    .handleCommandResult('ceksabar', context());
+  assert.match(lowest.text, /Skor: \*0%\*/);
+  assert.match(lowest.text, /\[░{10}\]/);
+
+  const highest = new FunCheckViewModel(() => 1)
+    .handleCommandResult('ceksabar', context());
+  assert.match(highest.text, /Skor: \*100%\*/);
+  assert.match(highest.text, /\[▓{10}\]/);
+});

@@ -7,6 +7,8 @@ test('default menu lists features without command details', () => {
     'ff', 'freefire', 'cekff', 'mandi', 'cekgila', 'mancing', 'amongus',
     'sembako', 'het', 'bbm', 'ojol', 'plat', 'paspor', 'kbli',
     'c4', 'connect4', 'suit', 'rps', 'berburu', 'adventure',
+    'cekkhodam', 'khodam', 'jodoh', 'cekjodoh', 'cekbucin',
+    'ceksultan', 'ceksabar', 'apakah', 'kapan',
   ]);
 
   assert.ok(result);
@@ -25,6 +27,15 @@ test('all menu lists registered commands without summaries', () => {
     'mandi',
     'cekgila',
     'gila',
+    'cekkhodam',
+    'khodam',
+    'jodoh',
+    'cekjodoh',
+    'cekbucin',
+    'ceksultan',
+    'ceksabar',
+    'apakah',
+    'kapan',
     'mancing',
     'pancing',
     'fishing',
@@ -115,6 +126,15 @@ test('all menu lists registered commands without summaries', () => {
   assert.match(result.messages[0]!, /\.mandi\b/);
   assert.match(result.messages[0]!, /\.cekgila\b/);
   assert.match(result.messages[0]!, /\.gila\b/);
+  assert.match(result.messages[0]!, /\.cekkhodam\b/);
+  assert.match(result.messages[0]!, /\.khodam\b/);
+  assert.match(result.messages[0]!, /\.jodoh\b/);
+  assert.match(result.messages[0]!, /\.cekjodoh\b/);
+  assert.match(result.messages[0]!, /\.cekbucin\b/);
+  assert.match(result.messages[0]!, /\.ceksultan\b/);
+  assert.match(result.messages[0]!, /\.ceksabar\b/);
+  assert.match(result.messages[0]!, /\.apakah\b/);
+  assert.match(result.messages[0]!, /\.kapan\b/);
   assert.match(result.messages[0]!, /\.mancing\b/);
   assert.match(result.messages[0]!, /\.pancing\b/);
   assert.match(result.messages[0]!, /\.fishing\b/);
@@ -196,6 +216,15 @@ test('detailed menu includes summaries and splits output into multiple messages'
     'mandi',
     'cekgila',
     'gila',
+    'cekkhodam',
+    'khodam',
+    'jodoh',
+    'cekjodoh',
+    'cekbucin',
+    'ceksultan',
+    'ceksabar',
+    'apakah',
+    'kapan',
     'mancing',
     'pancing',
     'fishing',
@@ -258,6 +287,9 @@ test('detailed menu includes summaries and splits output into multiple messages'
   ));
   assert.ok(result.messages.some((message) =>
     /Cek persentase kegilaan diri sendiri atau orang lain.*\(\.cekgila @tag, \.cekgila \(reply pesan\), \.cekgila Budi\)/i.test(message)
+  ));
+  assert.ok(result.messages.some((message) =>
+    /Cek khodam, kecocokan dua orang, kadar bucin\/sultan\/sabar, atau tanya Kerang Ajaib.*\(\.cekkhodam @tag, \.jodoh Budi & Siti, \.cekbucin, \.ceksultan, \.ceksabar, \.apakah besok hujan\?, \.kapan gajian\?\)/i.test(message)
   ));
   assert.ok(result.messages.some((message) =>
     /Main Mancing Mania: tangkap ikan, kumpulkan koin, upgrade joran, lihat tas dan papan peringkat.*\(\.mancing, \.mancing tas, \.mancing upgrade, \.topmancing\)/i.test(message)

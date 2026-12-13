@@ -30,6 +30,7 @@ import { Connect4ViewModel } from '../viewmodels/connect4.vm.js';
 import { SuitViewModel } from '../viewmodels/suit.vm.js';
 import { AdventureViewModel } from '../viewmodels/adventure.vm.js';
 import { AdventureStore } from '../models/adventure.store.js';
+import { FunCheckViewModel } from '../viewmodels/fun-check.vm.js';
 import { PluginManager } from './plugin-manager.js';
 
 function createKursViewModel(): KursViewModel {
@@ -456,6 +457,7 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
     adventureVM: new AdventureViewModel(
       new AdventureStore(path.join(directory, 'data', 'adventure.json'))
     ),
+    funCheckVM: new FunCheckViewModel(() => 0.5),
   };
 
   t.after(async () => {
@@ -504,6 +506,7 @@ test('built-in command plugins register metadata requirements and mandi works in
   const adventureVM = new AdventureViewModel(
     new AdventureStore(path.join(fishingDirectory, 'adventure.json'))
   );
+  const funCheckVM = new FunCheckViewModel(() => 0.5);
   t.after(() => connect4VM.dispose());
   t.after(() => suitVM.dispose());
 
@@ -591,6 +594,12 @@ test('built-in command plugins register metadata requirements and mandi works in
   for (const command of ['berburu', 'adventure', 'hunt', 'duel', 'topberburu']) {
     assert.equal(commands.includes(command), true);
   }
+  for (const command of [
+    'cekkhodam', 'khodam', 'jodoh', 'cekjodoh', 'cekbucin',
+    'ceksultan', 'ceksabar', 'apakah', 'kapan',
+  ]) {
+    assert.equal(commands.includes(command), true);
+  }
   assert.equal(commands.includes('nik'), false);
   assert.equal(commands.includes('ceknik'), false);
 
@@ -623,6 +632,7 @@ test('built-in command plugins register metadata requirements and mandi works in
     connect4VM,
     suitVM,
     adventureVM,
+    funCheckVM,
   };
   const fishingHelp = await manager.dispatch('mancing', {
     ...context,
@@ -663,6 +673,27 @@ test('built-in command plugins register metadata requirements and mandi works in
   }, services);
   assert.match(cekGilaReply?.menuText || '', /Target: @6281111111111/);
   assert.deepEqual(cekGilaReply?.mentions, ['6281111111111@s.whatsapp.net']);
+  const khodamReply = await manager.dispatch('khodam', {
+    ...context,
+    command: 'khodam',
+    args: [],
+    mentionedJids: ['6281111111111@s.whatsapp.net'],
+    senderJid: context.senderId,
+  }, services);
+  assert.match(khodamReply?.menuText || '', /Khodam @6281111111111/);
+  assert.deepEqual(khodamReply?.mentions, ['6281111111111@s.whatsapp.net']);
+  const jodohReply = await manager.dispatch('jodoh', {
+    ...context,
+    command: 'jodoh',
+    args: ['Budi', '&', 'Siti'],
+  }, services);
+  assert.match(jodohReply?.menuText || '', /Budi 💘 Siti/);
+  const apakahReply = await manager.dispatch('apakah', {
+    ...context,
+    command: 'apakah',
+    args: ['besok', 'hujan?'],
+  }, services);
+  assert.match(apakahReply?.menuText || '', /Pertanyaan: besok hujan\?/);
   const islamReply = await manager.dispatch('islam', {
     ...context,
     command: 'islam',

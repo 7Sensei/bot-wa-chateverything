@@ -33,6 +33,7 @@ import { citizenRefViewModel, CitizenRefViewModel } from './citizen-ref.vm.js';
 import { connect4ViewModel, Connect4ViewModel } from './connect4.vm.js';
 import { suitViewModel, SuitViewModel } from './suit.vm.js';
 import { adventureViewModel, AdventureViewModel } from './adventure.vm.js';
+import { funCheckViewModel, FunCheckViewModel } from './fun-check.vm.js';
 import { commandPluginManager, PluginManager } from '../plugins/plugin-manager.js';
 import { buildMenuMessages } from './menu.catalog.js';
 
@@ -79,7 +80,8 @@ export class CommandRouter {
     private readonly fishingVM: FishingViewModel = fishingViewModel,
     private readonly publicPriceVM: PublicPriceViewModel = publicPriceViewModel,
     private readonly citizenRefVM: CitizenRefViewModel = citizenRefViewModel,
-    private readonly adventureVM: AdventureViewModel = adventureViewModel
+    private readonly adventureVM: AdventureViewModel = adventureViewModel,
+    private readonly funCheckVM: FunCheckViewModel = funCheckViewModel
   ) {}
   /**
    * Menghasilkan teks informasi kesehatan bot Termux (uptime, RAM, antrean, sesi aktif)
@@ -514,6 +516,7 @@ export class CommandRouter {
             connect4VM: this.connect4VM,
             suitVM: this.suitVM,
             adventureVM: this.adventureVM,
+            funCheckVM: this.funCheckVM,
           });
           return pluginResponse
             ? { handled: true, ...pluginResponse }

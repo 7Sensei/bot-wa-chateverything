@@ -251,6 +251,10 @@ npm start
 | `.ivan` | Mengirim pertanyaan trivia acak; jawab langsung di chat (reply = tandai orang itu, batas waktu 180 dtk, maks 3 salah/orang). Saat waktu habis, bot memberi tahu pertanyaan sudah ditutup | Ketik `.ivan` lalu balas langsung di chat |
 | `.mandi` | Mengirim satu pesan lucu acak soal mandi; balas pesan atau sebut seseorang untuk menandainya | Ketik `.mandi`, balas pesan dengan `.mandi`, atau `.mandi @pengguna` |
 | `.cekgila` / `.gila` | Menghitung persentase kegilaan diri sendiri atau orang lain; bisa dengan tag, reply, atau nama | `.cekgila @tag`, balas pesan dengan `.gila`, atau `.cekgila Budi` |
+| `.cekkhodam` / `.khodam` | Menebak khodam, elemen, kesaktian, dan efek samping kocak seseorang | `.cekkhodam @tag`, balas pesan dengan `.khodam`, atau `.khodam Budi` |
+| `.jodoh` / `.cekjodoh` | Menghitung kecocokan dua orang dengan ramalan humor; mendukung dua tag, reply, atau nama | `.jodoh @tag`, `.jodoh Budi & Siti`, atau balas pesan dengan `.jodoh` |
+| `.cekbucin` / `.ceksultan` / `.ceksabar` | Diagnosa humor kadar bucin, kondisi dompet, atau kesabaran diri/orang lain | `.cekbucin @tag`, balas pesan dengan `.ceksultan`, atau `.ceksabar Budi` |
+| `.apakah` / `.kapan` | Jawaban acak ala Kerang Ajaib atau ramalan waktu nyeleneh | `.apakah besok hujan?`, `.kapan gajian?` |
 | `.mancing` / `.pancing` / `.fishing` | Mini-game memancing: kumpulkan ikan, koin dan XP; upgrade joran, lihat tas serta leaderboard | `.mancing`, `.mancing tas`, `.mancing upgrade`, `.topmancing` |
 | `.amongus` / `.au` / `.impostor` | Mini-game deduksi sosial grup dengan peran rahasia, petunjuk, DM pribadi, dan voting | `.amongus`, ketik `ikut`, `.amongus mulai`, `.amongus vote`, `.vote 2` |
 | `.berburu` / `.adventure` / `.hunt` | Mini-RPG persisten: berburu monster, mengumpulkan koin/XP, meningkatkan perlengkapan, dan duel PvP | `.berburu`, `.berburu profil`, `.berburu heal`, `.berburu upgrade armor`, `.duel @lawan`, `.topberburu` |
@@ -331,6 +335,8 @@ Fitur Ryzumi yang bergantung pada endpoint `api.ryzumi.net` tidak disertakan kar
 Connect 4 hanya mengizinkan satu pertandingan per grup; pemain bergiliran memilih kolom 1–7 sebelum batas waktu giliran habis. Duel Suit meminta kedua pemain memilih secara privat melalui DM dan mengumumkan hasil setelah kedua pilihan diterima. Kedua mini-game hanya memakai state memori dan timer yang dibersihkan saat pertandingan berakhir atau sesi bot dihentikan.
 
 Mini-RPG `.berburu` menyimpan profil petualang di `data/adventure.json` tanpa API eksternal. Berburu memiliki cooldown 60 detik; XP menaikkan level dan statistik, sementara potion dan upgrade perlengkapan dapat dibeli dengan koin. Gunakan `.duel @tag` atau balas pesan lawan dengan `.duel` untuk duel grup; ranking tersedia melalui `.topberburu`.
+
+Paket hiburan grup `.cekkhodam`, `.jodoh`, `.cekbucin`, `.ceksultan`, `.ceksabar`, `.apakah`, dan `.kapan` sepenuhnya berjalan lokal tanpa API atau dependency tambahan. Perintah yang menilai orang mendukung mention, reply, nama, atau diri sendiri; `.jodoh` juga dapat menerima dua nama/mention sekaligus.
 
 ---
 

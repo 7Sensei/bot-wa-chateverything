@@ -24,6 +24,7 @@ import type { CitizenRefViewModel } from '../viewmodels/citizen-ref.vm.js';
 import type { Connect4ViewModel } from '../viewmodels/connect4.vm.js';
 import type { SuitViewModel } from '../viewmodels/suit.vm.js';
 import type { AdventureViewModel } from '../viewmodels/adventure.vm.js';
+import type { FunCheckViewModel } from '../viewmodels/fun-check.vm.js';
 
 export interface PluginServices {
   stickerVM: StickerViewModel;
@@ -51,6 +52,7 @@ export interface PluginServices {
   connect4VM: Connect4ViewModel;
   suitVM: SuitViewModel;
   adventureVM: AdventureViewModel;
+  funCheckVM: FunCheckViewModel;
 }
 
 export interface PluginResponse {

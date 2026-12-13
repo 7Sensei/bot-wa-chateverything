@@ -115,6 +115,14 @@ const MENU_GROUPS: readonly MenuGroup[] = [
         plugin: true,
       },
       {
+        commands: [
+          'cekkhodam', 'khodam', 'jodoh', 'cekjodoh', 'cekbucin',
+          'ceksultan', 'ceksabar', 'apakah', 'kapan',
+        ],
+        summary: 'Cek khodam, kecocokan dua orang, kadar bucin/sultan/sabar, atau tanya Kerang Ajaib (.cekkhodam @tag, .jodoh Budi & Siti, .cekbucin, .ceksultan, .ceksabar, .apakah besok hujan?, .kapan gajian?).',
+        plugin: true,
+      },
+      {
         commands: ['mancing', 'pancing', 'fishing', 'topmancing', 'tasikan'],
         summary: 'Main Mancing Mania: tangkap ikan, kumpulkan koin, upgrade joran, lihat tas dan papan peringkat (.mancing, .mancing tas, .mancing upgrade, .topmancing).',
         plugin: true,
