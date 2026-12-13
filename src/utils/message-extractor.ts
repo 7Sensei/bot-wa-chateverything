@@ -27,6 +27,7 @@ export interface ParsedCommand {
   quotedMessageType?: string;
   alternateSenderId?: string;
   mentionedJids?: string[];
+  groupParticipantJids?: string[];
   isGroup?: boolean;
   isGroupAdmin?: boolean;
   isBotAdmin?: boolean;

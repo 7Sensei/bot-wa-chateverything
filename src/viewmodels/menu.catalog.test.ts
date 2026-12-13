@@ -9,6 +9,8 @@ test('default menu lists features without command details', () => {
     'c4', 'connect4', 'suit', 'rps', 'berburu', 'adventure',
     'cekkhodam', 'khodam', 'jodoh', 'cekjodoh', 'cekbucin',
     'ceksultan', 'ceksabar', 'apakah', 'kapan',
+    'hilih', 'mock', 'spongebob', 'roast', 'gombal', 'pantun', 'siapa',
+    'susunkata', 'acakata',
   ]);
 
   assert.ok(result);
@@ -36,6 +38,15 @@ test('all menu lists registered commands without summaries', () => {
     'ceksabar',
     'apakah',
     'kapan',
+    'hilih',
+    'mock',
+    'spongebob',
+    'roast',
+    'gombal',
+    'pantun',
+    'siapa',
+    'susunkata',
+    'acakata',
     'mancing',
     'pancing',
     'fishing',
@@ -135,6 +146,15 @@ test('all menu lists registered commands without summaries', () => {
   assert.match(result.messages[0]!, /\.ceksabar\b/);
   assert.match(result.messages[0]!, /\.apakah\b/);
   assert.match(result.messages[0]!, /\.kapan\b/);
+  assert.match(result.messages[0]!, /\.hilih\b/);
+  assert.match(result.messages[0]!, /\.mock\b/);
+  assert.match(result.messages[0]!, /\.spongebob\b/);
+  assert.match(result.messages[0]!, /\.roast\b/);
+  assert.match(result.messages[0]!, /\.gombal\b/);
+  assert.match(result.messages[0]!, /\.pantun\b/);
+  assert.match(result.messages[0]!, /\.siapa\b/);
+  assert.match(result.messages[0]!, /\.susunkata\b/);
+  assert.match(result.messages[0]!, /\.acakata\b/);
   assert.match(result.messages[0]!, /\.mancing\b/);
   assert.match(result.messages[0]!, /\.pancing\b/);
   assert.match(result.messages[0]!, /\.fishing\b/);
@@ -225,6 +245,15 @@ test('detailed menu includes summaries and splits output into multiple messages'
     'ceksabar',
     'apakah',
     'kapan',
+    'hilih',
+    'mock',
+    'spongebob',
+    'roast',
+    'gombal',
+    'pantun',
+    'siapa',
+    'susunkata',
+    'acakata',
     'mancing',
     'pancing',
     'fishing',
@@ -290,6 +319,27 @@ test('detailed menu includes summaries and splits output into multiple messages'
   ));
   assert.ok(result.messages.some((message) =>
     /Cek khodam, kecocokan dua orang, kadar bucin\/sultan\/sabar, atau tanya Kerang Ajaib.*\(\.cekkhodam @tag, \.jodoh Budi & Siti, \.cekbucin, \.ceksultan, \.ceksabar, \.apakah besok hujan\?, \.kapan gajian\?\)/i.test(message)
+  ));
+  assert.ok(result.messages.some((message) =>
+    /gaya hilih \(\.hilih aku suka kamu, balas pesan dengan \.hilih\)/i.test(message)
+  ));
+  assert.ok(result.messages.some((message) =>
+    /huruf kapital-kecil selang-seling \(\.mock aku suka kamu, \.spongebob\)/i.test(message)
+  ));
+  assert.ok(result.messages.some((message) =>
+    /roast tongkrongan ringan/i.test(message)
+  ));
+  assert.ok(result.messages.some((message) =>
+    /gombalan receh/i.test(message)
+  ));
+  assert.ok(result.messages.some((message) =>
+    /pantun komedi empat baris/i.test(message)
+  ));
+  assert.ok(result.messages.some((message) =>
+    /peserta grup secara acak.*\.siapa yang paling beban pas mabar/i.test(message)
+  ));
+  assert.ok(result.messages.some((message) =>
+    /game tebak susunan huruf 60 detik.*\.susunkata jawaban.*\.acakata nyerah/i.test(message)
   ));
   assert.ok(result.messages.some((message) =>
     /Main Mancing Mania: tangkap ikan, kumpulkan koin, upgrade joran, lihat tas dan papan peringkat.*\(\.mancing, \.mancing tas, \.mancing upgrade, \.topmancing\)/i.test(message)

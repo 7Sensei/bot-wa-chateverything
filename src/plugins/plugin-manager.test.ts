@@ -31,6 +31,8 @@ import { SuitViewModel } from '../viewmodels/suit.vm.js';
 import { AdventureViewModel } from '../viewmodels/adventure.vm.js';
 import { AdventureStore } from '../models/adventure.store.js';
 import { FunCheckViewModel } from '../viewmodels/fun-check.vm.js';
+import { ComedyViewModel } from '../viewmodels/comedy.vm.js';
+import { SusunKataViewModel } from '../viewmodels/susun-kata.vm.js';
 import { PluginManager } from './plugin-manager.js';
 
 function createKursViewModel(): KursViewModel {
@@ -458,6 +460,8 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
       new AdventureStore(path.join(directory, 'data', 'adventure.json'))
     ),
     funCheckVM: new FunCheckViewModel(() => 0.5),
+    comedyVM: new ComedyViewModel(() => 0),
+    susunKataVM: new SusunKataViewModel(() => 0),
   };
 
   t.after(async () => {
@@ -507,8 +511,11 @@ test('built-in command plugins register metadata requirements and mandi works in
     new AdventureStore(path.join(fishingDirectory, 'adventure.json'))
   );
   const funCheckVM = new FunCheckViewModel(() => 0.5);
+  const comedyVM = new ComedyViewModel(() => 0);
+  const susunKataVM = new SusunKataViewModel(() => 0);
   t.after(() => connect4VM.dispose());
   t.after(() => suitVM.dispose());
+  t.after(() => susunKataVM.dispose());
 
   await manager.start();
   assert.equal(manager.requiresGroupMetadata('gc-close'), true);
@@ -600,6 +607,12 @@ test('built-in command plugins register metadata requirements and mandi works in
   ]) {
     assert.equal(commands.includes(command), true);
   }
+  for (const command of ['hilih', 'mock', 'spongebob', 'roast', 'gombal', 'pantun', 'siapa']) {
+    assert.equal(commands.includes(command), true);
+  }
+  for (const command of ['susunkata', 'acakata']) {
+    assert.equal(commands.includes(command), true);
+  }
   assert.equal(commands.includes('nik'), false);
   assert.equal(commands.includes('ceknik'), false);
 
@@ -633,6 +646,8 @@ test('built-in command plugins register metadata requirements and mandi works in
     suitVM,
     adventureVM,
     funCheckVM,
+    comedyVM,
+    susunKataVM,
   };
   const fishingHelp = await manager.dispatch('mancing', {
     ...context,
@@ -694,6 +709,31 @@ test('built-in command plugins register metadata requirements and mandi works in
     args: ['besok', 'hujan?'],
   }, services);
   assert.match(apakahReply?.menuText || '', /Pertanyaan: besok hujan\?/);
+  const hilihReply = await manager.dispatch('hilih', {
+    ...context,
+    command: 'hilih',
+    args: [],
+    quotedText: 'Aku suka kamu',
+  }, services);
+  assert.match(hilihReply?.menuText || '', /Iki siki kimi/);
+  const siapaReply = await manager.dispatch('siapa', {
+    ...context,
+    chatId: 'group@g.us',
+    command: 'siapa',
+    args: ['yang', 'paling', 'lucu?'],
+    isGroup: true,
+    groupParticipantJids: ['6281111111111@s.whatsapp.net'],
+  }, services);
+  assert.match(siapaReply?.menuText || '', /yang paling lucu/);
+  assert.deepEqual(siapaReply?.mentions, ['6281111111111@s.whatsapp.net']);
+  const susunKataReply = await manager.dispatch('susunkata', {
+    ...context,
+    chatId: 'group@g.us',
+    command: 'susunkata',
+    args: [],
+    isGroup: true,
+  }, services);
+  assert.match(susunKataReply?.menuText || '', /Susun Kata/);
   const islamReply = await manager.dispatch('islam', {
     ...context,
     command: 'islam',

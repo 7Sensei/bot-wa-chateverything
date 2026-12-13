@@ -403,6 +403,17 @@ export function createWhatsAppConnection(
           }
         }
 
+        let groupParticipantJids: string[] | undefined;
+        if (isGroup && rawCommand === 'siapa') {
+          try {
+            const metadata = await connectionRuntime.whatsAppView.getGroupMetadata(chatId);
+            groupParticipantJids = metadata.participants.map(({ id }) => id);
+          } catch (error) {
+            log.error({ err: error, chatId }, 'Gagal mengambil daftar peserta grup untuk .siapa');
+            groupParticipantJids = [];
+          }
+        }
+
         connectionRuntime.whatsAppView.rememberMessage(msg);
         const media = extractMediaInfo(msg);
         const quotedParticipant = extractQuotedParticipant(msg.message);
@@ -423,6 +434,7 @@ export function createWhatsAppConnection(
           quotedMessageId,
           quotedMessageType,
           mentionedJids,
+          groupParticipantJids,
           senderJid: senderId,
           participantJid,
           dmJid,

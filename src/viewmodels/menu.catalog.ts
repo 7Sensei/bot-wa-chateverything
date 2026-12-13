@@ -123,6 +123,41 @@ const MENU_GROUPS: readonly MenuGroup[] = [
         plugin: true,
       },
       {
+        commands: ['hilih'],
+        summary: 'Ubah teks atau pesan yang dibalas menjadi gaya hilih (.hilih aku suka kamu, balas pesan dengan .hilih).',
+        plugin: true,
+      },
+      {
+        commands: ['mock', 'spongebob'],
+        summary: 'Ubah teks atau pesan reply menjadi huruf kapital-kecil selang-seling (.mock aku suka kamu, .spongebob).',
+        plugin: true,
+      },
+      {
+        commands: ['roast'],
+        summary: 'Kirim roast tongkrongan ringan untuk diri sendiri, nama, mention, atau pesan yang dibalas (.roast @tag, .roast Budi).',
+        plugin: true,
+      },
+      {
+        commands: ['gombal'],
+        summary: 'Kirim gombalan receh untuk diri sendiri, nama, mention, atau pesan yang dibalas (.gombal @tag, .gombal Siti).',
+        plugin: true,
+      },
+      {
+        commands: ['pantun'],
+        summary: 'Kirim pantun komedi empat baris secara acak (.pantun).',
+        plugin: true,
+      },
+      {
+        commands: ['siapa'],
+        summary: 'Pilih satu peserta grup secara acak untuk menjawab pertanyaan (.siapa yang paling beban pas mabar?).',
+        plugin: true,
+      },
+      {
+        commands: ['susunkata', 'acakata'],
+        summary: 'Mulai game tebak susunan huruf 60 detik; jawab lewat reply, pesan langsung di grup, atau command (.susunkata, .susunkata jawaban, .acakata nyerah).',
+        plugin: true,
+      },
+      {
         commands: ['mancing', 'pancing', 'fishing', 'topmancing', 'tasikan'],
         summary: 'Main Mancing Mania: tangkap ikan, kumpulkan koin, upgrade joran, lihat tas dan papan peringkat (.mancing, .mancing tas, .mancing upgrade, .topmancing).',
         plugin: true,

@@ -255,6 +255,12 @@ npm start
 | `.jodoh` / `.cekjodoh` | Menghitung kecocokan dua orang dengan ramalan humor; mendukung dua tag, reply, atau nama | `.jodoh @tag`, `.jodoh Budi & Siti`, atau balas pesan dengan `.jodoh` |
 | `.cekbucin` / `.ceksultan` / `.ceksabar` | Diagnosa humor kadar bucin, kondisi dompet, atau kesabaran diri/orang lain | `.cekbucin @tag`, balas pesan dengan `.ceksultan`, atau `.ceksabar Budi` |
 | `.apakah` / `.kapan` | Jawaban acak ala Kerang Ajaib atau ramalan waktu nyeleneh | `.apakah besok hujan?`, `.kapan gajian?` |
+| `.hilih` | Mengubah vokal a/u/e/o pada teks atau pesan reply menjadi i | `.hilih aku suka kamu` atau balas pesan dengan `.hilih` |
+| `.mock` / `.spongebob` | Mengubah huruf menjadi kapital-kecil berselang-seling | `.mock aku suka kamu` atau balas pesan dengan `.spongebob` |
+| `.roast` / `.gombal` | Roast tongkrongan ringan atau gombalan receh; target bisa tag, reply, atau nama | `.roast @tag`, `.gombal Budi`, atau balas pesan dengan `.roast` |
+| `.pantun` | Mengirim pantun komedi empat baris acak | `.pantun` |
+| `.siapa` | Memilih peserta grup secara acak untuk menjawab pertanyaan | `.siapa yang paling beban pas mabar?` |
+| `.susunkata` / `.acakata` | Game tebak susunan kata di grup dengan batas waktu 60 detik | `.susunkata`, jawab lewat reply/pesan langsung, atau `.susunkata nyerah` |
 | `.mancing` / `.pancing` / `.fishing` | Mini-game memancing: kumpulkan ikan, koin dan XP; upgrade joran, lihat tas serta leaderboard | `.mancing`, `.mancing tas`, `.mancing upgrade`, `.topmancing` |
 | `.amongus` / `.au` / `.impostor` | Mini-game deduksi sosial grup dengan peran rahasia, petunjuk, DM pribadi, dan voting | `.amongus`, ketik `ikut`, `.amongus mulai`, `.amongus vote`, `.vote 2` |
 | `.berburu` / `.adventure` / `.hunt` | Mini-RPG persisten: berburu monster, mengumpulkan koin/XP, meningkatkan perlengkapan, dan duel PvP | `.berburu`, `.berburu profil`, `.berburu heal`, `.berburu upgrade armor`, `.duel @lawan`, `.topberburu` |
@@ -337,6 +343,8 @@ Connect 4 hanya mengizinkan satu pertandingan per grup; pemain bergiliran memili
 Mini-RPG `.berburu` menyimpan profil petualang di `data/adventure.json` tanpa API eksternal. Berburu memiliki cooldown 60 detik; XP menaikkan level dan statistik, sementara potion dan upgrade perlengkapan dapat dibeli dengan koin. Gunakan `.duel @tag` atau balas pesan lawan dengan `.duel` untuk duel grup; ranking tersedia melalui `.topberburu`.
 
 Paket hiburan grup `.cekkhodam`, `.jodoh`, `.cekbucin`, `.ceksultan`, `.ceksabar`, `.apakah`, dan `.kapan` sepenuhnya berjalan lokal tanpa API atau dependency tambahan. Perintah yang menilai orang mendukung mention, reply, nama, atau diri sendiri; `.jodoh` juga dapat menerima dua nama/mention sekaligus.
+
+Perintah `.hilih` dan `.mock`/`.spongebob` dapat memproses teks atau pesan yang dibalas. `.roast`, `.gombal`, dan `.pantun` menghasilkan humor lokal acak, sementara `.siapa` memilih salah satu anggota dari metadata grup. Mini-game `.susunkata`/`.acakata` mengacak kosakata lokal, menerima tebakan lewat reply, pesan langsung di grup, atau command, dan membersihkan ronde beserta timer setelah jawaban benar, menyerah, timeout, atau sesi dihentikan.
 
 ---
 

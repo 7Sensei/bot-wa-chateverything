@@ -38,6 +38,27 @@ test('extracts text from a quoted WhatsApp message', () => {
   assert.equal(extractQuotedMessageText({}), '');
 });
 
+test('extracts quoted text, extended text and media captions', () => {
+  const quotedMessages: proto.IMessage[] = [
+    { conversation: 'quoted conversation' },
+    { extendedTextMessage: { text: 'quoted extended text' } },
+    { imageMessage: { caption: 'quoted image caption' } },
+    { videoMessage: { caption: 'quoted video caption' } },
+  ];
+
+  for (const [index, quotedMessage] of quotedMessages.entries()) {
+    const message: proto.IMessage = {
+      extendedTextMessage: {
+        contextInfo: { quotedMessage },
+      },
+    };
+    assert.equal(
+      extractQuotedMessageText(message),
+      ['quoted conversation', 'quoted extended text', 'quoted image caption', 'quoted video caption'][index]
+    );
+  }
+});
+
 test('extracts mentions and reply sender from a message context', () => {
   const message: proto.IMessage = {
     extendedTextMessage: {

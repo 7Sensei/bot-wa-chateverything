@@ -17,6 +17,7 @@ import { config } from '../config/index.js';
 import { AmongUsViewModel } from '../viewmodels/among-us.vm.js';
 import { Connect4ViewModel } from '../viewmodels/connect4.vm.js';
 import { SuitViewModel } from '../viewmodels/suit.vm.js';
+import { SusunKataViewModel } from '../viewmodels/susun-kata.vm.js';
 
 export interface SessionRuntime {
   sessionId: string;
@@ -62,6 +63,10 @@ export function createSessionRuntime(
     (groupJid, text, mentions) => whatsAppView.sendGroupMessage(groupJid, text, mentions),
     (userJid, text) => whatsAppView.sendDirectMessage(userJid, text)
   );
+  const susunKataVM = new SusunKataViewModel(
+    Math.random,
+    (groupJid, text, mentions) => whatsAppView.sendGroupMessage(groupJid, text, mentions)
+  );
   const router = new CommandRouter(
     stickerVM,
     audioVM,
@@ -73,7 +78,8 @@ export function createSessionRuntime(
     groupVM,
     amongUsVM,
     connect4VM,
-    suitVM
+    suitVM,
+    susunKataVM
   );
   questionRepo.setExpirationHandler(({ chatId, kind }) => {
     const text =
@@ -95,6 +101,7 @@ export function createSessionRuntime(
       amongUsVM.dispose();
       connect4VM.dispose();
       suitVM.dispose();
+      susunKataVM.dispose();
       questionRepo.dispose();
       whatsAppView.dispose();
     },

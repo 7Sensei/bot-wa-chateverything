@@ -34,6 +34,8 @@ import { connect4ViewModel, Connect4ViewModel } from './connect4.vm.js';
 import { suitViewModel, SuitViewModel } from './suit.vm.js';
 import { adventureViewModel, AdventureViewModel } from './adventure.vm.js';
 import { funCheckViewModel, FunCheckViewModel } from './fun-check.vm.js';
+import { comedyViewModel, ComedyViewModel } from './comedy.vm.js';
+import { SusunKataViewModel } from './susun-kata.vm.js';
 import { commandPluginManager, PluginManager } from '../plugins/plugin-manager.js';
 import { buildMenuMessages } from './menu.catalog.js';
 
@@ -60,6 +62,8 @@ export class CommandRouter {
     private readonly amongUsVM: AmongUsViewModel = amongUsViewModel,
     private readonly connect4VM: Connect4ViewModel = connect4ViewModel,
     private readonly suitVM: SuitViewModel = suitViewModel,
+    private readonly susunKataVM: SusunKataViewModel = new SusunKataViewModel(),
+    private readonly comedyVM: ComedyViewModel = comedyViewModel,
     private readonly githubVM: GitHubProfileViewModel = new GitHubProfileViewModel(),
     private readonly pluginManager: PluginManager = commandPluginManager,
     private readonly myAnimeListVM: MyAnimeListViewModel = myAnimeListViewModel,
@@ -153,6 +157,20 @@ export class CommandRouter {
             menuText: result.text,
             mentions: result.mentions,
           };
+        }
+        if (this.susunKataVM.hasActiveRound(context.chatId)) {
+          const result = this.susunKataVM.handleNonPrefixAnswer(
+            context,
+            rawText.trim()
+          );
+          if (result) {
+            return {
+              handled: true,
+              isMenu: true,
+              menuText: result.text,
+              mentions: result.mentions,
+            };
+          }
         }
       } else {
         const candidateJids = [
@@ -517,6 +535,8 @@ export class CommandRouter {
             suitVM: this.suitVM,
             adventureVM: this.adventureVM,
             funCheckVM: this.funCheckVM,
+            comedyVM: this.comedyVM,
+            susunKataVM: this.susunKataVM,
           });
           return pluginResponse
             ? { handled: true, ...pluginResponse }

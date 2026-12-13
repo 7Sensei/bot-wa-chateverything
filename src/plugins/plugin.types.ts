@@ -25,6 +25,8 @@ import type { Connect4ViewModel } from '../viewmodels/connect4.vm.js';
 import type { SuitViewModel } from '../viewmodels/suit.vm.js';
 import type { AdventureViewModel } from '../viewmodels/adventure.vm.js';
 import type { FunCheckViewModel } from '../viewmodels/fun-check.vm.js';
+import type { ComedyViewModel } from '../viewmodels/comedy.vm.js';
+import type { SusunKataViewModel } from '../viewmodels/susun-kata.vm.js';
 
 export interface PluginServices {
   stickerVM: StickerViewModel;
@@ -53,6 +55,8 @@ export interface PluginServices {
   suitVM: SuitViewModel;
   adventureVM: AdventureViewModel;
   funCheckVM: FunCheckViewModel;
+  comedyVM: ComedyViewModel;
+  susunKataVM: SusunKataViewModel;
 }
 
 export interface PluginResponse {
