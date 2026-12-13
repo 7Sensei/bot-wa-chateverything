@@ -11,6 +11,7 @@ test('default menu lists features without command details', () => {
     'ceksultan', 'ceksabar', 'apakah', 'kapan',
     'hilih', 'mock', 'spongebob', 'roast', 'gombal', 'pantun', 'siapa',
     'susunkata', 'acakata',
+    'bola', 'klasemen', 'jadwalbola', 'skorbola',
   ]);
 
   assert.ok(result);
@@ -47,6 +48,10 @@ test('all menu lists registered commands without summaries', () => {
     'siapa',
     'susunkata',
     'acakata',
+    'bola',
+    'klasemen',
+    'jadwalbola',
+    'skorbola',
     'mancing',
     'pancing',
     'fishing',
@@ -155,6 +160,10 @@ test('all menu lists registered commands without summaries', () => {
   assert.match(result.messages[0]!, /\.siapa\b/);
   assert.match(result.messages[0]!, /\.susunkata\b/);
   assert.match(result.messages[0]!, /\.acakata\b/);
+  assert.match(result.messages[0]!, /\.bola\b/);
+  assert.match(result.messages[0]!, /\.klasemen\b/);
+  assert.match(result.messages[0]!, /\.jadwalbola\b/);
+  assert.match(result.messages[0]!, /\.skorbola\b/);
   assert.match(result.messages[0]!, /\.mancing\b/);
   assert.match(result.messages[0]!, /\.pancing\b/);
   assert.match(result.messages[0]!, /\.fishing\b/);
@@ -254,6 +263,10 @@ test('detailed menu includes summaries and splits output into multiple messages'
     'siapa',
     'susunkata',
     'acakata',
+    'bola',
+    'klasemen',
+    'jadwalbola',
+    'skorbola',
     'mancing',
     'pancing',
     'fishing',

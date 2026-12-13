@@ -270,6 +270,7 @@ npm start
 | `.berburu` / `.adventure` / `.hunt` | Mini-RPG persisten: berburu monster, mengumpulkan koin/XP, meningkatkan perlengkapan, dan duel PvP | `.berburu`, `.berburu profil`, `.berburu heal`, `.berburu upgrade armor`, `.duel @lawan`, `.topberburu` |
 | `.c4` / `.connect4` / `.empatsebaris` | Duel Connect 4 antaranggota grup; jatuhkan bidak dengan angka kolom 1–7 langsung atau lewat command | `.c4 @lawan`, ketik `4`, `.c4 2`, `.c4 menyerah` |
 | `.suit` / `.rps` / `.janken` | Duel Batu-Gunting-Kertas dengan pilihan rahasia yang dikirim lewat DM | `.suit @lawan`, lalu balas DM dengan `batu`, `gunting`, atau `kertas` |
+| `.bola` / `.klasemen` / `.jadwalbola` / `.skorbola` | Informasi sepak bola dari ESPN Soccer: klasemen, jadwal, skor live, dan ringkasan liga (WIB) | `.bola`, `.klasemen epl`, `.jadwalbola liga1`, `.bola ucl` |
 | `.kurs` / `.valas` | Melihat kurs referensi pasar; nominal opsional menampilkan simulasi konversi ke Rupiah | `.kurs`, `.kurs SGD`, atau `.kurs USD 100` |
 | `.crypto` / `.koin` / `.coin` | Melihat harga aset kripto atau mengonversi jumlah antar aset kripto dan fiat | `.crypto`, `.crypto ETH`, atau `.crypto 1 btc eth` |
 | `.steam` | Mencari game, melihat detail AppID dan pemain aktif, atau daftar diskon Steam Indonesia | `.steam Dota 2`, `.steam 730`, atau `.steam diskon` |
@@ -349,6 +350,8 @@ Mini-RPG `.berburu` menyimpan profil petualang di `data/adventure.json` tanpa AP
 Paket hiburan grup `.cekkhodam`, `.jodoh`, `.cekbucin`, `.ceksultan`, `.ceksabar`, `.apakah`, dan `.kapan` sepenuhnya berjalan lokal tanpa API atau dependency tambahan. Perintah yang menilai orang mendukung mention, reply, nama, atau diri sendiri; `.jodoh` juga dapat menerima dua nama/mention sekaligus.
 
 Perintah `.hilih` dan `.mock`/`.spongebob` dapat memproses teks atau pesan yang dibalas. `.roast`, `.gombal`, dan `.pantun` menghasilkan humor lokal acak, sementara `.siapa` memilih salah satu anggota dari metadata grup. Mini-game `.susunkata`/`.acakata` mengacak kosakata lokal, menerima tebakan lewat reply, pesan langsung di grup, atau command, dan membersihkan ronde beserta timer setelah jawaban benar, menyerah, timeout, atau sesi dihentikan.
+
+Fitur sepak bola `.bola`, `.klasemen`, `.jadwalbola`, dan `.skorbola` mengambil data publik ESPN Soccer tanpa API key atau dependency tambahan. Alias liga mencakup `epl`, `laliga`, `seriea`, `bundesliga`, `ligue1`, `ucl`, `uel`, `liga1`, dan `pildun`; waktu pertandingan ditampilkan dalam WIB. Data klasemen di-cache selama satu jam dan scoreboard selama lima menit.
 
 ---
 

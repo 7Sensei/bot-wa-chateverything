@@ -33,6 +33,7 @@ import { AdventureStore } from '../models/adventure.store.js';
 import { FunCheckViewModel } from '../viewmodels/fun-check.vm.js';
 import { ComedyViewModel } from '../viewmodels/comedy.vm.js';
 import { SusunKataViewModel } from '../viewmodels/susun-kata.vm.js';
+import { FootballViewModel } from '../viewmodels/football.vm.js';
 import { PluginManager } from './plugin-manager.js';
 
 function createKursViewModel(): KursViewModel {
@@ -462,6 +463,7 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
     funCheckVM: new FunCheckViewModel(() => 0.5),
     comedyVM: new ComedyViewModel(() => 0),
     susunKataVM: new SusunKataViewModel(() => 0),
+    footballVM: new FootballViewModel(),
   };
 
   t.after(async () => {
@@ -619,6 +621,9 @@ test('built-in command plugins register metadata requirements and mandi works in
   for (const command of ['susunkata', 'acakata']) {
     assert.equal(commands.includes(command), true);
   }
+  for (const command of ['bola', 'klasemen', 'jadwalbola', 'skorbola']) {
+    assert.equal(commands.includes(command), true);
+  }
   assert.equal(commands.includes('nik'), false);
   assert.equal(commands.includes('ceknik'), false);
 
@@ -654,7 +659,15 @@ test('built-in command plugins register metadata requirements and mandi works in
     funCheckVM,
     comedyVM,
     susunKataVM,
+    footballVM: new FootballViewModel(),
   };
+  const footballGuide = await manager.dispatch('bola', {
+    ...context,
+    command: 'bola',
+    args: [],
+  }, services);
+  assert.match(footballGuide?.menuText || '', /Info Sepak Bola/);
+  assert.match(footballGuide?.menuText || '', /Sumber: ESPN Soccer/);
   const fishingHelp = await manager.dispatch('mancing', {
     ...context,
     command: 'mancing',

@@ -40,6 +40,7 @@ import { commandPluginManager, PluginManager } from '../plugins/plugin-manager.j
 import { buildMenuMessages } from './menu.catalog.js';
 import { CommandRegistry } from '../core/command-registry.js';
 import type { PluginServices } from '../plugins/plugin.types.js';
+import { footballViewModel, FootballViewModel } from './football.vm.js';
 
 export interface RouteResult {
   handled: boolean;
@@ -89,7 +90,8 @@ export class CommandRouter {
     private readonly publicPriceVM: PublicPriceViewModel = publicPriceViewModel,
     private readonly citizenRefVM: CitizenRefViewModel = citizenRefViewModel,
     private readonly adventureVM: AdventureViewModel = adventureViewModel,
-    private readonly funCheckVM: FunCheckViewModel = funCheckViewModel
+    private readonly funCheckVM: FunCheckViewModel = funCheckViewModel,
+    private readonly footballVM: FootballViewModel = footballViewModel
   ) {
     this.registerCoreCommands();
   }
@@ -124,6 +126,7 @@ export class CommandRouter {
       funCheckVM: this.funCheckVM,
       comedyVM: this.comedyVM,
       susunKataVM: this.susunKataVM,
+      footballVM: this.footballVM,
     };
   }
   /**

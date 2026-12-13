@@ -104,6 +104,16 @@ const MENU_GROUPS: readonly MenuGroup[] = [
     ],
   },
   {
+    title: 'Olahraga & Sepak Bola',
+    entries: [
+      {
+        commands: ['bola', 'klasemen', 'jadwalbola', 'skorbola'],
+        summary: 'Cek klasemen, jadwal dan skor sepak bola dari ESPN Soccer (.bola, .klasemen epl, .jadwalbola liga1).',
+        plugin: true,
+      },
+    ],
+  },
+  {
     title: 'Hiburan & Fun',
     entries: [
       {
