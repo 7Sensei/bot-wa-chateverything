@@ -6,7 +6,7 @@ test('default menu lists features without command details', () => {
   const result = buildMenuMessages(undefined, '.', [
     'ff', 'freefire', 'cekff', 'mandi', 'cekgila', 'mancing', 'amongus',
     'sembako', 'het', 'bbm', 'ojol', 'plat', 'paspor', 'kbli',
-    'c4', 'connect4', 'suit', 'rps',
+    'c4', 'connect4', 'suit', 'rps', 'berburu', 'adventure',
   ]);
 
   assert.ok(result);
@@ -97,6 +97,11 @@ test('all menu lists registered commands without summaries', () => {
     'suit',
     'rps',
     'janken',
+    'berburu',
+    'adventure',
+    'hunt',
+    'duel',
+    'topberburu',
     'ff',
     'freefire',
     'cekff',
@@ -175,6 +180,11 @@ test('all menu lists registered commands without summaries', () => {
   assert.match(result.messages[0]!, /\.suit\b/);
   assert.match(result.messages[0]!, /\.rps\b/);
   assert.match(result.messages[0]!, /\.janken\b/);
+  assert.match(result.messages[0]!, /\.berburu\b/);
+  assert.match(result.messages[0]!, /\.adventure\b/);
+  assert.match(result.messages[0]!, /\.hunt\b/);
+  assert.match(result.messages[0]!, /\.duel\b/);
+  assert.match(result.messages[0]!, /\.topberburu\b/);
   assert.doesNotMatch(result.messages[0]!, /\.ff\b|\.freefire\b|\.cekff\b/i);
   assert.match(result.messages[0]!, /\.custom-plugin-command\b/);
   assert.doesNotMatch(result.messages[0]!, /Ubah gambar|Tampilkan ranking/);
@@ -228,6 +238,11 @@ test('detailed menu includes summaries and splits output into multiple messages'
     'suit',
     'rps',
     'janken',
+    'berburu',
+    'adventure',
+    'hunt',
+    'duel',
+    'topberburu',
     'ff',
     'freefire',
     'cekff',
@@ -291,6 +306,9 @@ test('detailed menu includes summaries and splits output into multiple messages'
   ));
   assert.ok(result.messages.some((message) =>
     /Duel Batu-Gunting-Kertas di grup.*\(\.suit @tag; balas DM dengan batu, gunting, atau kertas\)/i.test(message)
+  ));
+  assert.ok(result.messages.some((message) =>
+    /RPG petualangan persisten: berburu monster.*\(\.berburu, \.berburu heal, \.berburu upgrade senjata, \.duel @tag, \.topberburu\)/i.test(message)
   ));
   assert.ok(result.messages.every((message) =>
     !/\.ff\b|\.freefire\b|\.cekff\b/i.test(message)

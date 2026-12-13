@@ -28,6 +28,8 @@ import { PublicPriceViewModel } from '../viewmodels/public-price.vm.js';
 import { CitizenRefViewModel } from '../viewmodels/citizen-ref.vm.js';
 import { Connect4ViewModel } from '../viewmodels/connect4.vm.js';
 import { SuitViewModel } from '../viewmodels/suit.vm.js';
+import { AdventureViewModel } from '../viewmodels/adventure.vm.js';
+import { AdventureStore } from '../models/adventure.store.js';
 import { PluginManager } from './plugin-manager.js';
 
 function createKursViewModel(): KursViewModel {
@@ -451,6 +453,9 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
     citizenRefVM: createCitizenRefViewModel(),
     connect4VM: new Connect4ViewModel(),
     suitVM: new SuitViewModel(),
+    adventureVM: new AdventureViewModel(
+      new AdventureStore(path.join(directory, 'data', 'adventure.json'))
+    ),
   };
 
   t.after(async () => {
@@ -496,6 +501,9 @@ test('built-in command plugins register metadata requirements and mandi works in
   t.after(() => amongUsVM.dispose());
   const connect4VM = new Connect4ViewModel();
   const suitVM = new SuitViewModel();
+  const adventureVM = new AdventureViewModel(
+    new AdventureStore(path.join(fishingDirectory, 'adventure.json'))
+  );
   t.after(() => connect4VM.dispose());
   t.after(() => suitVM.dispose());
 
@@ -580,6 +588,9 @@ test('built-in command plugins register metadata requirements and mandi works in
   for (const command of ['suit', 'rps', 'janken']) {
     assert.equal(commands.includes(command), true);
   }
+  for (const command of ['berburu', 'adventure', 'hunt', 'duel', 'topberburu']) {
+    assert.equal(commands.includes(command), true);
+  }
   assert.equal(commands.includes('nik'), false);
   assert.equal(commands.includes('ceknik'), false);
 
@@ -611,6 +622,7 @@ test('built-in command plugins register metadata requirements and mandi works in
     citizenRefVM: createCitizenRefViewModel(),
     connect4VM,
     suitVM,
+    adventureVM,
   };
   const fishingHelp = await manager.dispatch('mancing', {
     ...context,
@@ -746,6 +758,18 @@ test('built-in command plugins register metadata requirements and mandi works in
     isGroup: true,
   }, services);
   assert.match(suitHelpReply?.menuText || '', /Tantang lawan/);
+  const adventureHelp = await manager.dispatch('berburu', {
+    ...context,
+    command: 'berburu',
+    args: ['help'],
+  }, services);
+  assert.match(adventureHelp?.menuText || '', /RPG Berburu — Panduan/);
+  const adventureTop = await manager.dispatch('topberburu', {
+    ...context,
+    command: 'topberburu',
+    args: [],
+  }, services);
+  assert.match(adventureTop?.menuText || '', /Belum ada petualang/);
   const freeFireHelpReply = await manager.dispatch('ff', {
     ...context,
     command: 'ff',

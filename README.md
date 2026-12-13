@@ -253,6 +253,7 @@ npm start
 | `.cekgila` / `.gila` | Menghitung persentase kegilaan diri sendiri atau orang lain; bisa dengan tag, reply, atau nama | `.cekgila @tag`, balas pesan dengan `.gila`, atau `.cekgila Budi` |
 | `.mancing` / `.pancing` / `.fishing` | Mini-game memancing: kumpulkan ikan, koin dan XP; upgrade joran, lihat tas serta leaderboard | `.mancing`, `.mancing tas`, `.mancing upgrade`, `.topmancing` |
 | `.amongus` / `.au` / `.impostor` | Mini-game deduksi sosial grup dengan peran rahasia, petunjuk, DM pribadi, dan voting | `.amongus`, ketik `ikut`, `.amongus mulai`, `.amongus vote`, `.vote 2` |
+| `.berburu` / `.adventure` / `.hunt` | Mini-RPG persisten: berburu monster, mengumpulkan koin/XP, meningkatkan perlengkapan, dan duel PvP | `.berburu`, `.berburu profil`, `.berburu heal`, `.berburu upgrade armor`, `.duel @lawan`, `.topberburu` |
 | `.c4` / `.connect4` / `.empatsebaris` | Duel Connect 4 antaranggota grup; jatuhkan bidak dengan angka kolom 1–7 langsung atau lewat command | `.c4 @lawan`, ketik `4`, `.c4 2`, `.c4 menyerah` |
 | `.suit` / `.rps` / `.janken` | Duel Batu-Gunting-Kertas dengan pilihan rahasia yang dikirim lewat DM | `.suit @lawan`, lalu balas DM dengan `batu`, `gunting`, atau `kertas` |
 | `.kurs` / `.valas` | Melihat kurs referensi pasar; nominal opsional menampilkan simulasi konversi ke Rupiah | `.kurs`, `.kurs SGD`, atau `.kurs USD 100` |
@@ -328,6 +329,8 @@ Perintah `.plat`, `.cekplat`, dan `.nopol` memeriksa format plat serta wilayah r
 Fitur Ryzumi yang bergantung pada endpoint `api.ryzumi.net` tidak disertakan karena endpoint yang diperiksa menolak permintaan (`403`). Tema grup protokol khusus juga dilewati karena belum dapat diverifikasi. Aset visual dari repo sumber tidak digunakan.
 
 Connect 4 hanya mengizinkan satu pertandingan per grup; pemain bergiliran memilih kolom 1–7 sebelum batas waktu giliran habis. Duel Suit meminta kedua pemain memilih secara privat melalui DM dan mengumumkan hasil setelah kedua pilihan diterima. Kedua mini-game hanya memakai state memori dan timer yang dibersihkan saat pertandingan berakhir atau sesi bot dihentikan.
+
+Mini-RPG `.berburu` menyimpan profil petualang di `data/adventure.json` tanpa API eksternal. Berburu memiliki cooldown 60 detik; XP menaikkan level dan statistik, sementara potion dan upgrade perlengkapan dapat dibeli dengan koin. Gunakan `.duel @tag` atau balas pesan lawan dengan `.duel` untuk duel grup; ranking tersedia melalui `.topberburu`.
 
 ---
 

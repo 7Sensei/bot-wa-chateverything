@@ -134,6 +134,11 @@ const MENU_GROUPS: readonly MenuGroup[] = [
         summary: 'Duel Batu-Gunting-Kertas di grup dengan pilihan rahasia lewat DM (.suit @tag; balas DM dengan batu, gunting, atau kertas).',
         plugin: true,
       },
+      {
+        commands: ['berburu', 'adventure', 'hunt', 'duel', 'topberburu'],
+        summary: 'RPG petualangan persisten: berburu monster, naik level, pulihkan HP, upgrade perlengkapan, duel anggota, dan lihat ranking (.berburu, .berburu heal, .berburu upgrade senjata, .duel @tag, .topberburu).',
+        plugin: true,
+      },
     ],
   },
   {

@@ -23,6 +23,7 @@ import type { PublicPriceViewModel } from '../viewmodels/public-price.vm.js';
 import type { CitizenRefViewModel } from '../viewmodels/citizen-ref.vm.js';
 import type { Connect4ViewModel } from '../viewmodels/connect4.vm.js';
 import type { SuitViewModel } from '../viewmodels/suit.vm.js';
+import type { AdventureViewModel } from '../viewmodels/adventure.vm.js';
 
 export interface PluginServices {
   stickerVM: StickerViewModel;
@@ -49,6 +50,7 @@ export interface PluginServices {
   citizenRefVM: CitizenRefViewModel;
   connect4VM: Connect4ViewModel;
   suitVM: SuitViewModel;
+  adventureVM: AdventureViewModel;
 }
 
 export interface PluginResponse {
