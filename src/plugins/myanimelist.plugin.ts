@@ -2,6 +2,15 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'myanimelist',
+  menu: [
+    { commands: ['anime', 'mal'], category: 'MyAnimeList', summary: 'Cari anime.' },
+    { commands: ['animeinfo', 'animedetail'], category: 'MyAnimeList', summary: 'Tampilkan detail anime berdasarkan ID.' },
+    { commands: ['topanime'], category: 'MyAnimeList', summary: 'Tampilkan ranking anime.' },
+    { commands: ['seasonal'], category: 'MyAnimeList', summary: 'Tampilkan anime berdasarkan musim dan tahun.' },
+    { commands: ['manga'], category: 'MyAnimeList', summary: 'Cari manga.' },
+    { commands: ['mangainfo', 'mangadetail'], category: 'MyAnimeList', summary: 'Tampilkan detail manga berdasarkan ID.' },
+    { commands: ['topmanga'], category: 'MyAnimeList', summary: 'Tampilkan ranking manga.' },
+  ],
   commands: [
     'anime',
     'mal',

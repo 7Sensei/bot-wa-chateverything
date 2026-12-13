@@ -2,6 +2,10 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'susun-kata',
+  menu: {
+    category: 'Hiburan & Fun',
+    summary: 'Mulai game tebak susunan huruf 60 detik; jawab lewat reply, pesan langsung di grup, atau command (.susunkata, .susunkata jawaban, .acakata nyerah).',
+  },
   commands: ['susunkata', 'acakata'],
   handle(context, services) {
     const result = services.susunKataVM.handleCommand({

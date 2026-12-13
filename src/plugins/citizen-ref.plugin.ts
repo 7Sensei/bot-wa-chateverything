@@ -2,6 +2,10 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'citizen-ref',
+  menu: {
+    category: 'Layanan Publik & Wilayah',
+    summary: 'Cari referensi asal plat nomor kendaraan, tarif PNBP paspor/visa, serta kode dan uraian KBLI 2020 (.plat K, .paspor, .visa, .kbli 62019).',
+  },
   commands: ['plat', 'cekplat', 'nopol', 'paspor', 'imigrasi', 'visa', 'kbli'],
   async handle(context, services) {
     const rawInput = [context.command, ...context.args].join(' ');

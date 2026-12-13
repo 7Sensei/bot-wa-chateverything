@@ -474,6 +474,7 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
     `export default {
       name: "test-plugin",
       commands: ["testcmd"],
+      menu: { category: "Testing", summary: "Test plugin command." },
       requiresGroupMetadata: ["testcmd"],
       handle: async () => ({ isMenu: true, menuText: "${text}" })
     };`
@@ -483,6 +484,11 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
   assert.equal((await manager.dispatch('testcmd', context, services))?.menuText, 'version-one');
   assert.equal(manager.requiresGroupMetadata('testcmd'), true);
   assert.deepEqual(await manager.getCommands(), ['testcmd']);
+  assert.deepEqual(await manager.getMenuEntries(), [{
+    commands: ['testcmd'],
+    category: 'Testing',
+    summary: 'Test plugin command.',
+  }]);
 
   await writePlugin('version-two');
   const deadline = Date.now() + 5000;

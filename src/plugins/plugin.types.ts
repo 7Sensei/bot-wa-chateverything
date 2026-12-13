@@ -1,4 +1,4 @@
-import type { ParsedCommand } from '../utils/message-extractor.js';
+﻿import type { ParsedCommand } from '../utils/message-extractor.js';
 import type { GitHubProfileViewModel } from '../viewmodels/github-profile.vm.js';
 import type { GroupViewModel } from '../viewmodels/group.vm.js';
 import type { MyAnimeListViewModel } from '../viewmodels/myanimelist.vm.js';
@@ -67,9 +67,16 @@ export interface PluginResponse {
   mentions?: string[];
 }
 
+export interface PluginMenuEntry {
+  commands: readonly string[];
+  category: string;
+  summary: string;
+}
+
 export interface CommandPlugin {
   name: string;
   commands: readonly string[];
+  menu?: Omit<PluginMenuEntry, 'commands'> | readonly PluginMenuEntry[] | false;
   requiresGroupMetadata?: readonly string[];
   handle(
     context: ParsedCommand,

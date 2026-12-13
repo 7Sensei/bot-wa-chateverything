@@ -1,3 +1,5 @@
+import type { PluginMenuEntry } from '../plugins/plugin.types.js';
+
 interface MenuCommandEntry {
   commands: readonly string[];
   summary: string;
@@ -299,7 +301,10 @@ const HIDDEN_MENU_COMMANDS = new Set(['ff', 'freefire', 'cekff']);
 
 export type MenuContent = { messages: string[] } | null;
 
-function getActiveGroups(pluginCommands: readonly string[]): MenuGroup[] {
+function getActiveGroups(
+  pluginCommands: readonly string[],
+  pluginMenuEntries: readonly PluginMenuEntry[] = []
+): MenuGroup[] {
   const activePlugins = new Set(pluginCommands.map((command) => command.toLowerCase()));
   const knownPluginCommands = new Set<string>();
   const groups = MENU_GROUPS.map((group) => ({
@@ -314,8 +319,24 @@ function getActiveGroups(pluginCommands: readonly string[]): MenuGroup[] {
       .filter((entry) => entry.commands.length > 0),
   })).filter((group) => group.entries.length > 0);
 
+  const categorizedCommands = new Set<string>();
+  const metadataGroups = new Map<string, MenuCommandEntry[]>();
+  for (const entry of pluginMenuEntries) {
+    const commands = entry.commands.filter((command) =>
+      activePlugins.has(command.toLowerCase()) &&
+      !knownPluginCommands.has(command.toLowerCase()) &&
+      !categorizedCommands.has(command.toLowerCase())
+    );
+    if (commands.length === 0) continue;
+    for (const command of commands) categorizedCommands.add(command.toLowerCase());
+    const rows = metadataGroups.get(entry.category) || [];
+    rows.push({ commands, summary: entry.summary });
+    metadataGroups.set(entry.category, rows);
+  }
+  for (const [title, entries] of metadataGroups) groups.push({ title, entries });
+
   const extraCommands = [...activePlugins]
-    .filter((command) => !knownPluginCommands.has(command) && !HIDDEN_MENU_COMMANDS.has(command))
+    .filter((command) => !knownPluginCommands.has(command) && !categorizedCommands.has(command) && !HIDDEN_MENU_COMMANDS.has(command))
     .sort();
   if (extraCommands.length > 0) {
     groups.push({
@@ -360,9 +381,10 @@ function splitLines(lines: readonly string[], maxLength = 3000): string[] {
 export function buildMenuMessages(
   mode: string | undefined,
   prefix: string,
-  pluginCommands: readonly string[]
+  pluginCommands: readonly string[],
+  pluginMenuEntries: readonly PluginMenuEntry[] = []
 ): MenuContent {
-  const groups = getActiveGroups(pluginCommands);
+  const groups = getActiveGroups(pluginCommands, pluginMenuEntries);
 
   if (mode === undefined) {
     return {

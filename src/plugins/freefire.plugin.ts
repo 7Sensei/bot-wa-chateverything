@@ -2,6 +2,7 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'freefire',
+  menu: false,
   commands: ['ff', 'freefire', 'cekff'],
   async handle(context, services) {
     const rawInput = [context.command, ...context.args].join(' ');

@@ -2,6 +2,10 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'adventure',
+  menu: {
+    category: 'Hiburan & Fun',
+    summary: 'RPG petualangan persisten: berburu monster, naik level, pulihkan HP, upgrade perlengkapan, duel anggota, dan lihat ranking (.berburu, .berburu heal, .berburu upgrade senjata, .duel @tag, .topberburu).',
+  },
   commands: ['berburu', 'adventure', 'hunt', 'duel', 'topberburu'],
   async handle(context, services) {
     const result = await services.adventureVM.handleCommand(

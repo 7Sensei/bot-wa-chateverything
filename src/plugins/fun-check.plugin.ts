@@ -2,6 +2,10 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'fun-check',
+  menu: {
+    category: 'Hiburan & Fun',
+    summary: 'Cek khodam, kecocokan dua orang, kadar bucin/sultan/sabar, atau tanya Kerang Ajaib (.cekkhodam @tag, .jodoh Budi & Siti, .cekbucin, .ceksultan, .ceksabar, .apakah besok hujan?, .kapan gajian?).',
+  },
   commands: [
     'cekkhodam',
     'khodam',

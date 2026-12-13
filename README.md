@@ -137,6 +137,10 @@ import type { CommandPlugin } from './plugin.types.js';
 const plugin: CommandPlugin = {
   name: 'hello',
   commands: ['hello'],
+  menu: {
+    category: 'Plugin tambahan',
+    summary: 'Menyapa pengguna yang menjalankan command.',
+  },
   handle: async (context) => ({
     isMenu: true,
     menuText: `Halo, ${context.senderId}!`,
@@ -146,7 +150,7 @@ const plugin: CommandPlugin = {
 export default plugin;
 ```
 
-Plugin dimuat saat startup. Perubahan atau penambahan file plugin TypeScript akan dipantau dan diterapkan otomatis (sekitar 150 ms debounce); hapus file untuk melepas command-nya. Command inti tetap memiliki prioritas atas plugin. Plugin menjalankan kode lokal dengan hak penuh proses bot, jadi hanya tambahkan plugin dari sumber tepercaya.
+`menu` bersifat opsional. Jika diisi, command plugin otomatis masuk ke kategori dan ringkasan tersebut pada `.menu alldetail`; tanpa metadata, command tetap tersedia di kategori `Plugin tambahan`. Plugin dimuat saat startup. Perubahan atau penambahan file plugin TypeScript akan dipantau dan diterapkan otomatis (sekitar 150 ms debounce); hapus file untuk melepas command-nya. Command inti tetap memiliki prioritas atas plugin. Plugin menjalankan kode lokal dengan hak penuh proses bot, jadi hanya tambahkan plugin dari sumber tepercaya.
 
 ## 🛡️ Pacing dan Pemrosesan Pesan
 

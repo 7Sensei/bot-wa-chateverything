@@ -2,6 +2,10 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'bmkg',
+  menu: {
+    category: 'Cuaca & Gempa (BMKG)',
+    summary: 'Cek gempa terbaru dan peta guncangan, gempa M 5.0+ atau dirasakan, prakiraan cuaca 3 hari, serta peringatan dini (.gempa, .gempa dirasakan, .cuaca Kudus, .nowcast).',
+  },
   commands: [
     'bmkg',
     'gempa',

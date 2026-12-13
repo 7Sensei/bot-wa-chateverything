@@ -2,6 +2,10 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'mandi',
+  menu: {
+    category: 'Hiburan & Fun',
+    summary: 'Kirim pesan lucu soal mandi (balas atau sebut seseorang untuk menandai).',
+  },
   commands: ['mandi'],
   handle(context, services) {
     const targetJid = context.mentionedJids?.[0] ?? context.quotedParticipant;

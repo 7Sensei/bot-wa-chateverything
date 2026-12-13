@@ -2,6 +2,10 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'connect4',
+  menu: {
+    category: 'Hiburan & Fun',
+    summary: 'Duel Connect 4 di grup: tantang anggota, jatuhkan bidak dengan angka kolom 1–7, atau menyerah (.c4 @tag, 1, .c4 4, .c4 menyerah).',
+  },
   commands: ['c4', 'connect4', 'empatsebaris'],
   async handle(context, services) {
     const result = await services.connect4VM.handleCommand(context);

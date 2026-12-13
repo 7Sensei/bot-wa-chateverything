@@ -2,6 +2,10 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'public-price',
+  menu: {
+    category: 'Layanan Publik & Wilayah',
+    summary: 'Cek harga pangan per komoditas/provinsi, HET beras dan LPG, harga BBM subsidi, serta batas tarif ojek online (.sembako beras jateng, .het wilayah, .bbm pertalite, .ojol zona 2).',
+  },
   commands: ['sembako', 'pangan', 'hargapangan', 'het', 'bbm', 'ojol', 'tarifojol'],
   async handle(context, services) {
     const rawInput = [context.command, ...context.args].join(' ');

@@ -1,10 +1,11 @@
-import { watch, type FSWatcher } from 'node:fs';
+﻿import { watch, type FSWatcher } from 'node:fs';
 import { mkdir, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { logger as defaultLogger } from '../utils/logger.js';
 import type {
   CommandPlugin,
+  PluginMenuEntry,
   PluginResponse,
   PluginServices,
 } from './plugin.types.js';
@@ -15,6 +16,20 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isCommandPlugin(value: unknown): value is CommandPlugin {
   if (!isRecord(value)) return false;
+  const validMenu = value.menu === undefined || value.menu === false || (
+    isRecord(value.menu) &&
+    typeof value.menu.category === 'string' && value.menu.category.trim().length > 0 &&
+    typeof value.menu.summary === 'string' && value.menu.summary.trim().length > 0
+  ) || (
+    Array.isArray(value.menu) && value.menu.every((entry) =>
+      isRecord(entry) &&
+      typeof entry.category === 'string' && entry.category.trim().length > 0 &&
+      typeof entry.summary === 'string' && entry.summary.trim().length > 0 &&
+      Array.isArray(entry.commands) && entry.commands.every((command) =>
+        Array.isArray(value.commands) && value.commands.includes(command)
+      )
+    )
+  );
   const validGroupCommands = value.requiresGroupMetadata === undefined ||
     (Array.isArray(value.requiresGroupMetadata) &&
       value.requiresGroupMetadata.every(
@@ -28,6 +43,7 @@ function isCommandPlugin(value: unknown): value is CommandPlugin {
     value.commands.every(
       (command) => typeof command === 'string' && /^[a-z0-9][a-z0-9_-]*$/i.test(command)
     ) &&
+    validMenu &&
     validGroupCommands &&
     typeof value.handle === 'function';
 }
@@ -82,6 +98,31 @@ export class PluginManager {
   async getCommands(): Promise<string[]> {
     await this.start();
     return [...this.commandOwners.keys()].sort();
+  }
+
+  async getMenuEntries(): Promise<PluginMenuEntry[]> {
+    await this.start();
+    const entries: PluginMenuEntry[] = [];
+    for (const plugin of this.pluginsByFile.values()) {
+      if (plugin.menu === false) continue;
+      if (!plugin.menu) {
+        entries.push({
+          commands: plugin.commands,
+          category: 'Plugin tambahan',
+          summary: 'Command dari plugin tambahan.',
+        });
+        continue;
+      }
+      if (Array.isArray(plugin.menu)) {
+        entries.push(...(plugin.menu as readonly PluginMenuEntry[]));
+      } else {
+        entries.push({
+          ...(plugin.menu as Omit<PluginMenuEntry, 'commands'>),
+          commands: plugin.commands,
+        });
+      }
+    }
+    return entries;
   }
 
   requiresGroupMetadata(command: string): boolean {

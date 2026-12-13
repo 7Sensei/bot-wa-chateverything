@@ -400,3 +400,15 @@ test('detailed menu includes summaries and splits output into multiple messages'
 test('unknown menu mode is rejected', () => {
   assert.equal(buildMenuMessages('invalid', '.', []), null);
 });
+
+test('plugin menu metadata adds a categorized command without editing the catalog', () => {
+  const result = buildMenuMessages('alldetail', '.', ['customfeature'], [{
+    commands: ['customfeature'],
+    category: 'Fitur baru',
+    summary: 'Menjalankan fitur eksternal baru.',
+  }]);
+
+  assert.ok(result);
+  assert.ok(result.messages.some((message) => /\*Fitur baru\*/.test(message)));
+  assert.ok(result.messages.some((message) => /\.customfeature.*Menjalankan fitur eksternal baru/.test(message)));
+});

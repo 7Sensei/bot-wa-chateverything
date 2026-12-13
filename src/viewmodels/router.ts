@@ -38,6 +38,8 @@ import { comedyViewModel, ComedyViewModel } from './comedy.vm.js';
 import { SusunKataViewModel } from './susun-kata.vm.js';
 import { commandPluginManager, PluginManager } from '../plugins/plugin-manager.js';
 import { buildMenuMessages } from './menu.catalog.js';
+import { CommandRegistry } from '../core/command-registry.js';
+import type { PluginServices } from '../plugins/plugin.types.js';
 
 export interface RouteResult {
   handled: boolean;
@@ -50,6 +52,8 @@ export interface RouteResult {
 }
 
 export class CommandRouter {
+  private readonly commandRegistry = new CommandRegistry<ParsedCommand, RouteResult>();
+
   constructor(
     private readonly stickerVM: StickerViewModel = stickerViewModel,
     private readonly audioVM: AudioViewModel = audioViewModel,
@@ -86,7 +90,42 @@ export class CommandRouter {
     private readonly citizenRefVM: CitizenRefViewModel = citizenRefViewModel,
     private readonly adventureVM: AdventureViewModel = adventureViewModel,
     private readonly funCheckVM: FunCheckViewModel = funCheckViewModel
-  ) {}
+  ) {
+    this.registerCoreCommands();
+  }
+
+  private pluginServices(): PluginServices {
+    return {
+      stickerVM: this.stickerVM,
+      groupVM: this.groupVM,
+      githubVM: this.githubVM,
+      myAnimeListVM: this.myAnimeListVM,
+      mandiVM: this.mandiVM,
+      kursVM: this.kursVM,
+      cryptoVM: this.cryptoVM,
+      steamVM: this.steamVM,
+      tcgVM: this.tcgVM,
+      tmdbVM: this.tmdbVM,
+      islamVM: this.islamVM,
+      autoSholatVM: this.autoSholatVM,
+      holidayVM: this.holidayVM,
+      bmkgVM: this.bmkgVM,
+      postalCodeVM: this.postalCodeVM,
+      wageVM: this.wageVM,
+      freefireVM: this.freefireVM,
+      cekGilaVM: this.cekGilaVM,
+      fishingVM: this.fishingVM,
+      amongUsVM: this.amongUsVM,
+      publicPriceVM: this.publicPriceVM,
+      citizenRefVM: this.citizenRefVM,
+      connect4VM: this.connect4VM,
+      suitVM: this.suitVM,
+      adventureVM: this.adventureVM,
+      funCheckVM: this.funCheckVM,
+      comedyVM: this.comedyVM,
+      susunKataVM: this.susunKataVM,
+    };
+  }
   /**
    * Menghasilkan teks informasi kesehatan bot Termux (uptime, RAM, antrean, sesi aktif)
    */
@@ -110,6 +149,140 @@ export class CommandRouter {
       `• *Antrean FFmpeg:* ${mediaQueue.running ? 'sedang memproses' : 'kosong'} (${mediaQueue.pendingCount} menunggu)\n` +
       `• *Sesi aktif:* ${connectedCount} / ${sessions.length} tersimpan`
     );
+  }
+
+  private registerCoreCommands(): void {
+    const register = (commands: readonly string[], handler: (context: ParsedCommand, command: string) => Promise<RouteResult> | RouteResult) => {
+      this.commandRegistry.register(commands, handler);
+    };
+    const reply = (menuText: string, mentions?: string[]): RouteResult => ({
+      handled: true,
+      isMenu: true,
+      menuText,
+      ...(mentions?.length ? { mentions } : {}),
+    });
+
+    register(['s', 'stiker', 'sticker'], async (context) => {
+      await this.stickerVM.handleSticker(context, false);
+      return { handled: true };
+    });
+    register(['scrop', 'stikercrop'], async (context) => {
+      await this.stickerVM.handleSticker(context, true);
+      return { handled: true };
+    });
+    register(['toimg', 'img'], async (context) => {
+      await this.stickerVM.handleStickerToImage(context);
+      return { handled: true };
+    });
+    register(['som', 'ss', 'soundsticker'], async (context) => {
+      await this.stickerVM.handleSoundSticker(context);
+      return { handled: true };
+    });
+    register(['audio', 'mp3', 'potong', 'trim'], async (context) => {
+      await this.audioVM.handleAudio(context, false);
+      return { handled: true };
+    });
+    register(['vn', 'voicenote', 'ptt'], async (context) => {
+      await this.audioVM.handleAudio(context, true);
+      return { handled: true };
+    });
+    register(['menu', 'help', 'bantuan'], async (context) => {
+      const prefix = config.prefix;
+      if (context.args.length > 1) {
+        return reply(`Gunakan ${prefix}menu, ${prefix}menu all, atau ${prefix}menu alldetail.`);
+      }
+      const result = buildMenuMessages(
+        context.args[0]?.toLowerCase(),
+        prefix,
+        await this.pluginManager.getCommands(),
+        await this.pluginManager.getMenuEntries()
+      );
+      if (!result) return reply(`Gunakan ${prefix}menu, ${prefix}menu all, atau ${prefix}menu alldetail.`);
+      return {
+        handled: true,
+        isMenu: true,
+        ...(result.messages.length === 1
+          ? { menuText: result.messages[0] }
+          : { menuMessages: result.messages }),
+      };
+    });
+    register(['id'], (context) => reply(
+      `🆔 *ID chat ini:*\n\`${context.chatId}\`\n\n_Salin ID di atas lalu tambahkan ke variabel ALLOWED_CHATS di file .env._`
+    ));
+    register(['ivan', 'trivia'], (context, command) => {
+      const result = this.ivanVM.ask({
+        chatId: context.chatId,
+        quotedParticipant: context.quotedParticipant,
+      });
+      if (command === 'trivia') {
+        return reply(result?.text || 'Trivia masih dalam masa jeda. Coba beberapa saat lagi.', result?.mentions);
+      }
+      if (!result) return { handled: true };
+      return reply(result.text, result.mentions);
+    });
+    register(['jawab'], (context) => reply(this.ivanVM.requestGiveUp({
+      chatId: context.chatId,
+      senderJid: context.senderId,
+    }).text));
+    register(['status', 'ping'], () => reply(this.getStatusText()));
+    register(['tebak'], async (context) => {
+      const levelArg = context.args.length ? context.args.join(' ').trim() : undefined;
+      const result = await this.tebakVM.ask({ chatId: context.chatId, levelArg });
+      if (!result) return { handled: true };
+      if ('image' in result) return { handled: true, image: result.image, menuText: result.caption };
+      return reply(result.text);
+    });
+    register(['petunjuk'], (context) => reply(this.tebakVM.hint({ chatId: context.chatId }).text));
+    register(['ttt', 'tictactoe'], (context) => reply(this.gameVM.tictactoe({
+      chatId: context.chatId,
+      senderJid: context.senderId,
+    }).text));
+    register(['hangman'], (context) => reply(this.gameVM.hangman({ chatId: context.chatId }).text));
+    register(['guess', 'tebak-huruf'], (context) => {
+      const result = this.gameVM.guessHangman({ chatId: context.chatId, letter: context.args[0] || '' });
+      return reply(result?.text || 'Belum ada game Hangman aktif. Ketik .hangman untuk memulai.');
+    });
+    register(['bomb', 'bom'], (context) => reply(this.gameVM.bomb({
+      chatId: context.chatId,
+      senderJid: context.senderId,
+    }).text));
+    register(['answer', 'jawaban'], (context) => {
+      const text = context.args.join(' ').trim();
+      if (!text) return reply('Gunakan .answer <jawaban>.');
+      const result = this.ivanVM.judge({ chatId: context.chatId, senderJid: context.senderId, text });
+      return reply(result?.text || 'Jawaban tidak aktif atau format tidak dikenali.', result?.mentions);
+    });
+    register(['ban', 'unban'], async (context, command) => {
+      if (!this.settingsVM) throw new Error('Settings persisten belum diinisialisasi.');
+      const target = context.quotedParticipant || context.mentionedJids?.[0] || context.args[0] || '';
+      const text = await this.settingsVM.banUser(context.senderId, target, command === 'ban', context.alternateSenderId);
+      return reply(text, target.includes('@') ? [target] : undefined);
+    });
+    register(['mod'], async (context) => {
+      if (!this.settingsVM) throw new Error('Settings persisten belum diinisialisasi.');
+      const action = context.args[0]?.toLowerCase();
+      const target = context.quotedParticipant || context.mentionedJids?.[0] || context.args[1] || '';
+      if (action !== 'add' && action !== 'remove') return reply('Gunakan .mod add @pengguna atau .mod remove @pengguna.');
+      const text = await this.settingsVM.setModerator(context.senderId, target, action === 'add', context.alternateSenderId);
+      return reply(text, target.includes('@') ? [target] : undefined);
+    });
+    register(['mode'], async (context) => {
+      if (!this.settingsVM) throw new Error('Settings persisten belum diinisialisasi.');
+      return reply(await this.settingsVM.setMode(context.senderId, context.args[0] || '', context.alternateSenderId));
+    });
+    register(['welcome'], async (context) => {
+      if (!this.settingsVM) throw new Error('Settings persisten belum diinisialisasi.');
+      const action = context.args[0]?.toLowerCase();
+      if (action !== 'on' && action !== 'off') return reply('Gunakan .welcome on atau .welcome off.');
+      return reply(await this.settingsVM.setWelcome(
+        context.senderId,
+        context.chatId,
+        context.isGroup === true,
+        context.isGroupAdmin === true,
+        action === 'on',
+        context.alternateSenderId
+      ));
+    });
   }
 
   /**
@@ -205,343 +378,16 @@ export class CommandRouter {
     this.log.info({ command, chatId: context.chatId }, 'Perintah diterima');
 
     try {
-      switch (command) {
-        case 's':
-        case 'stiker':
-        case 'sticker':
-          await this.stickerVM.handleSticker(context, false);
-          return { handled: true };
+      const handler = this.commandRegistry.get(command);
+      if (handler && command) return await handler(context, command);
+      if (!command) return { handled: false };
 
-        case 'scrop':
-        case 'stikercrop':
-          await this.stickerVM.handleSticker(context, true);
-          return { handled: true };
-
-        case 'toimg':
-        case 'img':
-          await this.stickerVM.handleStickerToImage(context);
-          return { handled: true };
-
-        case 'som':
-        case 'ss':
-        case 'soundsticker':
-          await this.stickerVM.handleSoundSticker(context);
-          return { handled: true };
-
-        case 'audio':
-        case 'mp3':
-        case 'potong':
-        case 'trim':
-          await this.audioVM.handleAudio(context, false);
-          return { handled: true };
-
-        case 'vn':
-        case 'voicenote':
-        case 'ptt':
-          await this.audioVM.handleAudio(context, true);
-          return { handled: true };
-
-        case 'menu':
-        case 'help':
-        case 'bantuan': {
-          if (context.args.length > 1) {
-            return {
-              handled: true,
-              isMenu: true,
-              menuText: `Gunakan ${prefix}menu, ${prefix}menu all, atau ${prefix}menu alldetail.`,
-            };
-          }
-          const menuMessages = buildMenuMessages(
-            context.args[0]?.toLowerCase(),
-            prefix,
-            await this.pluginManager.getCommands()
-          );
-          if (!menuMessages) {
-            return {
-              handled: true,
-              isMenu: true,
-              menuText: `Gunakan ${prefix}menu, ${prefix}menu all, atau ${prefix}menu alldetail.`,
-            };
-          }
-          return {
-            handled: true,
-            isMenu: true,
-            ...(menuMessages.messages.length === 1
-              ? { menuText: menuMessages.messages[0] }
-              : { menuMessages: menuMessages.messages }),
-          };
-        }
-
-        case 'id':
-          return {
-            handled: true,
-            isMenu: true,
-            menuText: `🆔 *ID chat ini:*\n\`${context.chatId}\`\n\n_Salin ID di atas lalu tambahkan ke variabel ALLOWED_CHATS di file .env._`,
-          };
-
-        case 'ivan': {
-          const res = this.ivanVM.ask({
-            chatId: context.chatId,
-            quotedParticipant: context.quotedParticipant,
-          });
-          if (!res) {
-            return { handled: true };
-          }
-          return {
-            handled: true,
-            isMenu: true,
-            menuText: res.text,
-            mentions: res.mentions.length > 0 ? res.mentions : undefined,
-          };
-        }
-
-        case 'jawab': {
-          const res = this.ivanVM.requestGiveUp({
-            chatId: context.chatId,
-            senderJid: context.senderId,
-          });
-          return {
-            handled: true,
-            isMenu: true,
-            menuText: res.text,
-          };
-        }
-
-        case 'status':
-        case 'ping':
-          return {
-            handled: true,
-            isMenu: true,
-            menuText: this.getStatusText(),
-          };
-
-        case 'tebak': {
-          const levelArg = context.args.length > 0 ? context.args.join(' ').trim() : undefined;
-          const res = await this.tebakVM.ask({
-            chatId: context.chatId,
-            levelArg,
-          });
-          if (!res) {
-            return { handled: true };
-          }
-          if ('image' in res) {
-            return {
-              handled: true,
-              image: res.image,
-              menuText: res.caption,
-            };
-          }
-          return {
-            handled: true,
-            isMenu: true,
-            menuText: res.text,
-          };
-        }
-
-        case 'petunjuk': {
-          const res = this.tebakVM.hint({ chatId: context.chatId });
-          return {
-            handled: true,
-            isMenu: true,
-            menuText: res.text,
-          };
-        }
-
-        case 'ttt':
-        case 'tictactoe':
-          return {
-            handled: true,
-            isMenu: true,
-            menuText: this.gameVM.tictactoe({
-              chatId: context.chatId,
-              senderJid: context.senderId,
-            }).text,
-          };
-
-        case 'hangman':
-          return {
-            handled: true,
-            isMenu: true,
-            menuText: this.gameVM.hangman({ chatId: context.chatId }).text,
-          };
-
-        case 'guess':
-        case 'tebak-huruf': {
-          const letter = context.args[0] || '';
-          const res = this.gameVM.guessHangman({
-            chatId: context.chatId,
-            letter,
-          });
-          return {
-            handled: true,
-            isMenu: true,
-            menuText: res?.text || 'Belum ada game Hangman aktif. Ketik .hangman untuk memulai.',
-          };
-        }
-
-        case 'bomb':
-        case 'bom':
-          return {
-            handled: true,
-            isMenu: true,
-            menuText: this.gameVM.bomb({
-              chatId: context.chatId,
-              senderJid: context.senderId,
-            }).text,
-          };
-
-        case 'trivia': {
-          const res = this.ivanVM.ask({
-            chatId: context.chatId,
-            quotedParticipant: context.quotedParticipant,
-          });
-          return {
-            handled: true,
-            isMenu: true,
-            menuText: res?.text || 'Trivia masih dalam masa jeda. Coba beberapa saat lagi.',
-            mentions: res?.mentions.length ? res.mentions : undefined,
-          };
-        }
-
-        case 'answer':
-        case 'jawaban': {
-          const text = context.args.join(' ').trim();
-          if (!text) {
-            return {
-              handled: true,
-              isMenu: true,
-              menuText: 'Gunakan .answer <jawaban>.',
-            };
-          }
-          const res = this.ivanVM.judge({
-            chatId: context.chatId,
-            senderJid: context.senderId,
-            text,
-          });
-          return {
-            handled: true,
-            isMenu: true,
-            menuText: res?.text || 'Jawaban tidak aktif atau format tidak dikenali.',
-            mentions: res?.mentions,
-          };
-        }
-
-        case 'ban':
-        case 'unban': {
-          if (!this.settingsVM) throw new Error('Settings persisten belum diinisialisasi.');
-          const target = context.quotedParticipant || context.mentionedJids?.[0] || context.args[0] || '';
-          const text = await this.settingsVM.banUser(
-            context.senderId,
-            target,
-            command === 'ban',
-            context.alternateSenderId
-          );
-          return {
-            handled: true,
-            isMenu: true,
-            menuText: text,
-            mentions: target.includes('@') ? [target] : undefined,
-          };
-        }
-
-        case 'mod': {
-          if (!this.settingsVM) throw new Error('Settings persisten belum diinisialisasi.');
-          const action = context.args[0]?.toLowerCase();
-          const target = context.quotedParticipant || context.mentionedJids?.[0] || context.args[1] || '';
-          if (action !== 'add' && action !== 'remove') {
-            return {
-              handled: true,
-              isMenu: true,
-              menuText: 'Gunakan .mod add @pengguna atau .mod remove @pengguna.',
-            };
-          }
-          const text = await this.settingsVM.setModerator(
-            context.senderId,
-            target,
-            action === 'add',
-            context.alternateSenderId
-          );
-          return {
-            handled: true,
-            isMenu: true,
-            menuText: text,
-            mentions: target.includes('@') ? [target] : undefined,
-          };
-        }
-
-        case 'mode': {
-          if (!this.settingsVM) throw new Error('Settings persisten belum diinisialisasi.');
-          return {
-            handled: true,
-            isMenu: true,
-            menuText: await this.settingsVM.setMode(
-              context.senderId,
-              context.args[0] || '',
-              context.alternateSenderId
-            ),
-          };
-        }
-
-        case 'welcome': {
-          if (!this.settingsVM) throw new Error('Settings persisten belum diinisialisasi.');
-          const action = context.args[0]?.toLowerCase();
-          if (action !== 'on' && action !== 'off') {
-            return {
-              handled: true,
-              isMenu: true,
-              menuText: 'Gunakan .welcome on atau .welcome off.',
-            };
-          }
-          return {
-            handled: true,
-            isMenu: true,
-            menuText: await this.settingsVM.setWelcome(
-              context.senderId,
-              context.chatId,
-              context.isGroup === true,
-              context.isGroupAdmin === true,
-              action === 'on',
-              context.alternateSenderId
-            ),
-          };
-        }
-
-        default:
-          if (!command) return { handled: false };
-          const pluginResponse = await this.pluginManager.dispatch(command, context, {
-            stickerVM: this.stickerVM,
-            groupVM: this.groupVM,
-            githubVM: this.githubVM,
-            myAnimeListVM: this.myAnimeListVM,
-            mandiVM: this.mandiVM,
-            kursVM: this.kursVM,
-            cryptoVM: this.cryptoVM,
-            steamVM: this.steamVM,
-            tcgVM: this.tcgVM,
-            tmdbVM: this.tmdbVM,
-            islamVM: this.islamVM,
-            autoSholatVM: this.autoSholatVM,
-            holidayVM: this.holidayVM,
-            bmkgVM: this.bmkgVM,
-            postalCodeVM: this.postalCodeVM,
-            wageVM: this.wageVM,
-            freefireVM: this.freefireVM,
-            cekGilaVM: this.cekGilaVM,
-            fishingVM: this.fishingVM,
-            amongUsVM: this.amongUsVM,
-            publicPriceVM: this.publicPriceVM,
-            citizenRefVM: this.citizenRefVM,
-            connect4VM: this.connect4VM,
-            suitVM: this.suitVM,
-            adventureVM: this.adventureVM,
-            funCheckVM: this.funCheckVM,
-            comedyVM: this.comedyVM,
-            susunKataVM: this.susunKataVM,
-          });
-          return pluginResponse
-            ? { handled: true, ...pluginResponse }
-            : { handled: false };
-      }
+      const pluginResponse = await this.pluginManager.dispatch(
+        command,
+        context,
+        this.pluginServices()
+      );
+      return pluginResponse ? { handled: true, ...pluginResponse } : { handled: false };
     } catch (error) {
       this.log.error({ err: error, command }, 'Error saat mengeksekusi routing perintah');
       return {
