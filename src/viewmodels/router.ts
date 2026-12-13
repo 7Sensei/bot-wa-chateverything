@@ -30,6 +30,8 @@ import { fishingViewModel, FishingViewModel } from './fishing.vm.js';
 import { amongUsViewModel, AmongUsViewModel } from './among-us.vm.js';
 import { publicPriceViewModel, PublicPriceViewModel } from './public-price.vm.js';
 import { citizenRefViewModel, CitizenRefViewModel } from './citizen-ref.vm.js';
+import { connect4ViewModel, Connect4ViewModel } from './connect4.vm.js';
+import { suitViewModel, SuitViewModel } from './suit.vm.js';
 import { commandPluginManager, PluginManager } from '../plugins/plugin-manager.js';
 import { buildMenuMessages } from './menu.catalog.js';
 
@@ -54,6 +56,8 @@ export class CommandRouter {
     private readonly settingsVM?: SettingsViewModel,
     private readonly groupVM?: GroupViewModel,
     private readonly amongUsVM: AmongUsViewModel = amongUsViewModel,
+    private readonly connect4VM: Connect4ViewModel = connect4ViewModel,
+    private readonly suitVM: SuitViewModel = suitViewModel,
     private readonly githubVM: GitHubProfileViewModel = new GitHubProfileViewModel(),
     private readonly pluginManager: PluginManager = commandPluginManager,
     private readonly myAnimeListVM: MyAnimeListViewModel = myAnimeListViewModel,
@@ -109,28 +113,63 @@ export class CommandRouter {
 
     // Jika pesan tidak diawali dengan prefix, abaikan
     if (!rawText.startsWith(prefix)) {
-      if (!context.isGroup || !this.amongUsVM.hasOpenLobby(context.chatId)) {
-        return { handled: false };
-      }
-      const joinResult = await this.amongUsVM.handleNonPrefixJoin({
-        chatId: context.chatId,
-        command: rawText.trim(),
-        args: [],
-        senderId: context.senderId,
-        senderJid: context.senderJid,
-        participantJid: context.participantJid,
-        dmJid: context.dmJid,
-        senderName: context.senderName,
-        isGroup: context.isGroup,
-      });
-      return joinResult
-        ? {
+      if (context.isGroup) {
+        if (this.amongUsVM.hasOpenLobby(context.chatId)) {
+          const joinResult = await this.amongUsVM.handleNonPrefixJoin({
+            chatId: context.chatId,
+            command: rawText.trim(),
+            args: [],
+            senderId: context.senderId,
+            senderJid: context.senderJid,
+            participantJid: context.participantJid,
+            dmJid: context.dmJid,
+            senderName: context.senderName,
+            isGroup: context.isGroup,
+          });
+          if (joinResult) {
+            return {
+              handled: true,
+              isMenu: true,
+              menuText: joinResult.text,
+              mentions: joinResult.mentions,
+            };
+          }
+        }
+        const move = rawText.trim();
+        if (/^[1-7]$/.test(move) &&
+          this.connect4VM.hasActiveTurn(context.chatId, context.senderId)) {
+          const result = await this.connect4VM.handleCommand({
+            ...context,
+            command: 'c4',
+            args: [move],
+          });
+          return {
             handled: true,
             isMenu: true,
-            menuText: joinResult.text,
-            mentions: joinResult.mentions,
+            menuText: result.text,
+            mentions: result.mentions,
+          };
+        }
+      } else {
+        const candidateJids = [
+          context.senderId,
+          context.senderJid,
+          context.participantJid,
+          context.dmJid,
+        ].filter((jid): jid is string => Boolean(jid));
+        if (candidateJids.some((jid) => this.suitVM.hasPendingPlayer(jid))) {
+          const result = await this.suitVM.handlePrivateMessage({
+            ...context,
+            command: rawText.trim(),
+          });
+          if (result) {
+            return result.groupSent
+              ? { handled: true }
+              : { handled: true, isMenu: true, menuText: result.text };
           }
-        : { handled: false };
+        }
+      }
+      return { handled: false };
     }
 
     // Ambil string perintah tanpa prefix
@@ -470,6 +509,8 @@ export class CommandRouter {
             amongUsVM: this.amongUsVM,
             publicPriceVM: this.publicPriceVM,
             citizenRefVM: this.citizenRefVM,
+            connect4VM: this.connect4VM,
+            suitVM: this.suitVM,
           });
           return pluginResponse
             ? { handled: true, ...pluginResponse }

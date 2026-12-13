@@ -26,6 +26,8 @@ import { FishingStore } from '../models/fishing.store.js';
 import { AmongUsViewModel } from '../viewmodels/among-us.vm.js';
 import { PublicPriceViewModel } from '../viewmodels/public-price.vm.js';
 import { CitizenRefViewModel } from '../viewmodels/citizen-ref.vm.js';
+import { Connect4ViewModel } from '../viewmodels/connect4.vm.js';
+import { SuitViewModel } from '../viewmodels/suit.vm.js';
 import { PluginManager } from './plugin-manager.js';
 
 function createKursViewModel(): KursViewModel {
@@ -447,6 +449,8 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
     amongUsVM: new AmongUsViewModel(),
     publicPriceVM: createPublicPriceViewModel(),
     citizenRefVM: createCitizenRefViewModel(),
+    connect4VM: new Connect4ViewModel(),
+    suitVM: new SuitViewModel(),
   };
 
   t.after(async () => {
@@ -490,6 +494,10 @@ test('built-in command plugins register metadata requirements and mandi works in
     async () => true
   );
   t.after(() => amongUsVM.dispose());
+  const connect4VM = new Connect4ViewModel();
+  const suitVM = new SuitViewModel();
+  t.after(() => connect4VM.dispose());
+  t.after(() => suitVM.dispose());
 
   await manager.start();
   assert.equal(manager.requiresGroupMetadata('gc-close'), true);
@@ -566,6 +574,12 @@ test('built-in command plugins register metadata requirements and mandi works in
   for (const command of ['plat', 'cekplat', 'nopol', 'paspor', 'imigrasi', 'visa', 'kbli']) {
     assert.equal(commands.includes(command), true);
   }
+  for (const command of ['c4', 'connect4', 'empatsebaris']) {
+    assert.equal(commands.includes(command), true);
+  }
+  for (const command of ['suit', 'rps', 'janken']) {
+    assert.equal(commands.includes(command), true);
+  }
   assert.equal(commands.includes('nik'), false);
   assert.equal(commands.includes('ceknik'), false);
 
@@ -595,6 +609,8 @@ test('built-in command plugins register metadata requirements and mandi works in
     amongUsVM,
     publicPriceVM: createPublicPriceViewModel(),
     citizenRefVM: createCitizenRefViewModel(),
+    connect4VM,
+    suitVM,
   };
   const fishingHelp = await manager.dispatch('mancing', {
     ...context,
@@ -716,6 +732,20 @@ test('built-in command plugins register metadata requirements and mandi works in
     args: ['62019'],
   }, services);
   assert.match(kbliReply?.menuText || '', /AKTIVITAS PEMROGRAMAN KOMPUTER LAINNYA/);
+  const connect4HelpReply = await manager.dispatch('c4', {
+    ...context,
+    command: 'c4',
+    args: [],
+    isGroup: true,
+  }, services);
+  assert.match(connect4HelpReply?.menuText || '', /Tantang lawan/);
+  const suitHelpReply = await manager.dispatch('suit', {
+    ...context,
+    command: 'suit',
+    args: [],
+    isGroup: true,
+  }, services);
+  assert.match(suitHelpReply?.menuText || '', /Tantang lawan/);
   const freeFireHelpReply = await manager.dispatch('ff', {
     ...context,
     command: 'ff',

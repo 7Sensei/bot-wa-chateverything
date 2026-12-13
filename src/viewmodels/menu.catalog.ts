@@ -124,6 +124,16 @@ const MENU_GROUPS: readonly MenuGroup[] = [
         summary: 'Main Among Us grup dengan peran rahasia, petunjuk, dan voting tersangka (.amongus, ikut, .amongus mulai, .amongus vote, .vote 2).',
         plugin: true,
       },
+      {
+        commands: ['c4', 'connect4', 'empatsebaris'],
+        summary: 'Duel Connect 4 di grup: tantang anggota, jatuhkan bidak dengan angka kolom 1–7, atau menyerah (.c4 @tag, 1, .c4 4, .c4 menyerah).',
+        plugin: true,
+      },
+      {
+        commands: ['suit', 'rps', 'janken'],
+        summary: 'Duel Batu-Gunting-Kertas di grup dengan pilihan rahasia lewat DM (.suit @tag; balas DM dengan batu, gunting, atau kertas).',
+        plugin: true,
+      },
     ],
   },
   {

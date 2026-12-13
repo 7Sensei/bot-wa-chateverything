@@ -15,6 +15,8 @@ import { WhatsAppView, type WASocket } from './whatsapp.view.js';
 import { logger as defaultLogger } from '../utils/logger.js';
 import { config } from '../config/index.js';
 import { AmongUsViewModel } from '../viewmodels/among-us.vm.js';
+import { Connect4ViewModel } from '../viewmodels/connect4.vm.js';
+import { SuitViewModel } from '../viewmodels/suit.vm.js';
 
 export interface SessionRuntime {
   sessionId: string;
@@ -53,6 +55,13 @@ export function createSessionRuntime(
     (groupJid, text, mentions) => whatsAppView.sendGroupMessage(groupJid, text, mentions),
     (userJid, text) => whatsAppView.sendDirectMessage(userJid, text)
   );
+  const connect4VM = new Connect4ViewModel(
+    (groupJid, text, mentions) => whatsAppView.sendGroupMessage(groupJid, text, mentions)
+  );
+  const suitVM = new SuitViewModel(
+    (groupJid, text, mentions) => whatsAppView.sendGroupMessage(groupJid, text, mentions),
+    (userJid, text) => whatsAppView.sendDirectMessage(userJid, text)
+  );
   const router = new CommandRouter(
     stickerVM,
     audioVM,
@@ -62,7 +71,9 @@ export function createSessionRuntime(
     gameVM,
     settingsVM,
     groupVM,
-    amongUsVM
+    amongUsVM,
+    connect4VM,
+    suitVM
   );
   questionRepo.setExpirationHandler(({ chatId, kind }) => {
     const text =
@@ -82,6 +93,8 @@ export function createSessionRuntime(
     bindSocket: (sock: WASocket) => whatsAppView.bindSocket(sock),
     dispose: () => {
       amongUsVM.dispose();
+      connect4VM.dispose();
+      suitVM.dispose();
       questionRepo.dispose();
       whatsAppView.dispose();
     },

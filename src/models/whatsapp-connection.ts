@@ -263,32 +263,30 @@ export function createWhatsAppConnection(
       try {
         if (!rawText.startsWith(config.prefix)) {
           if (config.allowedChats.length > 0 && !config.allowedChats.includes(chatId)) return;
-          if (chatId.endsWith('@g.us') && /^(ikut|join)$/i.test(rawText.trim())) {
-            const joinResult = await connectionRuntime.router.route({
-              chatId,
-              senderId,
-              senderJid: senderId,
-              participantJid,
-              dmJid,
-              senderName: msg.pushName || undefined,
-              messageId,
-              command: '',
-              args: [],
-              rawText,
-              isGroup: true,
-            });
-            if (joinResult.handled) {
-              connectionRuntime.whatsAppView.rememberMessage(msg);
-              if (joinResult.isMenu && joinResult.menuText) {
-                await connectionRuntime.whatsAppView.sendMenu(
-                  chatId,
-                  joinResult.menuText,
-                  messageId,
-                  joinResult.mentions
-                );
-              }
-              return;
+          const nonPrefixResult = await connectionRuntime.router.route({
+            chatId,
+            senderId,
+            senderJid: senderId,
+            participantJid,
+            dmJid,
+            senderName: msg.pushName || undefined,
+            messageId,
+            command: '',
+            args: [],
+            rawText,
+            isGroup: chatId.endsWith('@g.us'),
+          });
+          if (nonPrefixResult.handled) {
+            connectionRuntime.whatsAppView.rememberMessage(msg);
+            if (nonPrefixResult.isMenu && nonPrefixResult.menuText) {
+              await connectionRuntime.whatsAppView.sendMenu(
+                chatId,
+                nonPrefixResult.menuText,
+                messageId,
+                nonPrefixResult.mentions
+              );
             }
+            return;
           }
           const gameJudgement = connectionRuntime.gameVM.judgeText({
             chatId,

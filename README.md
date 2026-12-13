@@ -253,6 +253,8 @@ npm start
 | `.cekgila` / `.gila` | Menghitung persentase kegilaan diri sendiri atau orang lain; bisa dengan tag, reply, atau nama | `.cekgila @tag`, balas pesan dengan `.gila`, atau `.cekgila Budi` |
 | `.mancing` / `.pancing` / `.fishing` | Mini-game memancing: kumpulkan ikan, koin dan XP; upgrade joran, lihat tas serta leaderboard | `.mancing`, `.mancing tas`, `.mancing upgrade`, `.topmancing` |
 | `.amongus` / `.au` / `.impostor` | Mini-game deduksi sosial grup dengan peran rahasia, petunjuk, DM pribadi, dan voting | `.amongus`, ketik `ikut`, `.amongus mulai`, `.amongus vote`, `.vote 2` |
+| `.c4` / `.connect4` / `.empatsebaris` | Duel Connect 4 antaranggota grup; jatuhkan bidak dengan angka kolom 1–7 langsung atau lewat command | `.c4 @lawan`, ketik `4`, `.c4 2`, `.c4 menyerah` |
+| `.suit` / `.rps` / `.janken` | Duel Batu-Gunting-Kertas dengan pilihan rahasia yang dikirim lewat DM | `.suit @lawan`, lalu balas DM dengan `batu`, `gunting`, atau `kertas` |
 | `.kurs` / `.valas` | Melihat kurs referensi pasar; nominal opsional menampilkan simulasi konversi ke Rupiah | `.kurs`, `.kurs SGD`, atau `.kurs USD 100` |
 | `.crypto` / `.koin` / `.coin` | Melihat harga aset kripto atau mengonversi jumlah antar aset kripto dan fiat | `.crypto`, `.crypto ETH`, atau `.crypto 1 btc eth` |
 | `.steam` | Mencari game, melihat detail AppID dan pemain aktif, atau daftar diskon Steam Indonesia | `.steam Dota 2`, `.steam 730`, atau `.steam diskon` |
@@ -324,6 +326,8 @@ Perintah `.sembako`, `.pangan`, dan `.hargapangan` menampilkan harga pangan PIHP
 Perintah `.plat`, `.cekplat`, dan `.nopol` memeriksa format plat serta wilayah registrasinya; saat lookup, hanya kode wilayah dan plat contoh sintetis yang dikirim ke API—nomor plat pengguna tidak diteruskan. `.paspor`, `.visa`, dan `.imigrasi` menampilkan tarif PNBP PP 45/2024; `.kbli` mencari kode atau uraian KBLI 2020. Data GET di-cache 24 jam. Perintah validasi NIK tidak disertakan karena endpoint publik memerlukan pengiriman NIK utuh ke layanan pihak ketiga.
 
 Fitur Ryzumi yang bergantung pada endpoint `api.ryzumi.net` tidak disertakan karena endpoint yang diperiksa menolak permintaan (`403`). Tema grup protokol khusus juga dilewati karena belum dapat diverifikasi. Aset visual dari repo sumber tidak digunakan.
+
+Connect 4 hanya mengizinkan satu pertandingan per grup; pemain bergiliran memilih kolom 1–7 sebelum batas waktu giliran habis. Duel Suit meminta kedua pemain memilih secara privat melalui DM dan mengumumkan hasil setelah kedua pilihan diterima. Kedua mini-game hanya memakai state memori dan timer yang dibersihkan saat pertandingan berakhir atau sesi bot dihentikan.
 
 ---
 
