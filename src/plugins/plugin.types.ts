@@ -69,19 +69,26 @@ export interface PluginResponse {
   mentions?: string[];
 }
 
+export type MenuCategory = string;
+
 export interface PluginMenuEntry {
-  commands: readonly string[];
-  category: string;
-  summary: string;
+  command: string;
+  category: MenuCategory;
+  description: string;
+  usage?: string;
+  aliases?: string[];
+  groupOnly?: boolean;
 }
 
-export interface CommandPlugin {
+export interface BotPlugin {
   name: string;
   commands: readonly string[];
-  menu?: Omit<PluginMenuEntry, 'commands'> | readonly PluginMenuEntry[] | false;
+  menuEntries?: PluginMenuEntry[];
   requiresGroupMetadata?: readonly string[];
   handle(
     context: ParsedCommand,
     services: PluginServices
   ): Promise<PluginResponse | null> | PluginResponse | null;
 }
+
+export type CommandPlugin = BotPlugin;

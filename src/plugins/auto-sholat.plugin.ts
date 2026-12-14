@@ -2,10 +2,13 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'auto-sholat',
-  menu: {
+  menuEntries: [{
+    command: 'autosholat',
+    aliases: ['autoadzan'],
     category: 'Islami & Ibadah (MyQuran)',
-    summary: 'Atur pengingat sholat otomatis grup (.autosholat on Kudus).',
-  },
+    description: 'Atur pengingat sholat otomatis grup (.autosholat on Kudus).',
+    groupOnly: true,
+  }],
   commands: ['autosholat', 'autoadzan'],
   requiresGroupMetadata: ['autosholat', 'autoadzan'],
   async handle(context, services) {

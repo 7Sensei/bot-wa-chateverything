@@ -14,22 +14,31 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function isPluginMenuEntry(value: unknown, commands: Set<string>): value is PluginMenuEntry {
+  if (!isRecord(value)) return false;
+  const command = typeof value.command === 'string' ? value.command.toLowerCase() : '';
+  const aliases = value.aliases === undefined ||
+    (Array.isArray(value.aliases) && value.aliases.every((alias) =>
+      typeof alias === 'string' && commands.has(alias.toLowerCase())
+    ));
+  return /^[a-z0-9][a-z0-9_-]*$/i.test(command) &&
+    commands.has(command) &&
+    typeof value.category === 'string' && value.category.trim().length > 0 &&
+    typeof value.description === 'string' && value.description.trim().length > 0 &&
+    (value.usage === undefined || typeof value.usage === 'string') &&
+    aliases &&
+    (value.groupOnly === undefined || typeof value.groupOnly === 'boolean');
+}
+
 function isCommandPlugin(value: unknown): value is CommandPlugin {
   if (!isRecord(value)) return false;
-  const validMenu = value.menu === undefined || value.menu === false || (
-    isRecord(value.menu) &&
-    typeof value.menu.category === 'string' && value.menu.category.trim().length > 0 &&
-    typeof value.menu.summary === 'string' && value.menu.summary.trim().length > 0
-  ) || (
-    Array.isArray(value.menu) && value.menu.every((entry) =>
-      isRecord(entry) &&
-      typeof entry.category === 'string' && entry.category.trim().length > 0 &&
-      typeof entry.summary === 'string' && entry.summary.trim().length > 0 &&
-      Array.isArray(entry.commands) && entry.commands.every((command) =>
-        Array.isArray(value.commands) && value.commands.includes(command)
-      )
-    )
-  );
+  const commands = Array.isArray(value.commands)
+    ? new Set(value.commands.filter((command): command is string => typeof command === 'string')
+      .map((command) => command.toLowerCase()))
+    : new Set<string>();
+  const validMenuEntries = value.menuEntries === undefined ||
+    (Array.isArray(value.menuEntries) &&
+      value.menuEntries.every((entry) => isPluginMenuEntry(entry, commands)));
   const validGroupCommands = value.requiresGroupMetadata === undefined ||
     (Array.isArray(value.requiresGroupMetadata) &&
       value.requiresGroupMetadata.every(
@@ -43,7 +52,7 @@ function isCommandPlugin(value: unknown): value is CommandPlugin {
     value.commands.every(
       (command) => typeof command === 'string' && /^[a-z0-9][a-z0-9_-]*$/i.test(command)
     ) &&
-    validMenu &&
+    validMenuEntries &&
     validGroupCommands &&
     typeof value.handle === 'function';
 }
@@ -103,22 +112,23 @@ export class PluginManager {
   async getMenuEntries(): Promise<PluginMenuEntry[]> {
     await this.start();
     const entries: PluginMenuEntry[] = [];
+    const registeredCommands = new Set(this.commandOwners.keys());
+    const seenCommands = new Set<string>();
     for (const plugin of this.pluginsByFile.values()) {
-      if (plugin.menu === false) continue;
-      if (!plugin.menu) {
-        entries.push({
-          commands: plugin.commands,
-          category: 'Plugin tambahan',
-          summary: 'Command dari plugin tambahan.',
+      for (const entry of plugin.menuEntries ?? []) {
+        const command = entry.command.toLowerCase();
+        if (!registeredCommands.has(command) || seenCommands.has(command)) continue;
+        seenCommands.add(command);
+        const aliases = (entry.aliases ?? []).filter((alias) => {
+          const normalized = alias.toLowerCase();
+          if (!registeredCommands.has(normalized) || seenCommands.has(normalized)) return false;
+          seenCommands.add(normalized);
+          return true;
         });
-        continue;
-      }
-      if (Array.isArray(plugin.menu)) {
-        entries.push(...(plugin.menu as readonly PluginMenuEntry[]));
-      } else {
         entries.push({
-          ...(plugin.menu as Omit<PluginMenuEntry, 'commands'>),
-          commands: plugin.commands,
+          ...entry,
+          command,
+          ...(aliases.length > 0 ? { aliases } : {}),
         });
       }
     }

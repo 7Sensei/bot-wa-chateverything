@@ -2,10 +2,11 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'sticker-metadata',
-  menu: {
+  menuEntries: [{
+    command: 'exif',
     category: 'Stiker dan media',
-    summary: 'Tampilkan pack dan pembuat stiker.',
-  },
+    description: 'Tampilkan pack dan pembuat stiker.',
+  }],
   commands: ['exif'],
   async handle(context, services) {
     return {

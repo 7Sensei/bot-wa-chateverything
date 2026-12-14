@@ -2,10 +2,11 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'steam',
-  menu: {
+  menuEntries: [{
+    command: 'steam',
     category: 'Steam',
-    summary: 'Cari game, cek detail AppID, atau lihat diskon Steam Indonesia (.steam Dota 2, .steam 730, .steam diskon).',
-  },
+    description: 'Cari game, cek detail AppID, atau lihat diskon Steam Indonesia (.steam Dota 2, .steam 730, .steam diskon).',
+  }],
   commands: ['steam'],
   async handle(context, services) {
     return {

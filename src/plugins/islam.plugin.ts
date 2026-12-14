@@ -10,10 +10,17 @@ const PARENT_COMMANDS = new Set(['islam', 'muslim', 'islami']);
 
 const plugin: CommandPlugin = {
   name: 'islam',
-  menu: {
+  menuEntries: [{
+    command: 'islam',
+    aliases: [
+      'muslim', 'islami', 'sholat', 'jadwalsholat', 'imsak',
+      'quran', 'alquran', 'ayat', 'surat', 'surah', 'hadis', 'hadits',
+      'arbain', 'husna', 'asmaulhusna', 'hijriah', 'kalender', 'hijri',
+      'kiblat', 'qibla',
+    ],
     category: 'Islami & Ibadah (MyQuran)',
-    summary: 'Jadwal sholat, pengingat otomatis grup, Al-Quran dan tafsir, hadis, Arbain, Asmaul Husna, kalender Hijriah, serta arah kiblat (.autosholat on Kudus, .islam, .sholat Kudus, .quran 2:255, .hadis cari sabar, .arbain 1, .husna 1, .hijriah, .kiblat Kudus).',
-  },
+    description: 'Jadwal sholat, pengingat otomatis grup, Al-Quran dan tafsir, hadis, Arbain, Asmaul Husna, kalender Hijriah, serta arah kiblat (.autosholat on Kudus, .islam, .sholat Kudus, .quran 2:255, .hadis cari sabar, .arbain 1, .husna 1, .hijriah, .kiblat Kudus).',
+  }],
   commands: [
     'islam',
     'muslim',

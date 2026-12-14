@@ -2,10 +2,12 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'wage',
-  menu: {
+  menuEntries: [{
+    command: 'ump',
+    aliases: ['umk', 'umr', 'upah'],
     category: 'Layanan Publik & Wilayah',
-    summary: 'Cek daftar dan riwayat upah minimum provinsi serta UMK kabupaten/kota (.ump Jawa Tengah, .ump semua, .ump riwayat DKI Jakarta, .umk Kota Bandung).',
-  },
+    description: 'Cek daftar dan riwayat upah minimum provinsi serta UMK kabupaten/kota (.ump Jawa Tengah, .ump semua, .ump riwayat DKI Jakarta, .umk Kota Bandung).',
+  }],
   commands: ['ump', 'umk', 'umr', 'upah'],
   async handle(context, services) {
     const rawInput = [context.command, ...context.args].join(' ');

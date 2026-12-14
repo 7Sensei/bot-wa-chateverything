@@ -3,22 +3,20 @@ import type { PluginMenuEntry } from '../plugins/plugin.types.js';
 interface MenuCommandEntry {
   commands: readonly string[];
   summary: string;
-  plugin?: boolean;
 }
 
 interface MenuGroup {
   title: string;
-  entries: readonly MenuCommandEntry[];
+  entries: MenuCommandEntry[];
 }
 
-const MENU_GROUPS: readonly MenuGroup[] = [
+const CORE_MENU_GROUPS: readonly MenuGroup[] = [
   {
     title: 'Stiker dan media',
     entries: [
       { commands: ['s', 'stiker', 'sticker'], summary: 'Ubah gambar atau video menjadi stiker.' },
       { commands: ['scrop', 'stikercrop'], summary: 'Buat stiker dengan crop penuh.' },
       { commands: ['toimg', 'img'], summary: 'Ubah stiker statis menjadi gambar.' },
-      { commands: ['exif'], summary: 'Tampilkan pack dan pembuat stiker.', plugin: true },
       { commands: ['som', 'ss', 'soundsticker'], summary: 'Ubah video menjadi stiker bersuara.' },
     ],
   },
@@ -44,159 +42,6 @@ const MENU_GROUPS: readonly MenuGroup[] = [
     ],
   },
   {
-    title: 'Islami & Ibadah (MyQuran)',
-    entries: [
-      {
-        commands: [
-          'islam', 'muslim', 'islami', 'sholat', 'jadwalsholat', 'imsak',
-          'quran', 'alquran', 'ayat', 'surat', 'surah', 'hadis', 'hadits',
-          'arbain', 'husna', 'asmaulhusna', 'hijriah', 'kalender', 'hijri',
-          'kiblat', 'qibla', 'autosholat', 'autoadzan',
-        ],
-        summary: 'Jadwal sholat, pengingat otomatis grup, Al-Quran dan tafsir, hadis, Arbain, Asmaul Husna, kalender Hijriah, serta arah kiblat (.autosholat on Kudus, .islam, .sholat Kudus, .quran 2:255, .hadis cari sabar, .arbain 1, .husna 1, .hijriah, .kiblat Kudus).',
-        plugin: true,
-      },
-    ],
-  },
-  {
-    title: 'Hari Libur & Kalender (.libur)',
-    entries: [
-      {
-        commands: ['libur', 'harilibur', 'tanggalmerah', 'cuti'],
-        summary: 'Cek libur nasional dan cuti bersama, kalender bulanan, hitung tanggal, pencarian, serta hari peringatan (.libur, .libur 2026, .libur desember, .libur 2026-12-25, .libur cari idul fitri).',
-        plugin: true,
-      },
-    ],
-  },
-  {
-    title: 'Cuaca & Gempa (BMKG)',
-    entries: [
-      {
-        commands: ['bmkg', 'gempa', 'infogempa', 'cuaca', 'prakiraancuaca', 'nowcast', 'peringatancuaca'],
-        summary: 'Cek gempa terbaru dan peta guncangan, gempa M 5.0+ atau dirasakan, prakiraan cuaca 3 hari, serta peringatan dini (.gempa, .gempa dirasakan, .cuaca Kudus, .nowcast).',
-        plugin: true,
-      },
-    ],
-  },
-  {
-    title: 'Layanan Publik & Wilayah',
-    entries: [
-      {
-        commands: ['kodepos', 'pos', 'postal', 'cekkodepos'],
-        summary: 'Cari kode pos berdasarkan kode atau nama wilayah, serta lihat daftar provinsi dan kabupaten/kota (.kodepos 10110, .kodepos Kalirejo, Kudus, .kodepos provinsi).',
-        plugin: true,
-      },
-      {
-        commands: ['ump', 'umk', 'umr', 'upah'],
-        summary: 'Cek daftar dan riwayat upah minimum provinsi serta UMK kabupaten/kota (.ump Jawa Tengah, .ump semua, .ump riwayat DKI Jakarta, .umk Kota Bandung).',
-        plugin: true,
-      },
-      {
-        commands: ['sembako', 'pangan', 'hargapangan', 'het', 'bbm', 'ojol', 'tarifojol'],
-        summary: 'Cek harga pangan per komoditas/provinsi, HET beras dan LPG, harga BBM subsidi, serta batas tarif ojek online (.sembako beras jateng, .het wilayah, .bbm pertalite, .ojol zona 2).',
-        plugin: true,
-      },
-      {
-        commands: ['plat', 'cekplat', 'nopol', 'paspor', 'imigrasi', 'visa', 'kbli'],
-        summary: 'Cari referensi asal plat nomor kendaraan, tarif PNBP paspor/visa, serta kode dan uraian KBLI 2020 (.plat K, .paspor, .visa, .kbli 62019).',
-        plugin: true,
-      },
-    ],
-  },
-  {
-    title: 'Olahraga & Sepak Bola',
-    entries: [
-      {
-        commands: ['bola', 'klasemen', 'jadwalbola', 'skorbola'],
-        summary: 'Cek klasemen, jadwal dan skor sepak bola dari ESPN Soccer (.bola, .klasemen epl, .jadwalbola liga1).',
-        plugin: true,
-      },
-    ],
-  },
-  {
-    title: 'Hiburan & Fun',
-    entries: [
-      {
-        commands: ['mandi'],
-        summary: 'Kirim pesan lucu soal mandi (balas atau sebut seseorang untuk menandai).',
-        plugin: true,
-      },
-      {
-        commands: ['cekgila', 'gila'],
-        summary: 'Cek persentase kegilaan diri sendiri atau orang lain lewat tag, reply, atau nama (.cekgila @tag, .cekgila (reply pesan), .cekgila Budi).',
-        plugin: true,
-      },
-      {
-        commands: [
-          'cekkhodam', 'khodam', 'jodoh', 'cekjodoh', 'cekbucin',
-          'ceksultan', 'ceksabar', 'apakah', 'kapan',
-        ],
-        summary: 'Cek khodam, kecocokan dua orang, kadar bucin/sultan/sabar, atau tanya Kerang Ajaib (.cekkhodam @tag, .jodoh Budi & Siti, .cekbucin, .ceksultan, .ceksabar, .apakah besok hujan?, .kapan gajian?).',
-        plugin: true,
-      },
-      {
-        commands: ['hilih'],
-        summary: 'Ubah teks atau pesan yang dibalas menjadi gaya hilih (.hilih aku suka kamu, balas pesan dengan .hilih).',
-        plugin: true,
-      },
-      {
-        commands: ['mock', 'spongebob'],
-        summary: 'Ubah teks atau pesan reply menjadi huruf kapital-kecil selang-seling (.mock aku suka kamu, .spongebob).',
-        plugin: true,
-      },
-      {
-        commands: ['roast'],
-        summary: 'Kirim roast tongkrongan ringan untuk diri sendiri, nama, mention, atau pesan yang dibalas (.roast @tag, .roast Budi).',
-        plugin: true,
-      },
-      {
-        commands: ['gombal'],
-        summary: 'Kirim gombalan receh untuk diri sendiri, nama, mention, atau pesan yang dibalas (.gombal @tag, .gombal Siti).',
-        plugin: true,
-      },
-      {
-        commands: ['pantun'],
-        summary: 'Kirim pantun komedi empat baris secara acak (.pantun).',
-        plugin: true,
-      },
-      {
-        commands: ['siapa'],
-        summary: 'Pilih satu peserta grup secara acak untuk menjawab pertanyaan (.siapa yang paling beban pas mabar?).',
-        plugin: true,
-      },
-      {
-        commands: ['susunkata', 'acakata'],
-        summary: 'Mulai game tebak susunan huruf 60 detik; jawab lewat reply, pesan langsung di grup, atau command (.susunkata, .susunkata jawaban, .acakata nyerah).',
-        plugin: true,
-      },
-      {
-        commands: ['mancing', 'pancing', 'fishing', 'topmancing', 'tasikan'],
-        summary: 'Main Mancing Mania: tangkap ikan, kumpulkan koin, upgrade joran, lihat tas dan papan peringkat (.mancing, .mancing tas, .mancing upgrade, .topmancing).',
-        plugin: true,
-      },
-      {
-        commands: ['amongus', 'au', 'impostor', 'vote', 'tuduh'],
-        summary: 'Main Among Us grup dengan peran rahasia, petunjuk, dan voting tersangka (.amongus, ikut, .amongus mulai, .amongus vote, .vote 2).',
-        plugin: true,
-      },
-      {
-        commands: ['c4', 'connect4', 'empatsebaris'],
-        summary: 'Duel Connect 4 di grup: tantang anggota, jatuhkan bidak dengan angka kolom 1–7, atau menyerah (.c4 @tag, 1, .c4 4, .c4 menyerah).',
-        plugin: true,
-      },
-      {
-        commands: ['suit', 'rps', 'janken'],
-        summary: 'Duel Batu-Gunting-Kertas di grup dengan pilihan rahasia lewat DM (.suit @tag; balas DM dengan batu, gunting, atau kertas).',
-        plugin: true,
-      },
-      {
-        commands: ['berburu', 'adventure', 'hunt', 'duel', 'topberburu'],
-        summary: 'RPG petualangan persisten: berburu monster, naik level, pulihkan HP, upgrade perlengkapan, duel anggota, dan lihat ranking (.berburu, .berburu heal, .berburu upgrade senjata, .duel @tag, .topberburu).',
-        plugin: true,
-      },
-    ],
-  },
-  {
     title: 'Utilitas bot',
     entries: [
       { commands: ['menu', 'help', 'bantuan'], summary: 'Tampilkan daftar fitur dan command.' },
@@ -208,101 +53,9 @@ const MENU_GROUPS: readonly MenuGroup[] = [
     title: 'Moderasi dan pengaturan',
     entries: [
       { commands: ['ban', 'unban'], summary: 'Blokir atau pulihkan akses pengguna.' },
-      { commands: ['mod'], summary: 'Tambah atau hapus moderator bot.' },
+      { commands: ['mod'], summary: 'Tambah atau hapus moderator.' },
       { commands: ['mode'], summary: 'Atur mode penggunaan bot.' },
       { commands: ['welcome'], summary: 'Atur pesan masuk dan keluar grup.' },
-    ],
-  },
-  {
-    title: 'Manajemen grup',
-    entries: [
-      { commands: ['close', 'gc-close', 'groupclose'], summary: 'Tutup grup untuk anggota.', plugin: true },
-      { commands: ['open', 'gc-open', 'groupopen'], summary: 'Buka grup untuk anggota.', plugin: true },
-      { commands: ['lock', 'gc-lock'], summary: 'Kunci pengaturan grup.', plugin: true },
-      { commands: ['unlock', 'gc-unlock'], summary: 'Buka kunci pengaturan grup.', plugin: true },
-      { commands: ['groupinfo', 'gc-info'], summary: 'Tampilkan informasi grup.', plugin: true },
-      { commands: ['getlink', 'gc-link', 'grouplink'], summary: 'Tampilkan tautan undangan grup.', plugin: true },
-      { commands: ['resetlink', 'gc-reset'], summary: 'Buat ulang tautan undangan grup.', plugin: true },
-      { commands: ['setdesc', 'gc-desc'], summary: 'Ubah deskripsi grup.', plugin: true },
-      { commands: ['setname', 'gc-rename'], summary: 'Ubah nama grup.', plugin: true },
-      { commands: ['add', 'gc-add'], summary: 'Tambahkan anggota ke grup.', plugin: true },
-      { commands: ['kick', 'gc-kick', 'tendang'], summary: 'Keluarkan anggota dari grup.', plugin: true },
-      { commands: ['promote', 'gc-promote'], summary: 'Jadikan anggota sebagai admin.', plugin: true },
-      { commands: ['demote', 'gc-demote'], summary: 'Turunkan admin menjadi anggota.', plugin: true },
-      { commands: ['delete', 'del'], summary: 'Hapus pesan yang dibalas.', plugin: true },
-      { commands: ['join'], summary: 'Gabungkan bot ke grup dari tautan.', plugin: true },
-    ],
-  },
-  {
-    title: 'Nilai tukar',
-    entries: [
-      {
-        commands: ['kurs', 'valas'],
-        summary: 'Cek kurs referensi pasar dan simulasi konversi Rupiah (.kurs USD 100).',
-        plugin: true,
-      },
-    ],
-  },
-  {
-    title: 'Kripto',
-    entries: [
-      {
-        commands: ['crypto', 'koin', 'coin'],
-        summary: 'Cek harga kripto atau konversi aset (.crypto, .crypto ETH, .crypto 1 btc eth).',
-        plugin: true,
-      },
-    ],
-  },
-  {
-    title: 'Steam',
-    entries: [
-      {
-        commands: ['steam'],
-        summary: 'Cari game, cek detail AppID, atau lihat diskon Steam Indonesia (.steam Dota 2, .steam 730, .steam diskon).',
-        plugin: true,
-      },
-    ],
-  },
-  {
-    title: 'Trading Card Game (TCG)',
-    entries: [
-      {
-        commands: ['tcg', 'card', 'kartu'],
-        summary: 'Cari kartu, cek detail dan riwayat harga, daftar set atau TCG (.tcg one-piece luffy, .tcg detail 253325, .tcg sets pokemon, .tcg list).',
-        plugin: true,
-      },
-    ],
-  },
-  {
-    title: 'Film & Serial (TMDB)',
-    entries: [
-      {
-        commands: ['tmdb', 'film', 'movie', 'series'],
-        summary: 'Cari film, serial, aktor, trending, dan rekomendasi (.tmdb Oppenheimer, .tmdb movie 872585, .tmdb trending, .tmdb bioskop).',
-        plugin: true,
-      },
-    ],
-  },
-  {
-    title: 'GitHub',
-    entries: [
-      {
-        commands: ['ghstalk', 'stalkgithub', 'githubstalk', 'cekgh'],
-        summary: 'Tampilkan profil publik GitHub.',
-        plugin: true,
-      },
-    ],
-  },
-  {
-    title: 'MyAnimeList',
-    entries: [
-      { commands: ['anime', 'mal'], summary: 'Cari anime.', plugin: true },
-      { commands: ['animeinfo', 'animedetail'], summary: 'Tampilkan detail anime berdasarkan ID.', plugin: true },
-      { commands: ['topanime'], summary: 'Tampilkan ranking anime.', plugin: true },
-      { commands: ['seasonal'], summary: 'Tampilkan anime berdasarkan musim dan tahun.', plugin: true },
-      { commands: ['manga'], summary: 'Cari manga.', plugin: true },
-      { commands: ['mangainfo', 'mangadetail'], summary: 'Tampilkan detail manga berdasarkan ID.', plugin: true },
-      { commands: ['topmanga'], summary: 'Tampilkan ranking manga.', plugin: true },
     ],
   },
 ];
@@ -315,49 +68,60 @@ function getActiveGroups(
   pluginCommands: readonly string[],
   pluginMenuEntries: readonly PluginMenuEntry[] = []
 ): MenuGroup[] {
-  const activePlugins = new Set(pluginCommands.map((command) => command.toLowerCase()));
-  const knownPluginCommands = new Set<string>();
-  const groups = MENU_GROUPS.map((group) => ({
+  const activeCommands = new Set(pluginCommands.map((command) => command.toLowerCase()));
+  const groups = CORE_MENU_GROUPS.map((group) => ({
     title: group.title,
-    entries: group.entries
-      .map((entry) => {
-        if (!entry.plugin) return entry;
-        const commands = entry.commands.filter((command) => activePlugins.has(command));
-        for (const command of commands) knownPluginCommands.add(command);
-        return { ...entry, commands };
-      })
-      .filter((entry) => entry.commands.length > 0),
-  })).filter((group) => group.entries.length > 0);
-
+    entries: [...group.entries],
+  }));
+  const groupsByTitle = new Map(groups.map((group) => [group.title, group]));
   const categorizedCommands = new Set<string>();
-  const metadataGroups = new Map<string, MenuCommandEntry[]>();
-  for (const entry of pluginMenuEntries) {
-    const commands = entry.commands.filter((command) =>
-      activePlugins.has(command.toLowerCase()) &&
-      !knownPluginCommands.has(command.toLowerCase()) &&
-      !categorizedCommands.has(command.toLowerCase())
-    );
-    if (commands.length === 0) continue;
-    for (const command of commands) categorizedCommands.add(command.toLowerCase());
-    const rows = metadataGroups.get(entry.category) || [];
-    rows.push({ commands, summary: entry.summary });
-    metadataGroups.set(entry.category, rows);
-  }
-  for (const [title, entries] of metadataGroups) groups.push({ title, entries });
 
-  const extraCommands = [...activePlugins]
-    .filter((command) => !knownPluginCommands.has(command) && !categorizedCommands.has(command) && !HIDDEN_MENU_COMMANDS.has(command))
+  for (const entry of pluginMenuEntries) {
+    const commands = [entry.command, ...(entry.aliases ?? [])].filter((command) => {
+      const normalized = command.toLowerCase();
+      if (!activeCommands.has(normalized) ||
+        HIDDEN_MENU_COMMANDS.has(normalized) ||
+        categorizedCommands.has(normalized)) {
+        return false;
+      }
+      categorizedCommands.add(normalized);
+      return true;
+    });
+    if (commands.length === 0) continue;
+
+    const group = groupsByTitle.get(entry.category);
+    const summary = entry.usage
+      ? `${entry.description} (${entry.usage})`
+      : entry.description;
+    const menuEntry = { commands, summary };
+    if (group) {
+      group.entries = [...group.entries, menuEntry];
+    } else {
+      const newGroup: MenuGroup = { title: entry.category, entries: [menuEntry] };
+      groups.push(newGroup);
+      groupsByTitle.set(entry.category, newGroup);
+    }
+  }
+
+  const extraCommands = [...activeCommands]
+    .filter((command) =>
+      !categorizedCommands.has(command) && !HIDDEN_MENU_COMMANDS.has(command)
+    )
     .sort();
   if (extraCommands.length > 0) {
-    groups.push({
-      title: 'Plugin tambahan',
-      entries: extraCommands.map((command) => ({
-        commands: [command],
-        summary: 'Command dari plugin tambahan.',
-      })),
-    });
+    const extraGroup = groupsByTitle.get('Plugin tambahan');
+    const entries = extraCommands.map((command) => ({
+      commands: [command],
+      summary: 'Command dari plugin tambahan.',
+    }));
+    if (extraGroup) {
+      extraGroup.entries = [...extraGroup.entries, ...entries];
+    } else {
+      groups.push({ title: 'Plugin tambahan', entries });
+    }
   }
-  return groups;
+
+  return groups.filter((group) => group.entries.length > 0);
 }
 
 function formatCommands(commands: readonly string[], prefix: string): string {

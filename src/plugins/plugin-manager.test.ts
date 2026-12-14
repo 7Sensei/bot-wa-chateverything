@@ -476,7 +476,12 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
     `export default {
       name: "test-plugin",
       commands: ["testcmd"],
-      menu: { category: "Testing", summary: "Test plugin command." },
+      menuEntries: [{
+        command: "testcmd",
+        category: "Testing",
+        description: "Test plugin command.",
+        groupOnly: true
+      }],
       requiresGroupMetadata: ["testcmd"],
       handle: async () => ({ isMenu: true, menuText: "${text}" })
     };`
@@ -487,9 +492,10 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
   assert.equal(manager.requiresGroupMetadata('testcmd'), true);
   assert.deepEqual(await manager.getCommands(), ['testcmd']);
   assert.deepEqual(await manager.getMenuEntries(), [{
-    commands: ['testcmd'],
+    command: 'testcmd',
     category: 'Testing',
-    summary: 'Test plugin command.',
+    description: 'Test plugin command.',
+    groupOnly: true,
   }]);
 
   await writePlugin('version-two');
@@ -539,6 +545,15 @@ test('built-in command plugins register metadata requirements and mandi works in
   assert.equal(manager.requiresGroupMetadata('mangainfo'), false);
   assert.equal(manager.requiresGroupMetadata('topmanga'), false);
   const commands = await manager.getCommands();
+  const menuEntries = await manager.getMenuEntries();
+  const menuCommands = menuEntries.flatMap((entry) => [entry.command, ...(entry.aliases ?? [])]);
+  assert.equal(new Set(menuCommands).size, menuCommands.length);
+  assert.deepEqual(
+    commands.filter((command) =>
+      !['ff', 'freefire', 'cekff'].includes(command) && !menuCommands.includes(command)
+    ),
+    []
+  );
   assert.equal(commands.some((command) =>
     ['ip', 'iplookup', 'ipbot', 'botip'].includes(command)
   ), false);

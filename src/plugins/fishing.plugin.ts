@@ -2,10 +2,12 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'fishing',
-  menu: {
+  menuEntries: [{
+    command: 'mancing',
+    aliases: ['pancing', 'fishing', 'topmancing', 'tasikan'],
     category: 'Hiburan & Fun',
-    summary: 'Main Mancing Mania: tangkap ikan, kumpulkan koin, upgrade joran, lihat tas dan papan peringkat (.mancing, .mancing tas, .mancing upgrade, .topmancing).',
-  },
+    description: 'Main Mancing Mania: tangkap ikan, kumpulkan koin, upgrade joran, lihat tas dan papan peringkat (.mancing, .mancing tas, .mancing upgrade, .topmancing).',
+  }],
   commands: ['mancing', 'pancing', 'fishing', 'topmancing', 'tasikan'],
   handle(context, services) {
     return services.fishingVM

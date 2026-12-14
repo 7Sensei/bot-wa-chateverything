@@ -2,10 +2,12 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'tcg',
-  menu: {
+  menuEntries: [{
+    command: 'tcg',
+    aliases: ['card', 'kartu'],
     category: 'Trading Card Game (TCG)',
-    summary: 'Cari kartu, cek detail dan riwayat harga, daftar set atau TCG (.tcg one-piece luffy, .tcg detail 253325, .tcg sets pokemon, .tcg list).',
-  },
+    description: 'Cari kartu, cek detail dan riwayat harga, daftar set atau TCG (.tcg one-piece luffy, .tcg detail 253325, .tcg sets pokemon, .tcg list).',
+  }],
   commands: ['tcg', 'card', 'kartu'],
   async handle(context, services) {
     const result = await services.tcgVM.handleCommandResult(context.args);

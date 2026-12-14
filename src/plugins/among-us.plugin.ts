@@ -2,10 +2,12 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'among-us',
-  menu: {
+  menuEntries: [{
+    command: 'amongus',
+    aliases: ['au', 'impostor', 'vote', 'tuduh'],
     category: 'Hiburan & Fun',
-    summary: 'Main Among Us grup dengan peran rahasia, petunjuk, dan voting tersangka (.amongus, ikut, .amongus mulai, .amongus vote, .vote 2).',
-  },
+    description: 'Main Among Us grup dengan peran rahasia, petunjuk, dan voting tersangka (.amongus, ikut, .amongus mulai, .amongus vote, .vote 2).',
+  }],
   commands: ['amongus', 'au', 'impostor', 'vote', 'tuduh'],
   handle(context, services) {
     return services.amongUsVM

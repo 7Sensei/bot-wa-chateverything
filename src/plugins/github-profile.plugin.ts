@@ -2,10 +2,12 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'github-profile',
-  menu: {
+  menuEntries: [{
+    command: 'ghstalk',
+    aliases: ['stalkgithub', 'githubstalk', 'cekgh'],
     category: 'GitHub',
-    summary: 'Tampilkan profil publik GitHub.',
-  },
+    description: 'Tampilkan profil publik GitHub.',
+  }],
   commands: ['ghstalk', 'stalkgithub', 'githubstalk', 'cekgh'],
   async handle(context, services) {
     return {
