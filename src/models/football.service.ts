@@ -58,6 +58,8 @@ export interface FootballStanding {
   group: string;
   rank: number;
   team: string;
+  shortName?: string;
+  abbreviation?: string;
   gamesPlayed: number;
   wins: number;
   ties: number;
@@ -72,6 +74,10 @@ export interface FootballMatch {
   id: string;
   homeTeam: string;
   awayTeam: string;
+  homeShortName?: string;
+  homeAbbreviation?: string;
+  awayShortName?: string;
+  awayAbbreviation?: string;
   homeScore: string;
   awayScore: string;
   state: FootballMatchState;
@@ -178,10 +184,14 @@ function parseStandingEntry(value: unknown, group: string): FootballStanding {
   }
   const note = isRecord(value.note) ? value.note : {};
   const rank = numeric(note.rank) ?? statValue(value.stats, 'rank');
+  const shortName = text(value.team.shortDisplayName);
+  const abbreviation = text(value.team.abbreviation);
   return {
     group,
     rank: rank || 0,
     team,
+    ...(shortName ? { shortName } : {}),
+    ...(abbreviation ? { abbreviation } : {}),
     gamesPlayed: statValue(value.stats, 'gamesPlayed'),
     wins: statValue(value.stats, 'wins'),
     ties: statValue(value.stats, 'ties'),
@@ -279,6 +289,18 @@ function parseScoreboard(payload: unknown, league: FootballLeague): FootballScor
       id: text(event.id) || text(competition.id) || `${kickoff}-${text(home.team.displayName)}`,
       homeTeam: text(home.team.displayName) || text(home.team.name) || 'Tuan rumah',
       awayTeam: text(away.team.displayName) || text(away.team.name) || 'Tim tamu',
+      ...(text(home.team.shortDisplayName)
+        ? { homeShortName: text(home.team.shortDisplayName) }
+        : {}),
+      ...(text(home.team.abbreviation)
+        ? { homeAbbreviation: text(home.team.abbreviation) }
+        : {}),
+      ...(text(away.team.shortDisplayName)
+        ? { awayShortName: text(away.team.shortDisplayName) }
+        : {}),
+      ...(text(away.team.abbreviation)
+        ? { awayAbbreviation: text(away.team.abbreviation) }
+        : {}),
       homeScore: text(home.score),
       awayScore: text(away.score),
       state,

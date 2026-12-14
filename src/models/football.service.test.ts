@@ -8,7 +8,12 @@ import {
 
 function standingsResponse() {
   const entry = (rank: number, team: string, wins: number, points: number) => ({
-    team: { displayName: team },
+    team: {
+      displayName: team,
+      ...(team === 'Brighton & Hove Albion'
+        ? { shortDisplayName: 'Brighton & Hove', abbreviation: 'BHA' }
+        : {}),
+    },
     stats: [
       { name: 'rank', value: rank },
       { name: 'gamesPlayed', value: 10 },
@@ -21,7 +26,7 @@ function standingsResponse() {
   });
   return {
     children: [
-      { name: 'Grup A', standings: { entries: [entry(1, 'Tim A', 7, 23)] } },
+      { name: 'Grup A', standings: { entries: [entry(1, 'Brighton & Hove Albion', 7, 23)] } },
       { name: 'Grup B', standings: { entries: [entry(1, 'Tim B', 6, 20)] } },
     ],
   };
@@ -39,8 +44,24 @@ function scoreboardResponse() {
             type: { state: 'in', detail: '67th minute' },
           },
           competitors: [
-            { homeAway: 'home', score: '2', team: { displayName: 'Tim Kandang' } },
-            { homeAway: 'away', score: '1', team: { displayName: 'Tim Tandang' } },
+            {
+              homeAway: 'home',
+              score: '2',
+              team: {
+                displayName: 'Brighton & Hove Albion',
+                shortDisplayName: 'Brighton & Hove',
+                abbreviation: 'BHA',
+              },
+            },
+            {
+              homeAway: 'away',
+              score: '1',
+              team: {
+                displayName: 'Nottingham Forest',
+                shortDisplayName: 'Nottingham Forest',
+                abbreviation: 'NFO',
+              },
+            },
           ],
         }],
       },
@@ -96,10 +117,12 @@ test('standings parse all groups and cache for one hour', async () => {
 
   const first = await service.getStandings('ucl');
   assert.deepEqual(first.groups, ['Grup A', 'Grup B']);
+  assert.equal(first.entries[0]?.shortName, 'Brighton & Hove');
+  assert.equal(first.entries[0]?.abbreviation, 'BHA');
   assert.deepEqual(first.entries.map(({ team, rank, gamesPlayed, wins, ties, losses, pointDifferential, points }) =>
     ({ team, rank, gamesPlayed, wins, ties, losses, pointDifferential, points })
   ), [
-    { team: 'Tim A', rank: 1, gamesPlayed: 10, wins: 7, ties: 2, losses: 1, pointDifferential: 8, points: 23 },
+    { team: 'Brighton & Hove Albion', rank: 1, gamesPlayed: 10, wins: 7, ties: 2, losses: 1, pointDifferential: 8, points: 23 },
     { team: 'Tim B', rank: 1, gamesPlayed: 10, wins: 6, ties: 2, losses: 1, pointDifferential: 8, points: 20 },
   ]);
   now += 60 * 60 * 1000 - 1;
@@ -128,8 +151,12 @@ test('scoreboard parses match state, scores, WIB time and uses a separate five-m
   assert.equal(new URL(requestedUrl).searchParams.get('dates'), '20250101');
   assert.deepEqual(liveMatch, {
     id: 'match-1',
-    homeTeam: 'Tim Kandang',
-    awayTeam: 'Tim Tandang',
+    homeTeam: 'Brighton & Hove Albion',
+    awayTeam: 'Nottingham Forest',
+    homeShortName: 'Brighton & Hove',
+    homeAbbreviation: 'BHA',
+    awayShortName: 'Nottingham Forest',
+    awayAbbreviation: 'NFO',
     homeScore: '2',
     awayScore: '1',
     state: 'in',
