@@ -17,6 +17,8 @@ test('bot container composes stores, services, view models, plugins and router',
   assert.ok(container.stores.sessionStore);
   assert.ok(container.stores.stickerStore);
   assert.ok(container.repositories.questionRepository);
+  assert.ok(container.stores.tebakStore);
+  assert.equal(container.viewModels.tebakVM.timeoutMs, 300_000);
   assert.ok(container.services.footballService);
   assert.ok(container.services.bmkgService);
   assert.ok(container.viewModels.footballVM);
@@ -29,6 +31,19 @@ test('bot container composes stores, services, view models, plugins and router',
   await pluginManager.start();
   assert.ok((await pluginManager.getCommands()).includes('bola'));
   assert.ok((await pluginManager.getCommands()).includes('trivia'));
+  assert.ok((await pluginManager.getCommands()).includes('tebak'));
+  const tebakMenu = await container.router.route({
+    chatId: 'tebak-container@g.us',
+    senderId: 'user@s.whatsapp.net',
+    senderJid: 'user@s.whatsapp.net',
+    messageId: 'container-tebak-test',
+    command: '',
+    args: [],
+    rawText: '.tebak',
+    isGroup: true,
+  });
+  assert.match(tebakMenu.menuText || '', /TEBAK GAMBAR/);
+  assert.match(tebakMenu.menuText || '', /5 menit/);
   const triviaResult = await container.router.route({
     chatId: 'trivia-container@s.whatsapp.net',
     senderId: 'user@s.whatsapp.net',

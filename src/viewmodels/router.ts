@@ -124,6 +124,7 @@ export class CommandRouter {
       comedyVM: this.comedyVM,
       susunKataVM: this.susunKataVM,
       footballVM: this.footballVM,
+      tebakVM: this.tebakVM,
       triviaVM: this.triviaVM,
     };
   }
@@ -213,16 +214,9 @@ export class CommandRouter {
     register(['jawab'], (context) => reply(this.tebakVM.requestGiveUp({
       chatId: context.chatId,
       senderJid: context.senderId,
+      isGroup: context.isGroup,
     }).text));
     register(['status', 'ping'], () => reply(this.getStatusText()));
-    register(['tebak'], async (context) => {
-      const levelArg = context.args.length ? context.args.join(' ').trim() : undefined;
-      const result = await this.tebakVM.ask({ chatId: context.chatId, levelArg });
-      if (!result) return { handled: true };
-      if ('image' in result) return { handled: true, image: result.image, menuText: result.caption };
-      return reply(result.text);
-    });
-    register(['petunjuk'], (context) => reply(this.tebakVM.hint({ chatId: context.chatId }).text));
     register(['ttt', 'tictactoe'], (context) => reply(this.gameVM.tictactoe({
       chatId: context.chatId,
       senderJid: context.senderId,
@@ -292,10 +286,12 @@ export class CommandRouter {
         };
       }
 
-      const tebakResult = this.tebakVM.handleIncomingMessage({
+      const tebakResult = await this.tebakVM.handleIncomingMessage({
         chatId: context.chatId,
         senderJid: context.senderJid || context.senderId,
+        senderName: context.senderName,
         text: rawText.trim(),
+        isGroup: context.isGroup,
       });
       if (tebakResult) {
         return {
@@ -303,6 +299,7 @@ export class CommandRouter {
           isMenu: true,
           menuText: tebakResult.text,
           mentions: tebakResult.mentions,
+          ...(tebakResult.image ? { image: tebakResult.image } : {}),
         };
       }
 

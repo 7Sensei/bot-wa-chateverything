@@ -149,6 +149,17 @@ export class TebakRepository {
     return this.byLevel.get(level)?.length ?? 0;
   }
 
+  getItemsForLevel(level: number): TebakItem[] {
+    return [...(this.byLevel.get(level) ?? [])].sort((left, right) => {
+      const leftNumber = Number(left.file);
+      const rightNumber = Number(right.file);
+      if (Number.isFinite(leftNumber) && Number.isFinite(rightNumber)) {
+        return leftNumber - rightNumber;
+      }
+      return left.file.localeCompare(right.file);
+    });
+  }
+
   /**
    * Mengambil satu soal acak dari level tertentu tanpa pengulangan per chatId+level
    */

@@ -34,6 +34,7 @@ import { ComedyViewModel } from '../viewmodels/comedy.vm.js';
 import { SusunKataViewModel } from '../viewmodels/susun-kata.vm.js';
 import { FootballViewModel } from '../viewmodels/football.vm.js';
 import { TriviaViewModel } from '../viewmodels/trivia.vm.js';
+import { TebakViewModel } from '../viewmodels/tebak.vm.js';
 import { PluginManager } from './plugin-manager.js';
 import type { PluginServices } from './plugin.types.js';
 
@@ -426,6 +427,7 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
     comedyVM: new ComedyViewModel(() => 0),
     susunKataVM: new SusunKataViewModel(() => 0),
     footballVM: new FootballViewModel(),
+    tebakVM: new TebakViewModel(),
   };
 
   t.after(async () => {
@@ -754,9 +756,18 @@ test('built-in command plugins register metadata requirements and mandi works in
   assert.equal(commands.includes('movie'), true);
   assert.equal(commands.includes('series'), true);
   assert.equal(commands.includes('trivia'), true);
+  assert.equal(commands.includes('tebak'), true);
+  assert.equal(commands.includes('petunjuk'), true);
   const triviaMenu = await manager.getMenuEntries();
   assert.ok(triviaMenu.some((entry) =>
     entry.command === 'trivia' && /3 menit/.test(entry.description)
+  ));
+  const tebakMenu = await manager.getMenuEntries();
+  assert.ok(tebakMenu.some((entry) =>
+    entry.command === 'tebak' && entry.groupOnly === true && /5 menit/.test(entry.description)
+  ));
+  assert.ok(tebakMenu.some((entry) =>
+    entry.command === 'petunjuk' && entry.groupOnly === true
   ));
   for (const command of [
     'islam', 'muslim', 'islami', 'sholat', 'jadwalsholat', 'imsak',
@@ -857,7 +868,20 @@ test('built-in command plugins register metadata requirements and mandi works in
     comedyVM,
     susunKataVM,
     footballVM: new FootballViewModel(),
+    tebakVM: new TebakViewModel(),
   };
+  const privateTebak = await manager.dispatch('tebak', {
+    ...context,
+    command: 'tebak',
+    args: [],
+  }, services);
+  assert.match(privateTebak?.menuText || '', /hanya dapat digunakan di dalam grup/i);
+  const privateHint = await manager.dispatch('petunjuk', {
+    ...context,
+    command: 'petunjuk',
+    args: [],
+  }, services);
+  assert.match(privateHint?.menuText || '', /hanya dapat digunakan di dalam grup/i);
   const footballGuide = await manager.dispatch('bola', {
     ...context,
     command: 'bola',

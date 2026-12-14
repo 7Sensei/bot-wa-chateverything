@@ -74,7 +74,7 @@ export const config: BotConfig = {
   tebakVaultPassword: '',
   tebakImageUrlTemplate: (process.env.TEBAK_IMAGE_URL_TEMPLATE || '').trim(),
   tebakImageCacheMB: Number(process.env.TEBAK_IMAGE_CACHE_MB) || 50,
-  tebakAnswerWindowSec: Number(process.env.TEBAK_ANSWER_WINDOW_SEC) || 120,
+  tebakAnswerWindowSec: positiveSeconds(process.env.TEBAK_ANSWER_WINDOW_SEC, 300),
   malClientId: '',
   apitcgApiKey: '',
   tmdbApiKey: '',

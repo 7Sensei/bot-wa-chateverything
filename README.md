@@ -283,9 +283,14 @@ npm start
 | `.kodepos` / `.pos` / `.postal` / `.cekkodepos` | Cari kode pos dari kode atau nama wilayah, dan lihat daftar provinsi/kabupaten | `.kodepos 10110`, `.kodepos Kalirejo, Kudus`, `.kodepos provinsi` |
 | `.ump` / `.umk` / `.umr` / `.upah` | Cek UMP seluruh provinsi, nominal dan riwayat kenaikan, serta UMK kabupaten/kota | `.ump Jawa Tengah`, `.ump semua`, `.ump riwayat DKI Jakarta`, `.umk Kota Bandung` |
 | `.sembako` / `.pangan` / `.hargapangan` | Harga pangan per komoditas atau provinsi, HET beras/LPG, harga BBM subsidi, dan tarif ojek online | `.sembako beras jateng`, `.het wilayah`, `.bbm pertalite`, `.ojol zona 2` |
-| `.tebak [level]` | Main tebak gambar berlevel (`list` untuk daftar level, jawab langsung di chat). Saat waktu habis, bot memberi tahu tebak gambar sudah ditutup | `.tebak`, `.tebak 2`, `.tebak list` |
-| `.petunjuk` | Meminta petunjuk huruf (maks 2 kali) untuk soal `.tebak` yang sedang aktif | Ketik `.petunjuk` di obrolan |
-| `.jawab` | Menyerah pada tebak gambar yang aktif (ada konfirmasi `y` / `n` / `t`, berlaku 30 detik) | Ketik `.jawab` lalu balas `y` atau `n` |
+| `.tebak` | Menu Tebak Gambar khusus grup; progres 20 gambar per level dan batas menjawab 5 menit | `.tebak`, `.tebak mulai`, `.tebak level` |
+| `.tebak level <nomor>` | Memilih level dan langsung memulai soal pertama yang belum selesai | `.tebak level 2` |
+| `.petunjuk` / `.tebak hint` | Melihat petunjuk kata untuk soal aktif (maksimal 2 petunjuk per soal) | `.petunjuk` |
+| `.tebak skip` | Melewati soal aktif dan menampilkan jawabannya; maksimal 3 kali per level | `.tebak skip` |
+| `.tebak nyerah` / `.tebak stop` | Menghentikan soal aktif dan menampilkan jawaban | `.tebak nyerah` |
+| `.tebak reset` / `.tebak reset all` | Mereset progres level aktif atau seluruh progres dan skor grup | `.tebak reset all` |
+| `.tebak status` / `.tebak top` | Melihat progres level aktif atau klasemen penjawab grup | `.tebak status`, `.tebak top` |
+| `.jawab` | Alias kompatibilitas untuk menyerah dengan konfirmasi `y` / `n` / `t` | `.jawab`, lalu balas `y` atau `n` |
 | `.ttt` / `.tictactoe` | Memulai atau bergabung ke game Tic-Tac-Toe (balas angka 1-9 untuk bermain) | `.ttt` |
 | `.hangman` | Memulai game Hangman dan menebak satu huruf langsung di chat | `.hangman` |
 | `.bomb` / `.bom` | Memulai game bom 3x3; pilih kotak 1-9 tanpa menyentuh bom | `.bomb` |
@@ -362,10 +367,13 @@ TEBAK_VAULT_FILE=data/pkg.dat
 TEBAK_VAULT_PASSWORD=<isi_password_acak_anda>
 TEBAK_IMAGE_URL_TEMPLATE=https://<akun>.github.io/<repo>/level/{level}/{file}.webp
 TEBAK_IMAGE_CACHE_MB=50
-TEBAK_ANSWER_WINDOW_SEC=120
+TEBAK_ANSWER_WINDOW_SEC=300
 ```
 - `{level}` otomatis diganti nomor level, dan `{file}` diganti nama file soal **tanpa ekstensi**.
 - Template wajib diawali `https://` dan memuat `{file}`.
+- Permainan hanya berjalan di grup. Progres dan skor disimpan terpisah per grup pada `data/tebak-progress.json`.
+- Setiap level berisi 20 gambar. Soal berikutnya dimulai otomatis setelah jawaban benar atau skip; jika waktu 5 menit habis, bot mengungkapkan jawaban.
+- `.tebak` menampilkan menu dan progres grup. Gunakan `.tebak mulai` untuk melanjutkan, `.tebak level` untuk melihat level, serta `.tebak top` untuk klasemen.
 
 ### 2. Format JSON Soal
 Simpan file JSON asli di folder `secrets/` (yang sudah di-ignore Git). Format yang didukung:

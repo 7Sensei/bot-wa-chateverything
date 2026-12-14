@@ -13,6 +13,7 @@ import { createAudioStore, type AudioStore } from '../stores/audio.store.js';
 import { fishingStore, FishingStore } from '../stores/fishing.store.js';
 import { sessionStore } from '../stores/session.store.js';
 import { createStickerStore, type StickerStore } from '../stores/sticker.store.js';
+import { TebakStore } from '../stores/tebak.store.js';
 import { BmkgService, bmkgService } from '../models/bmkg.service.js';
 import { CryptoService, cryptoService } from '../models/crypto.service.js';
 import { ExchangeRateService, exchangeRateService } from '../models/exchange-rate.service.js';
@@ -71,6 +72,7 @@ export interface BotContainerStores {
   adventureStore: AdventureStore;
   autoSholatStore: AutoSholatStore;
   fishingStore: FishingStore;
+  tebakStore: TebakStore;
 }
 
 export interface BotContainerRepositories {
@@ -178,6 +180,7 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
     adventureStore: options.stores?.adventureStore ?? adventureStore,
     autoSholatStore: options.stores?.autoSholatStore ?? autoSholatStore,
     fishingStore: options.stores?.fishingStore ?? fishingStore,
+    tebakStore: options.stores?.tebakStore ?? new TebakStore(),
   };
   const repositories: BotContainerRepositories = {
     settingsRepository: options.repositories?.settingsRepository ?? settingsRepository,
@@ -299,7 +302,10 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
         repositories.tebakRepository,
         repositories.questionRepository,
         config.tebakAnswerWindowSec * 1000,
-        log
+        log,
+        stores.tebakStore,
+        (groupJid, text, mentions) =>
+          callbacks.sendGroupMessage(groupJid, text, mentions)
       )),
     tmdbVM: getViewModel('tmdbVM', () =>
       new TmdbViewModel(services.tmdbService, services.exchangeRateService)),
@@ -355,7 +361,7 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
   );
 
   repositories.questionRepository.setExpirationHandler(({ chatId, kind }) => {
-    if (kind === 'trivia') return;
+    if (kind === 'trivia' || kind === 'tebak') return;
     const text = 'Tebak gambar ini sudah ditutup';
     void callbacks.sendMenu(chatId, text).catch((error: unknown) => {
       log.error({ err: error, chatId }, 'Gagal mengirim pemberitahuan pertanyaan kedaluwarsa');
@@ -379,6 +385,7 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
       viewModels.connect4VM.dispose();
       viewModels.suitVM.dispose();
       viewModels.susunKataVM.dispose();
+      viewModels.tebakVM.dispose();
       viewModels.triviaVM.dispose();
       repositories.questionRepository.dispose();
       whatsAppView.dispose();
