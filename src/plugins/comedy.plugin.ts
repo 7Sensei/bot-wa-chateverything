@@ -2,6 +2,7 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'comedy',
+  commandGuards: { siapa: { groupOnly: true } },
   menuEntries: [
     { command: 'hilih', category: 'Hiburan & Fun', description: 'Ubah teks atau pesan yang dibalas menjadi gaya hilih (.hilih aku suka kamu, balas pesan dengan .hilih).' },
     { command: 'mock', aliases: ['spongebob'], category: 'Hiburan & Fun', description: 'Ubah teks atau pesan reply menjadi huruf kapital-kecil selang-seling (.mock aku suka kamu, .spongebob).' },

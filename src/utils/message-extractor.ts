@@ -30,6 +30,7 @@ export interface ParsedCommand {
   groupParticipantJids?: string[];
   isGroup?: boolean;
   isGroupAdmin?: boolean;
+  isSenderAdmin?: boolean;
   isBotAdmin?: boolean;
   isOwner?: boolean;
   media?: ParsedMedia | null;

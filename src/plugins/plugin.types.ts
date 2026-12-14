@@ -80,13 +80,27 @@ export interface PluginMenuEntry {
   groupOnly?: boolean;
 }
 
+export interface PluginContext extends ParsedCommand {
+  isSenderAdmin?: boolean;
+  isBotAdmin?: boolean;
+}
+
+export interface PluginGuardRule {
+  groupOnly?: boolean;
+  adminOnly?: boolean;
+  botAdminRequired?: boolean;
+  cooldownMs?: number;
+}
+
 export interface BotPlugin {
   name: string;
   commands: readonly string[];
   menuEntries?: PluginMenuEntry[];
   requiresGroupMetadata?: readonly string[];
+  guards?: PluginGuardRule;
+  commandGuards?: Record<string, PluginGuardRule>;
   handle(
-    context: ParsedCommand,
+    context: PluginContext,
     services: PluginServices
   ): Promise<PluginResponse | null> | PluginResponse | null;
 }

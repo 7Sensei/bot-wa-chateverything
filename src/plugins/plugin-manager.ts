@@ -5,6 +5,8 @@ import { pathToFileURL } from 'node:url';
 import { logger as defaultLogger } from '../utils/logger.js';
 import type {
   CommandPlugin,
+  PluginContext,
+  PluginGuardRule,
   PluginMenuEntry,
   PluginResponse,
   PluginServices,
@@ -30,6 +32,15 @@ function isPluginMenuEntry(value: unknown, commands: Set<string>): value is Plug
     (value.groupOnly === undefined || typeof value.groupOnly === 'boolean');
 }
 
+function isPluginGuardRule(value: unknown): value is PluginGuardRule {
+  if (!isRecord(value)) return false;
+  return (value.groupOnly === undefined || typeof value.groupOnly === 'boolean') &&
+    (value.adminOnly === undefined || typeof value.adminOnly === 'boolean') &&
+    (value.botAdminRequired === undefined || typeof value.botAdminRequired === 'boolean') &&
+    (value.cooldownMs === undefined ||
+      (typeof value.cooldownMs === 'number' && Number.isFinite(value.cooldownMs) && value.cooldownMs >= 0));
+}
+
 function isCommandPlugin(value: unknown): value is CommandPlugin {
   if (!isRecord(value)) return false;
   const commands = Array.isArray(value.commands)
@@ -45,6 +56,12 @@ function isCommandPlugin(value: unknown): value is CommandPlugin {
         (command) => typeof command === 'string' && Array.isArray(value.commands) &&
           value.commands.includes(command)
       ));
+  const validGuards = value.guards === undefined || isPluginGuardRule(value.guards);
+  const validCommandGuards = value.commandGuards === undefined ||
+    (isRecord(value.commandGuards) &&
+      Object.entries(value.commandGuards).every(([command, rule]) =>
+        commands.has(command.toLowerCase()) && isPluginGuardRule(rule)
+      ));
   return typeof value.name === 'string' &&
     value.name.length > 0 &&
     Array.isArray(value.commands) &&
@@ -54,6 +71,8 @@ function isCommandPlugin(value: unknown): value is CommandPlugin {
     ) &&
     validMenuEntries &&
     validGroupCommands &&
+    validGuards &&
+    validCommandGuards &&
     typeof value.handle === 'function';
 }
 
@@ -63,12 +82,15 @@ export class PluginManager {
   private watcher: FSWatcher | null = null;
   private startPromise: Promise<void> | null = null;
   private reloadTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly cooldowns = new Map<string, number>();
+  private nextCooldownCleanupAt = 0;
   private moduleVersion = 0;
   private reloadTail: Promise<void> = Promise.resolve();
 
   constructor(
     private readonly directory = path.resolve(process.cwd(), 'src', 'plugins'),
-    private readonly log = defaultLogger
+    private readonly log = defaultLogger,
+    private readonly nowFn: () => number = Date.now
   ) {}
 
   async start(): Promise<void> {
@@ -89,11 +111,13 @@ export class PluginManager {
     this.startPromise = null;
     this.pluginsByFile.clear();
     this.commandOwners.clear();
+    this.cooldowns.clear();
+    this.nextCooldownCleanupAt = 0;
   }
 
   async dispatch(
     command: string,
-    context: Parameters<CommandPlugin['handle']>[0],
+    context: PluginContext,
     services: PluginServices
   ): Promise<PluginResponse | null> {
     await this.start();
@@ -101,7 +125,51 @@ export class PluginManager {
     if (!owner) return null;
     const plugin = this.pluginsByFile.get(owner);
     if (!plugin) return null;
+    const normalizedCommand = command.toLowerCase();
+    const guard = {
+      ...plugin.guards,
+      ...Object.entries(plugin.commandGuards ?? {}).find(
+        ([guardCommand]) => guardCommand.toLowerCase() === normalizedCommand
+      )?.[1],
+    };
+    const denial = this.checkGuards(plugin.name, normalizedCommand, context, guard);
+    if (denial) return { isMenu: true, menuText: denial };
     return plugin.handle(context, services);
+  }
+
+  private checkGuards(
+    pluginName: string,
+    command: string,
+    context: PluginContext,
+    guard: PluginGuardRule
+  ): string | null {
+    if (guard.groupOnly && !context.isGroup) {
+      return 'Perintah ini hanya dapat digunakan di dalam grup.';
+    }
+    if (guard.adminOnly && context.isGroup && !(context.isSenderAdmin ?? context.isGroupAdmin)) {
+      return 'Perintah ini hanya dapat digunakan oleh admin grup.';
+    }
+    if (guard.botAdminRequired && context.isGroup && !context.isBotAdmin) {
+      return 'Bot perlu dijadikan admin grup terlebih dahulu untuk menjalankan perintah ini.';
+    }
+
+    if (!(guard.cooldownMs && guard.cooldownMs > 0) || !context.senderJid) return null;
+    const now = this.nowFn();
+    if (now >= this.nextCooldownCleanupAt) {
+      for (const [key, expiresAt] of this.cooldowns) {
+        if (expiresAt <= now) this.cooldowns.delete(key);
+      }
+      this.nextCooldownCleanupAt = now + 60_000;
+    }
+
+    const key = `${pluginName}:${command}:${context.senderJid}`;
+    const expiresAt = this.cooldowns.get(key);
+    if (expiresAt !== undefined && expiresAt > now) {
+      const waitSeconds = Math.ceil((expiresAt - now) / 1000);
+      return `Tunggu ${waitSeconds} detik lagi sebelum memakai perintah ini.`;
+    }
+    this.cooldowns.set(key, now + guard.cooldownMs);
+    return null;
   }
 
   async getCommands(): Promise<string[]> {
@@ -138,9 +206,16 @@ export class PluginManager {
   requiresGroupMetadata(command: string): boolean {
     const owner = this.commandOwners.get(command.toLowerCase());
     const plugin = owner ? this.pluginsByFile.get(owner) : undefined;
-    return plugin?.requiresGroupMetadata?.some(
-      (groupCommand) => groupCommand.toLowerCase() === command.toLowerCase()
-    ) || false;
+    if (!plugin) return false;
+    const normalizedCommand = command.toLowerCase();
+    const legacyRequirement = plugin.requiresGroupMetadata?.some(
+      (groupCommand) => groupCommand.toLowerCase() === normalizedCommand
+    );
+    const commandGuard = Object.entries(plugin.commandGuards ?? {}).find(
+      ([guardCommand]) => guardCommand.toLowerCase() === normalizedCommand
+    )?.[1];
+    const guard = { ...plugin.guards, ...commandGuard };
+    return legacyRequirement === true || guard.adminOnly === true || guard.botAdminRequired === true;
   }
 
   private async initialize(): Promise<void> {
@@ -237,6 +312,9 @@ export class PluginManager {
     for (const command of plugin.commands) {
       if (this.commandOwners.get(command.toLowerCase()) === fileName) {
         this.commandOwners.delete(command.toLowerCase());
+      }
+      for (const key of this.cooldowns.keys()) {
+        if (key.startsWith(`${plugin.name}:`)) this.cooldowns.delete(key);
       }
     }
     this.pluginsByFile.delete(fileName);

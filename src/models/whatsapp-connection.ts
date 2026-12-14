@@ -442,6 +442,7 @@ export function createWhatsAppConnection(
           alternateSenderId,
           isGroup,
           isGroupAdmin,
+          isSenderAdmin: isGroupAdmin,
           isBotAdmin,
           isOwner: connectionRuntime.settingsVM.isOwnerUser(senderId, alternateSenderId),
           media,

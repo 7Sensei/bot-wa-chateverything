@@ -2,6 +2,7 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'bmkg',
+  guards: { cooldownMs: 3000 },
   menuEntries: [{
     command: 'bmkg',
     aliases: ['gempa', 'infogempa', 'cuaca', 'prakiraancuaca', 'nowcast', 'peringatancuaca'],

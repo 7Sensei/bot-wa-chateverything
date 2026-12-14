@@ -2,6 +2,7 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'connect4',
+  guards: { groupOnly: true },
   menuEntries: [{
     command: 'c4',
     aliases: ['connect4', 'empatsebaris'],

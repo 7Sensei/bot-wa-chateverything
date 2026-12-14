@@ -2,6 +2,7 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'susun-kata',
+  guards: { groupOnly: true },
   menuEntries: [{
     command: 'susunkata',
     aliases: ['acakata'],

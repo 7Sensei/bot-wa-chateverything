@@ -2,6 +2,7 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'crypto',
+  guards: { cooldownMs: 3000 },
   menuEntries: [{
     command: 'crypto',
     aliases: ['koin', 'coin'],

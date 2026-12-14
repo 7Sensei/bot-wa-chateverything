@@ -35,6 +35,7 @@ import { ComedyViewModel } from '../viewmodels/comedy.vm.js';
 import { SusunKataViewModel } from '../viewmodels/susun-kata.vm.js';
 import { FootballViewModel } from '../viewmodels/football.vm.js';
 import { PluginManager } from './plugin-manager.js';
+import type { PluginServices } from './plugin.types.js';
 
 function createKursViewModel(): KursViewModel {
   return new KursViewModel({
@@ -508,6 +509,155 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
   assert.equal(latest, 'version-two');
 });
 
+test('plugin manager enforces declarative group and admin guards before plugin execution', async (t) => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'bot-plugin-guards-'));
+  const manager = new PluginManager(directory);
+  const pluginPath = path.join(directory, 'guards.plugin.ts');
+  const services = {} as PluginServices;
+  t.after(async () => {
+    await manager.stop();
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  await writeFile(pluginPath, `let executions = 0;
+    export default {
+      name: "guard-test",
+      commands: ["group", "admin", "botadmin", "limited", "independent", "private"],
+      guards: { groupOnly: true },
+      commandGuards: {
+        admin: { groupOnly: false, adminOnly: true },
+        botadmin: { groupOnly: false, botAdminRequired: true },
+        limited: { groupOnly: false, cooldownMs: 3000 },
+        independent: { groupOnly: false, cooldownMs: 3000 },
+        private: { groupOnly: false }
+      },
+      handle: async (context) => ({
+        isMenu: true,
+        menuText: "executed-" + (++executions) + "-" + context.command
+      })
+    };`);
+  await manager.start();
+  assert.equal(manager.requiresGroupMetadata('admin'), true);
+  assert.equal(manager.requiresGroupMetadata('group'), false);
+
+  const base = {
+    chatId: 'private@s.whatsapp.net',
+    senderId: 'user@s.whatsapp.net',
+    senderJid: 'user@s.whatsapp.net',
+    messageId: 'guard-test',
+    command: '',
+    args: [],
+    rawText: '',
+  };
+  const groupBlocked = await manager.dispatch('group', {
+    ...base,
+    command: 'group',
+    isGroup: false,
+  }, services);
+  assert.equal(groupBlocked?.menuText, 'Perintah ini hanya dapat digunakan di dalam grup.');
+  const groupAllowed = await manager.dispatch('group', {
+    ...base,
+    chatId: 'group@g.us',
+    command: 'group',
+    isGroup: true,
+  }, services);
+  assert.equal(groupAllowed?.menuText, 'executed-1-group');
+
+  const senderBlocked = await manager.dispatch('admin', {
+    ...base,
+    chatId: 'group@g.us',
+    command: 'admin',
+    isGroup: true,
+    isSenderAdmin: false,
+  }, services);
+  assert.equal(senderBlocked?.menuText, 'Perintah ini hanya dapat digunakan oleh admin grup.');
+  const senderAllowed = await manager.dispatch('admin', {
+    ...base,
+    chatId: 'group@g.us',
+    command: 'admin',
+    isGroup: true,
+    isSenderAdmin: true,
+  }, services);
+  assert.equal(senderAllowed?.menuText, 'executed-2-admin');
+
+  const botBlocked = await manager.dispatch('botadmin', {
+    ...base,
+    chatId: 'group@g.us',
+    command: 'botadmin',
+    isGroup: true,
+    isBotAdmin: false,
+  }, services);
+  assert.equal(
+    botBlocked?.menuText,
+    'Bot perlu dijadikan admin grup terlebih dahulu untuk menjalankan perintah ini.'
+  );
+  const botAllowed = await manager.dispatch('botadmin', {
+    ...base,
+    chatId: 'group@g.us',
+    command: 'botadmin',
+    isGroup: true,
+    isBotAdmin: true,
+  }, services);
+  assert.equal(botAllowed?.menuText, 'executed-3-botadmin');
+  const overrideAllowed = await manager.dispatch('private', {
+    ...base,
+    command: 'private',
+    isGroup: false,
+  }, services);
+  assert.equal(overrideAllowed?.menuText, 'executed-4-private');
+});
+
+test('plugin manager enforces per-user and per-command cooldowns with injected time', async (t) => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'bot-plugin-cooldown-'));
+  let now = 1_000;
+  const manager = new PluginManager(directory, undefined, () => now);
+  const pluginPath = path.join(directory, 'cooldown.plugin.ts');
+  const services = {} as PluginServices;
+  t.after(async () => {
+    await manager.stop();
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  await writeFile(pluginPath, `let executions = 0;
+    export default {
+      name: "cooldown-test",
+      commands: ["limited", "independent"],
+      commandGuards: {
+        limited: { cooldownMs: 3000 },
+        independent: { cooldownMs: 3000 }
+      },
+      handle: async (context) => ({
+        isMenu: true,
+        menuText: "executed-" + (++executions) + "-" + context.command
+      })
+    };`);
+  await manager.start();
+
+  const dispatch = (command: string, senderJid: string) => manager.dispatch(command, {
+    chatId: 'private@s.whatsapp.net',
+    senderId: senderJid,
+    senderJid,
+    messageId: `${command}-${senderJid}`,
+    command,
+    args: [],
+    rawText: `.${command}`,
+  }, services);
+
+  assert.equal((await dispatch('limited', 'user-a@s.whatsapp.net'))?.menuText, 'executed-1-limited');
+  assert.equal(
+    (await dispatch('limited', 'user-a@s.whatsapp.net'))?.menuText,
+    'Tunggu 3 detik lagi sebelum memakai perintah ini.'
+  );
+  assert.equal((await dispatch('limited', 'user-b@s.whatsapp.net'))?.menuText, 'executed-2-limited');
+  assert.equal(
+    (await dispatch('independent', 'user-a@s.whatsapp.net'))?.menuText,
+    'executed-3-independent'
+  );
+
+  now += 3_000;
+  assert.equal((await dispatch('limited', 'user-a@s.whatsapp.net'))?.menuText, 'executed-4-limited');
+});
+
 test('built-in command plugins register metadata requirements and mandi works in private chats', async (t) => {
   const manager = new PluginManager(path.resolve(process.cwd(), 'src', 'plugins'));
   t.after(() => manager.stop());
@@ -536,6 +686,8 @@ test('built-in command plugins register metadata requirements and mandi works in
   assert.equal(manager.requiresGroupMetadata('join'), false);
   assert.equal(manager.requiresGroupMetadata('autosholat'), true);
   assert.equal(manager.requiresGroupMetadata('autoadzan'), true);
+  assert.equal(manager.requiresGroupMetadata('c4'), false);
+  assert.equal(manager.requiresGroupMetadata('siapa'), false);
   assert.equal(manager.requiresGroupMetadata('ghstalk'), false);
   assert.equal(manager.requiresGroupMetadata('anime'), false);
   assert.equal(manager.requiresGroupMetadata('animeinfo'), false);
@@ -776,8 +928,12 @@ test('built-in command plugins register metadata requirements and mandi works in
   assert.match(islamReply?.menuText || '', /Fitur Islami & Ibadah/);
   const autoSholatReply = await manager.dispatch('autoadzan', {
     ...context,
+    chatId: 'group@g.us',
     command: 'autoadzan',
     args: ['help'],
+    isGroup: true,
+    isGroupAdmin: true,
+    isSenderAdmin: true,
   }, services);
   assert.match(autoSholatReply?.menuText || '', /Pengingat Sholat Otomatis/);
   const holidayReply = await manager.dispatch('libur', {

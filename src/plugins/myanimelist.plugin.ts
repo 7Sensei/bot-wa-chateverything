@@ -2,6 +2,7 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'myanimelist',
+  guards: { cooldownMs: 3000 },
   menuEntries: [
     { command: 'anime', aliases: ['mal'], category: 'MyAnimeList', description: 'Cari anime.' },
     { command: 'animeinfo', aliases: ['animedetail'], category: 'MyAnimeList', description: 'Tampilkan detail anime berdasarkan ID.' },

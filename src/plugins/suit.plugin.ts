@@ -2,6 +2,7 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'suit',
+  guards: { groupOnly: true },
   menuEntries: [{
     command: 'suit',
     aliases: ['rps', 'janken'],

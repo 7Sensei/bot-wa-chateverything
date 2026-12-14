@@ -16,9 +16,19 @@ const groupCommands = [
   'demote', 'gc-demote',
   'delete', 'del',
 ];
+const adminCommands = new Set(groupCommands.filter(
+  (command) => command !== 'groupinfo' && command !== 'gc-info'
+));
 
 const plugin: CommandPlugin = {
   name: 'group-management',
+  commandGuards: Object.fromEntries(groupCommands.map((command) => [
+    command,
+    {
+      groupOnly: true,
+      ...(adminCommands.has(command) ? { adminOnly: true, botAdminRequired: true } : {}),
+    },
+  ])),
   menuEntries: [
     { command: 'close', aliases: ['gc-close', 'groupclose'], category: 'Manajemen grup', description: 'Tutup grup untuk anggota.', groupOnly: true },
     { command: 'open', aliases: ['gc-open', 'groupopen'], category: 'Manajemen grup', description: 'Buka grup untuk anggota.', groupOnly: true },

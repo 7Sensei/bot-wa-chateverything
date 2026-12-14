@@ -2,6 +2,7 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'public-price',
+  guards: { cooldownMs: 3000 },
   menuEntries: [{
     command: 'sembako',
     aliases: ['pangan', 'hargapangan', 'het', 'bbm', 'ojol', 'tarifojol'],

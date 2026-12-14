@@ -2,6 +2,7 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'freefire',
+  guards: { cooldownMs: 3000 },
   menuEntries: [],
   commands: ['ff', 'freefire', 'cekff'],
   async handle(context, services) {

@@ -2,6 +2,7 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'auto-sholat',
+  guards: { groupOnly: true, adminOnly: true },
   menuEntries: [{
     command: 'autosholat',
     aliases: ['autoadzan'],

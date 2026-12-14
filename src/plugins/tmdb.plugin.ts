@@ -2,6 +2,7 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'tmdb',
+  guards: { cooldownMs: 3000 },
   menuEntries: [{
     command: 'tmdb',
     aliases: ['film', 'movie', 'series'],

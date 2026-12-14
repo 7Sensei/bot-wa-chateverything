@@ -2,6 +2,7 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'citizen-ref',
+  guards: { cooldownMs: 3000 },
   menuEntries: [{
     command: 'plat',
     aliases: ['cekplat', 'nopol', 'paspor', 'imigrasi', 'visa', 'kbli'],

@@ -2,6 +2,7 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'football',
+  guards: { cooldownMs: 3000 },
   commands: ['bola', 'klasemen', 'jadwalbola', 'skorbola'],
   menuEntries: [{
     command: 'bola',

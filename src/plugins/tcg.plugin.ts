@@ -2,6 +2,7 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'tcg',
+  guards: { cooldownMs: 3000 },
   menuEntries: [{
     command: 'tcg',
     aliases: ['card', 'kartu'],
