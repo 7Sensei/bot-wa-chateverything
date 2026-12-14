@@ -7,6 +7,7 @@ const plugin: CommandPlugin = {
     command: 'suit',
     aliases: ['rps', 'janken'],
     category: 'Hiburan & Fun',
+    icon: '✊',
     description: 'Duel Batu-Gunting-Kertas di grup dengan pilihan rahasia lewat DM (.suit @tag; balas DM dengan batu, gunting, atau kertas).',
   }],
   commands: ['suit', 'rps', 'janken'],

@@ -6,6 +6,7 @@ const plugin: CommandPlugin = {
     command: 'ghstalk',
     aliases: ['stalkgithub', 'githubstalk', 'cekgh'],
     category: 'GitHub',
+    icon: '🐙',
     description: 'Tampilkan profil publik GitHub.',
   }],
   commands: ['ghstalk', 'stalkgithub', 'githubstalk', 'cekgh'],

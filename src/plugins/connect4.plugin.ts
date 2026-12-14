@@ -7,6 +7,7 @@ const plugin: CommandPlugin = {
     command: 'c4',
     aliases: ['connect4', 'empatsebaris'],
     category: 'Hiburan & Fun',
+    icon: '🔴',
     description: 'Duel Connect 4 di grup: tantang anggota, jatuhkan bidak dengan angka kolom 1–7, atau menyerah (.c4 @tag, 1, .c4 4, .c4 menyerah).',
   }],
   commands: ['c4', 'connect4', 'empatsebaris'],

@@ -27,6 +27,8 @@ function isPluginMenuEntry(value: unknown, commands: Set<string>): value is Plug
     commands.has(command) &&
     typeof value.category === 'string' && value.category.trim().length > 0 &&
     typeof value.description === 'string' && value.description.trim().length > 0 &&
+    (value.icon === undefined ||
+      (typeof value.icon === 'string' && value.icon.trim().length > 0)) &&
     (value.usage === undefined || typeof value.usage === 'string') &&
     aliases &&
     (value.groupOnly === undefined || typeof value.groupOnly === 'boolean');

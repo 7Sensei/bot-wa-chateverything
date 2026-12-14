@@ -4,12 +4,27 @@ const plugin: CommandPlugin = {
   name: 'football',
   guards: { cooldownMs: 3000 },
   commands: ['bola', 'klasemen', 'jadwalbola', 'skorbola'],
-  menuEntries: [{
-    command: 'bola',
-    aliases: ['klasemen', 'jadwalbola', 'skorbola'],
-    category: 'Olahraga & Sepak Bola',
-    description: 'Cek klasemen, jadwal, skor live, dan ringkasan liga sepak bola dari ESPN Soccer (.bola, .klasemen epl, .jadwalbola liga1).',
-  }],
+  menuEntries: [
+    {
+      command: 'bola',
+      category: 'Olahraga & Sepak Bola',
+      icon: '⚽',
+      description: 'Lihat ringkasan liga sepak bola dari ESPN Soccer.',
+    },
+    {
+      command: 'klasemen',
+      category: 'Olahraga & Sepak Bola',
+      icon: '🏆',
+      description: 'Cek klasemen liga sepak bola.',
+    },
+    {
+      command: 'jadwalbola',
+      aliases: ['skorbola'],
+      category: 'Olahraga & Sepak Bola',
+      icon: '📅',
+      description: 'Cek jadwal pertandingan dan skor live.',
+    },
+  ],
   async handle(context, services) {
     return {
       isMenu: true,

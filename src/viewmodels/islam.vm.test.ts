@@ -76,9 +76,17 @@ function createService(overrides: Partial<IslamServiceContract> = {}): IslamServ
 test('shows help for the parent command and handles nested module syntax', async () => {
   const vm = new IslamViewModel();
   const help = await vm.handleCommand('');
-  assert.match(help, /Fitur Islami & Ibadah/);
+  assert.match(help, /Pusat Fitur Islami & Ibadah/);
   assert.match(help, /\.quran 2:255/);
+  assert.match(help, /🕰️ \*Jadwal Sholat\*/);
+  assert.match(help, /• `\.sholat kota Semarang` \| `\.sholat kab Semarang`/);
+  assert.match(help, /📖 \*Al-Qur'an & Tafsir\*/);
+  assert.match(help, /• `\.kiblat -6\.8048, 110\.8405`/);
+  assert.match(help, /Semua perintah di atas bisa langsung dipakai sebagai shortcut/);
   assert.match(help, /Sumber: MyQuran API v3/);
+  for (const alias of ['islam', 'muslim', 'islami']) {
+    assert.equal(await vm.handleCommand(alias), help);
+  }
 
   const schedule = {
     kabko: 'Kudus',

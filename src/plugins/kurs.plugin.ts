@@ -6,6 +6,7 @@ const plugin: CommandPlugin = {
     command: 'kurs',
     aliases: ['valas'],
     category: 'Nilai tukar',
+    icon: '💱',
     description: 'Cek kurs referensi pasar dan simulasi konversi Rupiah (.kurs USD 100).',
   }],
   commands: ['kurs', 'valas'],

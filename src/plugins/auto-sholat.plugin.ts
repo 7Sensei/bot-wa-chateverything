@@ -7,6 +7,7 @@ const plugin: CommandPlugin = {
     command: 'autosholat',
     aliases: ['autoadzan'],
     category: 'Islami & Ibadah (MyQuran)',
+    icon: '⏰',
     description: 'Atur pengingat sholat otomatis grup (.autosholat on Kudus).',
     groupOnly: true,
   }],

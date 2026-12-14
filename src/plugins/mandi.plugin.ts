@@ -5,6 +5,7 @@ const plugin: CommandPlugin = {
   menuEntries: [{
     command: 'mandi',
     category: 'Hiburan & Fun',
+    icon: '🚿',
     description: 'Kirim pesan lucu soal mandi (balas atau sebut seseorang untuk menandai).',
   }],
   commands: ['mandi'],

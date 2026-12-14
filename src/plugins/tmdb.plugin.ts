@@ -7,6 +7,7 @@ const plugin: CommandPlugin = {
     command: 'tmdb',
     aliases: ['film', 'movie', 'series'],
     category: 'Film & Serial (TMDB)',
+    icon: '🎬',
     description: 'Cari film, serial, aktor, trending, dan rekomendasi (.tmdb Oppenheimer, .tmdb movie 872585, .tmdb trending, .tmdb bioskop).',
   }],
   commands: ['tmdb', 'film', 'movie', 'series'],

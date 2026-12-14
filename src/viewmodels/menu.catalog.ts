@@ -2,6 +2,7 @@ import type { PluginMenuEntry } from '../plugins/plugin.types.js';
 
 interface MenuCommandEntry {
   commands: readonly string[];
+  icon?: string;
   summary: string;
 }
 
@@ -14,53 +15,150 @@ const CORE_MENU_GROUPS: readonly MenuGroup[] = [
   {
     title: 'Stiker dan media',
     entries: [
-      { commands: ['s', 'stiker', 'sticker'], summary: 'Ubah gambar atau video menjadi stiker.' },
-      { commands: ['scrop', 'stikercrop'], summary: 'Buat stiker dengan crop penuh.' },
-      { commands: ['toimg', 'img'], summary: 'Ubah stiker statis menjadi gambar.' },
-      { commands: ['som', 'ss', 'soundsticker'], summary: 'Ubah video menjadi stiker bersuara.' },
+      { commands: ['s', 'stiker', 'sticker'], icon: '🖼️', summary: 'Ubah gambar atau video menjadi stiker.' },
+      { commands: ['scrop', 'stikercrop'], icon: '🖼️', summary: 'Buat stiker dengan crop penuh.' },
+      { commands: ['toimg', 'img'], icon: '📷', summary: 'Ubah stiker statis menjadi gambar.' },
+      { commands: ['som', 'ss', 'soundsticker'], icon: '🔊', summary: 'Ubah video menjadi stiker bersuara.' },
     ],
   },
   {
     title: 'Audio',
     entries: [
-      { commands: ['audio', 'mp3', 'potong', 'trim'], summary: 'Ekstrak atau potong audio.' },
-      { commands: ['vn', 'voicenote', 'ptt'], summary: 'Ubah audio atau video menjadi voice note.' },
+      { commands: ['audio', 'mp3', 'tomp3', 'potong', 'trim'], icon: '🎵', summary: 'Ekstrak atau potong audio.' },
+      { commands: ['vn', 'voicenote', 'ptt'], icon: '🎙️', summary: 'Ubah audio atau video menjadi voice note.' },
     ],
   },
   {
     title: 'Game dan trivia',
     entries: [
-      { commands: ['jawab'], summary: 'Menyerah pada sesi tebak gambar.' },
-      { commands: ['tebak'], summary: 'Mulai tebak gambar atau pilih level.' },
-      { commands: ['petunjuk'], summary: 'Minta petunjuk tebak gambar.' },
-      { commands: ['ttt', 'tictactoe'], summary: 'Main Tic-Tac-Toe.' },
-      { commands: ['hangman'], summary: 'Mulai permainan Hangman.' },
-      { commands: ['guess', 'tebak-huruf'], summary: 'Tebak huruf dalam Hangman.' },
-      { commands: ['bomb', 'bom'], summary: 'Main permainan bom.' },
+      { commands: ['jawab'], icon: '🏳️', summary: 'Menyerah pada sesi tebak gambar.' },
+      { commands: ['tebak'], icon: '🎯', summary: 'Mulai tebak gambar atau pilih level.' },
+      { commands: ['petunjuk'], icon: '💡', summary: 'Minta petunjuk tebak gambar.' },
+      { commands: ['ttt', 'tictactoe'], icon: '⭕', summary: 'Main Tic-Tac-Toe.' },
+      { commands: ['hangman'], icon: '🪢', summary: 'Mulai permainan Hangman.' },
+      { commands: ['guess', 'tebak-huruf'], icon: '🎯', summary: 'Tebak huruf dalam Hangman.' },
+      { commands: ['bomb', 'bom'], icon: '💣', summary: 'Main permainan bom.' },
     ],
   },
   {
     title: 'Utilitas bot',
     entries: [
-      { commands: ['menu', 'help', 'bantuan'], summary: 'Tampilkan daftar fitur dan command.' },
-      { commands: ['id'], summary: 'Tampilkan ID chat.' },
-      { commands: ['status', 'ping'], summary: 'Tampilkan status bot.' },
+      { commands: ['menu'], icon: '📋', summary: 'Tampilkan daftar fitur dan command.' },
+      { commands: ['help', 'bantuan'], icon: '❓', summary: 'Tampilkan panduan penggunaan bot.' },
+      { commands: ['id'], icon: '🆔', summary: 'Tampilkan ID chat.' },
+      { commands: ['status'], icon: '📶', summary: 'Tampilkan status bot.' },
+      { commands: ['ping'], icon: '🏓', summary: 'Ukur respons bot.' },
     ],
   },
   {
     title: 'Moderasi dan pengaturan',
     entries: [
-      { commands: ['ban', 'unban'], summary: 'Blokir atau pulihkan akses pengguna.' },
-      { commands: ['mod'], summary: 'Tambah atau hapus moderator.' },
-      { commands: ['mode'], summary: 'Atur mode penggunaan bot.' },
-      { commands: ['welcome'], summary: 'Atur pesan masuk dan keluar grup.' },
+      { commands: ['ban', 'unban'], icon: '🚫', summary: 'Blokir atau pulihkan akses pengguna.' },
+      { commands: ['mod'], icon: '🛡️', summary: 'Tambah atau hapus moderator.' },
+      { commands: ['mode'], icon: '⚙️', summary: 'Atur mode penggunaan bot.' },
+      { commands: ['welcome'], icon: '👋', summary: 'Atur pesan masuk dan keluar grup.' },
     ],
   },
 ];
 
-const HIDDEN_MENU_COMMANDS = new Set(['ff', 'freefire', 'cekff']);
+const COMMAND_ICON_GROUPS: ReadonlyArray<readonly [string, string]> = [
+  ['⚔️', 'adventure berburu hunt duel topberburu'],
+  ['🕵️', 'amongus au impostor vote tuduh'],
+  ['⏰', 'autosholat autoadzan'],
+  ['🌦️', 'bmkg cuaca prakiraancuaca nowcast peringatancuaca'],
+  ['🌋', 'gempa infogempa'],
+  ['🎲', 'cekgila gila cekkhodam jodoh cekjodoh cekbucin ceksultan ceksabar apakah kapan'],
+  ['🛒', 'sembako pangan hargapangan het'],
+  ['⛽️', 'bbm'],
+  ['🛵', 'ojol tarifojol'],
+  ['📮', 'kodepos pos postal cekkodepos'],
+  ['💼', 'ump umk umr upah'],
+  ['🏖️', 'libur harilibur tanggalmerah cuti'],
+  ['💰', 'crypto koin coin'],
+  ['💱', 'kurs valas'],
+  ['🐙', 'ghstalk stalkgithub githubstalk cekgh'],
+  ['🎬', 'tmdb film movie series'],
+  ['🎌', 'anime mal animeinfo animedetail topanime seasonal manga mangainfo mangadetail topmanga'],
+  ['🔥', 'ff freefire cekff'],
+  ['🎮', 'steam'],
+  ['🃏', 'tcg card kartu'],
+  ['🧠', 'trivia'],
+  ['🎯', 'tebak guess tebak-huruf'],
+  ['🎣', 'mancing pancing fishing topmancing tasikan'],
+  ['🔴', 'c4 connect4 empatsebaris'],
+  ['✊️', 'suit rps janken'],
+  ['🔤', 'susunkata acakata'],
+  ['😂', 'hilih mock spongebob roast gombal pantun siapa'],
+  ['🚿', 'mandi'],
+  ['👥', 'close gc-close groupclose open gc-open groupopen lock gc-lock unlock gc-unlock groupinfo gc-info setdesc gc-desc setname gc-rename add gc-add kick gc-kick tendang promote gc-promote demote gc-demote delete del group'],
+  ['🔗', 'getlink gc-link grouplink resetlink gc-reset join'],
+  ['📢', 'tagall'],
+  ['👻', 'hidetag'],
+  ['🕌', 'islam muslim islami sholat jadwalsholat imsak'],
+  ['📖', 'quran alquran ayat surat surah'],
+  ['📜', 'hadis hadits'],
+  ['📿', 'arbain'],
+  ['✨', 'husna asmaulhusna'],
+  ['🗓️', 'hijriah kalender hijri'],
+  ['🧭', 'kiblat qibla'],
+  ['🏷️', 'exif setwm setmeta'],
+  ['🎵', 'tomp3 audio mp3 potong trim'],
+  ['🎙️', 'vn voicenote ptt'],
+  ['🖼️', 's stiker sticker scrop stikercrop'],
+  ['📷', 'toimg img'],
+  ['🔊', 'som ss soundsticker'],
+  ['💡', 'petunjuk'],
+  ['⭕', 'ttt tictactoe'],
+  ['🪢', 'hangman'],
+  ['💣', 'bomb bom'],
+  ['📋', 'menu'],
+  ['❓', 'help bantuan'],
+  ['🆔', 'id'],
+  ['📶', 'status'],
+  ['🏓', 'ping'],
+  ['🚫', 'ban unban'],
+  ['🛡️', 'mod'],
+  ['⚙️', 'mode'],
+  ['👋', 'welcome'],
+];
+
+const COMMAND_ICONS: ReadonlyMap<string, string> = new Map(
+  COMMAND_ICON_GROUPS.flatMap(([icon, commands]) =>
+    commands.split(' ').map((command): [string, string] => [command, icon])
+  )
+);
+
+const CATEGORY_ICONS: Readonly<Record<string, string>> = {
+  'Stiker dan media': '🖼️',
+  Audio: '🎵',
+  'Game dan trivia': '🧠',
+  'Hiburan & Fun': '😂',
+  'Olahraga & Sepak Bola': '⚽',
+  'Cuaca & Gempa (BMKG)': '🌦️',
+  'Islami & Ibadah (MyQuran)': '🕌',
+  'Film & Serial (TMDB)': '🎬',
+  MyAnimeList: '🎌',
+  'Manajemen grup': '👥',
+  'Layanan Publik & Wilayah': '📮',
+  GitHub: '🐙',
+  'Trading Card Game (TCG)': '🃏',
+  Steam: '🎮',
+  Kripto: '💰',
+  'Nilai tukar': '💱',
+  'Hari Libur & Kalender (.libur)': '🏖️',
+  'Plugin tambahan': '🧩',
+};
 
 export type MenuContent = { messages: string[] } | null;
+
+function getEntryIcon(entry: Pick<PluginMenuEntry, 'command' | 'aliases' | 'category' | 'icon'>): string {
+  if (entry.icon?.trim()) return entry.icon.trim();
+  for (const command of [entry.command, ...(entry.aliases ?? [])]) {
+    const icon = COMMAND_ICONS.get(command.toLowerCase());
+    if (icon) return icon;
+  }
+  return CATEGORY_ICONS[entry.category] || '✨';
+}
 
 function getActiveGroups(
   pluginCommands: readonly string[],
@@ -78,7 +176,6 @@ function getActiveGroups(
     const commands = [entry.command, ...(entry.aliases ?? [])].filter((command) => {
       const normalized = command.toLowerCase();
       if (!activeCommands.has(normalized) ||
-        HIDDEN_MENU_COMMANDS.has(normalized) ||
         categorizedCommands.has(normalized)) {
         return false;
       }
@@ -91,7 +188,7 @@ function getActiveGroups(
     const summary = entry.usage
       ? `${entry.description} (${entry.usage})`
       : entry.description;
-    const menuEntry = { commands, summary };
+    const menuEntry = { commands, summary, icon: getEntryIcon(entry) };
     if (group) {
       group.entries = [...group.entries, menuEntry];
     } else {
@@ -102,14 +199,13 @@ function getActiveGroups(
   }
 
   const extraCommands = [...activeCommands]
-    .filter((command) =>
-      !categorizedCommands.has(command) && !HIDDEN_MENU_COMMANDS.has(command)
-    )
+    .filter((command) => !categorizedCommands.has(command))
     .sort();
   if (extraCommands.length > 0) {
     const extraGroup = groupsByTitle.get('Plugin tambahan');
     const entries = extraCommands.map((command) => ({
       commands: [command],
+      icon: getEntryIcon({ command, category: 'Plugin tambahan' }),
       summary: 'Command dari plugin tambahan.',
     }));
     if (extraGroup) {
@@ -176,7 +272,9 @@ export function buildMenuMessages(
           '📋 *Semua command bot*',
           ...groups.map((group) =>
             `\n*${group.title}*\n` +
-            group.entries.map((entry) => `• ${formatCommands(entry.commands, prefix)}`).join('\n')
+            group.entries.map((entry) =>
+              `• ${entry.icon || getEntryIcon({ command: entry.commands[0]!, category: group.title })} ${formatCommands(entry.commands, prefix)}`
+            ).join('\n')
           ),
         ].join('\n'),
       ],
@@ -188,7 +286,8 @@ export function buildMenuMessages(
   const detailLines = groups.flatMap((group) => [
     `*${group.title}*`,
     ...group.entries.map(
-      (entry) => `• ${formatCommands(entry.commands, prefix)} — ${entry.summary}`
+      (entry) =>
+        `• ${entry.icon || getEntryIcon({ command: entry.commands[0]!, category: group.title })} ${formatCommands(entry.commands, prefix)} — ${entry.summary}`
     ),
     '',
   ]);

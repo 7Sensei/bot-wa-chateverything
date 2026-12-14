@@ -7,6 +7,7 @@ const plugin: CommandPlugin = {
     command: 'crypto',
     aliases: ['koin', 'coin'],
     category: 'Kripto',
+    icon: '💰',
     description: 'Cek harga kripto atau konversi aset (.crypto, .crypto ETH, .crypto 1 btc eth).',
   }],
   commands: ['crypto', 'koin', 'coin'],

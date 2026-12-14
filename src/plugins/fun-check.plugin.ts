@@ -6,6 +6,7 @@ const plugin: CommandPlugin = {
     command: 'cekkhodam',
     aliases: ['khodam', 'jodoh', 'cekjodoh', 'cekbucin', 'ceksultan', 'ceksabar', 'apakah', 'kapan'],
     category: 'Hiburan & Fun',
+    icon: '🎲',
     description: 'Cek khodam, kecocokan dua orang, kadar bucin/sultan/sabar, atau tanya Kerang Ajaib (.cekkhodam @tag, .jodoh Budi & Siti, .cekbucin, .ceksultan, .ceksabar, .apakah besok hujan?, .kapan gajian?).',
   }],
   commands: [

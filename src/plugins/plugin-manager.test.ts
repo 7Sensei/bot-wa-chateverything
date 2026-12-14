@@ -728,12 +728,14 @@ test('built-in command plugins register metadata requirements and mandi works in
   const menuEntries = await manager.getMenuEntries();
   const menuCommands = menuEntries.flatMap((entry) => [entry.command, ...(entry.aliases ?? [])]);
   assert.equal(new Set(menuCommands).size, menuCommands.length);
+  assert.ok(menuEntries.every((entry) => typeof entry.icon === 'string' && entry.icon.length > 0));
   assert.deepEqual(
-    commands.filter((command) =>
-      !['ff', 'freefire', 'cekff'].includes(command) && !menuCommands.includes(command)
-    ),
+    commands.filter((command) => !menuCommands.includes(command)),
     []
   );
+  assert.equal(menuEntries.find((entry) => entry.command === 'ff')?.icon, '🔥');
+  assert.equal(menuEntries.find((entry) => entry.command === 'islam')?.icon, '🕌');
+  assert.equal(menuEntries.find((entry) => entry.command === 'quran')?.icon, '📖');
   assert.equal(commands.some((command) =>
     ['ip', 'iplookup', 'ipbot', 'botip'].includes(command)
   ), false);

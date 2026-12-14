@@ -7,6 +7,7 @@ const plugin: CommandPlugin = {
     command: 'susunkata',
     aliases: ['acakata'],
     category: 'Hiburan & Fun',
+    icon: '🔤',
     description: 'Mulai game tebak susunan huruf 60 detik; jawab lewat reply, pesan langsung di grup, atau command (.susunkata, .susunkata jawaban, .acakata nyerah).',
   }],
   commands: ['susunkata', 'acakata'],

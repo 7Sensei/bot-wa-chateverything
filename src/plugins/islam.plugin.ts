@@ -10,17 +10,63 @@ const PARENT_COMMANDS = new Set(['islam', 'muslim', 'islami']);
 
 const plugin: CommandPlugin = {
   name: 'islam',
-  menuEntries: [{
-    command: 'islam',
-    aliases: [
-      'muslim', 'islami', 'sholat', 'jadwalsholat', 'imsak',
-      'quran', 'alquran', 'ayat', 'surat', 'surah', 'hadis', 'hadits',
-      'arbain', 'husna', 'asmaulhusna', 'hijriah', 'kalender', 'hijri',
-      'kiblat', 'qibla',
-    ],
-    category: 'Islami & Ibadah (MyQuran)',
-    description: 'Jadwal sholat, pengingat otomatis grup, Al-Quran dan tafsir, hadis, Arbain, Asmaul Husna, kalender Hijriah, serta arah kiblat (.autosholat on Kudus, .islam, .sholat Kudus, .quran 2:255, .hadis cari sabar, .arbain 1, .husna 1, .hijriah, .kiblat Kudus).',
-  }],
+  menuEntries: [
+    {
+      command: 'islam',
+      aliases: ['muslim', 'islami'],
+      category: 'Islami & Ibadah (MyQuran)',
+      icon: '🕌',
+      description: 'Buka pusat panduan fitur Islami dan ibadah.',
+    },
+    {
+      command: 'sholat',
+      aliases: ['jadwalsholat', 'imsak'],
+      category: 'Islami & Ibadah (MyQuran)',
+      icon: '🕌',
+      description: 'Cek jadwal sholat dan zona waktu.',
+    },
+    {
+      command: 'quran',
+      aliases: ['alquran', 'ayat', 'surat', 'surah'],
+      category: 'Islami & Ibadah (MyQuran)',
+      icon: '📖',
+      description: 'Baca ayat Al-Qur’an dan tafsir.',
+    },
+    {
+      command: 'hadis',
+      aliases: ['hadits'],
+      category: 'Islami & Ibadah (MyQuran)',
+      icon: '📜',
+      description: 'Cari hadis dan tampilkan detailnya.',
+    },
+    {
+      command: 'arbain',
+      category: 'Islami & Ibadah (MyQuran)',
+      icon: '📿',
+      description: 'Baca Hadis Arbain Nawawi.',
+    },
+    {
+      command: 'husna',
+      aliases: ['asmaulhusna'],
+      category: 'Islami & Ibadah (MyQuran)',
+      icon: '✨',
+      description: 'Lihat Asmaul Husna.',
+    },
+    {
+      command: 'hijriah',
+      aliases: ['kalender', 'hijri'],
+      category: 'Islami & Ibadah (MyQuran)',
+      icon: '🗓️',
+      description: 'Lihat atau konversi kalender Hijriah.',
+    },
+    {
+      command: 'kiblat',
+      aliases: ['qibla'],
+      category: 'Islami & Ibadah (MyQuran)',
+      icon: '🧭',
+      description: 'Hitung arah kiblat berdasarkan lokasi atau koordinat.',
+    },
+  ],
   commands: [
     'islam',
     'muslim',

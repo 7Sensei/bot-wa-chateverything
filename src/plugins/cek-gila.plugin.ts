@@ -6,6 +6,7 @@ const plugin: CommandPlugin = {
     command: 'cekgila',
     aliases: ['gila'],
     category: 'Hiburan & Fun',
+    icon: '🎲',
     description: 'Cek persentase kegilaan diri sendiri atau orang lain lewat tag, reply, atau nama (.cekgila @tag, .cekgila (reply pesan), .cekgila Budi).',
   }],
   commands: ['cekgila', 'gila'],

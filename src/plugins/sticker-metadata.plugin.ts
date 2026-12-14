@@ -5,6 +5,7 @@ const plugin: CommandPlugin = {
   menuEntries: [{
     command: 'exif',
     category: 'Stiker dan media',
+    icon: '🏷️',
     description: 'Tampilkan pack dan pembuat stiker.',
   }],
   commands: ['exif'],

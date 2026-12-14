@@ -7,6 +7,7 @@ const plugin: CommandPlugin = {
     command: 'tcg',
     aliases: ['card', 'kartu'],
     category: 'Trading Card Game (TCG)',
+    icon: '🃏',
     description: 'Cari kartu, cek detail dan riwayat harga, daftar set atau TCG (.tcg one-piece luffy, .tcg detail 253325, .tcg sets pokemon, .tcg list).',
   }],
   commands: ['tcg', 'card', 'kartu'],

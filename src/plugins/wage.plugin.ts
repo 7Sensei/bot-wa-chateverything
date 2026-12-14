@@ -6,6 +6,7 @@ const plugin: CommandPlugin = {
     command: 'ump',
     aliases: ['umk', 'umr', 'upah'],
     category: 'Layanan Publik & Wilayah',
+    icon: '💼',
     description: 'Cek daftar dan riwayat upah minimum provinsi serta UMK kabupaten/kota (.ump Jawa Tengah, .ump semua, .ump riwayat DKI Jakarta, .umk Kota Bandung).',
   }],
   commands: ['ump', 'umk', 'umr', 'upah'],

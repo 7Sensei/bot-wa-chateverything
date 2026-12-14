@@ -6,6 +6,7 @@ const plugin: CommandPlugin = {
     command: 'mancing',
     aliases: ['pancing', 'fishing', 'topmancing', 'tasikan'],
     category: 'Hiburan & Fun',
+    icon: '🎣',
     description: 'Main Mancing Mania: tangkap ikan, kumpulkan koin, upgrade joran, lihat tas dan papan peringkat (.mancing, .mancing tas, .mancing upgrade, .topmancing).',
   }],
   commands: ['mancing', 'pancing', 'fishing', 'topmancing', 'tasikan'],

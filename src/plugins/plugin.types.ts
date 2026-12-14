@@ -75,6 +75,7 @@ export interface PluginMenuEntry {
   command: string;
   category: MenuCategory;
   description: string;
+  icon?: string;
   usage?: string;
   aliases?: string[];
   groupOnly?: boolean;

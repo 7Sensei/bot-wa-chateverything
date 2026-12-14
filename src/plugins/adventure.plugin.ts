@@ -6,6 +6,7 @@ const plugin: CommandPlugin = {
     command: 'berburu',
     aliases: ['adventure', 'hunt', 'duel', 'topberburu'],
     category: 'Hiburan & Fun',
+    icon: '⚔️',
     description: 'RPG petualangan persisten: berburu monster, naik level, pulihkan HP, upgrade perlengkapan, duel anggota, dan lihat ranking (.berburu, .berburu heal, .berburu upgrade senjata, .duel @tag, .topberburu).',
   }],
   commands: ['berburu', 'adventure', 'hunt', 'duel', 'topberburu'],

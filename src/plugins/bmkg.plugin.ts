@@ -3,12 +3,35 @@ import type { CommandPlugin } from './plugin.types.js';
 const plugin: CommandPlugin = {
   name: 'bmkg',
   guards: { cooldownMs: 3000 },
-  menuEntries: [{
-    command: 'bmkg',
-    aliases: ['gempa', 'infogempa', 'cuaca', 'prakiraancuaca', 'nowcast', 'peringatancuaca'],
-    category: 'Cuaca & Gempa (BMKG)',
-    description: 'Cek gempa terbaru dan peta guncangan, gempa M 5.0+ atau dirasakan, prakiraan cuaca 3 hari, serta peringatan dini (.gempa, .gempa dirasakan, .cuaca Kudus, .nowcast).',
-  }],
+  menuEntries: [
+    {
+      command: 'bmkg',
+      category: 'Cuaca & Gempa (BMKG)',
+      icon: '🌦️',
+      description: 'Buka panduan informasi cuaca dan gempa BMKG.',
+    },
+    {
+      command: 'gempa',
+      aliases: ['infogempa'],
+      category: 'Cuaca & Gempa (BMKG)',
+      icon: '🌋',
+      description: 'Cek gempa terbaru, peta guncangan, dan gempa yang dirasakan.',
+    },
+    {
+      command: 'cuaca',
+      aliases: ['prakiraancuaca'],
+      category: 'Cuaca & Gempa (BMKG)',
+      icon: '🌦️',
+      description: 'Cek prakiraan cuaca tiga hari untuk wilayah.',
+    },
+    {
+      command: 'nowcast',
+      aliases: ['peringatancuaca'],
+      category: 'Cuaca & Gempa (BMKG)',
+      icon: '⚠️',
+      description: 'Cek nowcast dan peringatan dini cuaca.',
+    },
+  ],
   commands: [
     'bmkg',
     'gempa',

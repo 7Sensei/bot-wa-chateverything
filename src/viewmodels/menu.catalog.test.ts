@@ -21,6 +21,13 @@ const pluginMenuEntries: PluginMenuEntry[] = [
     category: 'Olahraga & Sepak Bola',
     description: 'Cek klasemen, jadwal, dan skor sepak bola.',
   },
+  {
+    command: 'ff',
+    aliases: ['freefire', 'cekff'],
+    category: 'Hiburan & Fun',
+    description: 'Cek profil Free Fire.',
+    icon: '🔥',
+  },
 ];
 
 const pluginCommands = [
@@ -41,7 +48,7 @@ test('default menu lists core and registered plugin categories without command d
   assert.doesNotMatch(result.messages[0]!, /Free Fire|freefire/i);
 });
 
-test('all menu combines core commands and plugin metadata while hiding private commands', () => {
+test('all menu renders core icons and registered plugin metadata', () => {
   const result = buildMenuMessages('all', '.', [
     ...pluginCommands,
     'custom-plugin-command',
@@ -51,12 +58,17 @@ test('all menu combines core commands and plugin metadata while hiding private c
   assert.equal(result.messages.length, 1);
   assert.match(result.messages[0]!, /\.s\b/);
   assert.match(result.messages[0]!, /\.menu\b/);
+  assert.match(result.messages[0]!, /📋 `\.menu`/);
+  assert.match(result.messages[0]!, /❓ `\.help` \/ `\.bantuan`/);
   assert.match(result.messages[0]!, /\.exif\b/);
   assert.match(result.messages[0]!, /\.amongus`\s\/\s`\.au`\s\/\s`\.impostor`/);
   assert.match(result.messages[0]!, /\.bola`\s\/\s`\.klasemen`\s\/\s`\.jadwalbola`\s\/\s`\.skorbola`/);
   assert.match(result.messages[0]!, /\.custom-plugin-command\b/);
-  assert.doesNotMatch(result.messages[0]!, /\.ff\b|\.freefire\b|\.cekff\b/i);
+  assert.match(result.messages[0]!, /🔥 `\.ff` \/ `\.freefire` \/ `\.cekff`/);
   assert.doesNotMatch(result.messages[0]!, /Tampilkan pack|Cek klasemen/);
+  const itemLines = result.messages[0]!.split('\n').filter((line) => line.startsWith('• '));
+  assert.ok(itemLines.length > 0);
+  assert.ok(itemLines.every((line) => /^• [^\s]+ `/.test(line)));
 });
 
 test('detailed menu includes descriptions and splits long output', () => {
@@ -72,7 +84,7 @@ test('detailed menu includes descriptions and splits long output', () => {
   assert.ok(result.messages.length > 1);
   assert.match(result.messages[0]!, /Semua command dan ringkasan \(1\//);
   assert.ok(result.messages.some((message) =>
-    /\.feature-0\b.*Deskripsi fitur 0/.test(message)
+    /✨ `\.feature-0`.*Deskripsi fitur 0/.test(message)
   ));
 });
 
@@ -92,7 +104,7 @@ test('a newly registered menu entry appears without catalog changes', () => {
   assert.ok(result);
   assert.ok(result.messages.some((message) => /\*Fitur baru\*/.test(message)));
   assert.ok(result.messages.some((message) =>
-    /\.new-feature`\s\/\s`\.new-feature-alias`.*Menjalankan fitur eksternal baru.*\.new-feature <argumen>/.test(message)
+    /✨ `\.new-feature`\s\/\s`\.new-feature-alias`.*Menjalankan fitur eksternal baru.*\.new-feature <argumen>/.test(message)
   ));
 });
 
@@ -102,10 +114,36 @@ test('trivia plugin metadata appears in the menu with its answer deadline', () =
     category: 'Game dan trivia',
     description: 'Mulai trivia dengan waktu menjawab 3 menit.',
     usage: '.trivia',
+    icon: '🧠',
   }]);
 
   assert.ok(result);
   assert.ok(result.messages.some((message) =>
-    /\.trivia\b.*waktu menjawab 3 menit/.test(message)
+    /🧠 `\.trivia`.*waktu menjawab 3 menit/.test(message)
   ));
+});
+
+test('menu icons fall back to command or category for custom entries', () => {
+  const result = buildMenuMessages('alldetail', '.', ['unknown-command', 'ff', 'new-anime'], [
+    {
+      command: 'unknown-command',
+      category: 'Fitur eksperimental',
+      description: 'Perintah kustom.',
+    },
+    {
+      command: 'ff',
+      category: 'Game',
+      description: 'Perintah dengan ikon berdasarkan nama.',
+    },
+    {
+      command: 'new-anime',
+      category: 'MyAnimeList',
+      description: 'Fallback ikon kategori.',
+    },
+  ]);
+
+  assert.ok(result);
+  assert.ok(result.messages.some((message) => /✨ `\.unknown-command`/.test(message)));
+  assert.ok(result.messages.some((message) => /🔥 `\.ff`/.test(message)));
+  assert.ok(result.messages.some((message) => /🎌 `\.new-anime`/.test(message)));
 });

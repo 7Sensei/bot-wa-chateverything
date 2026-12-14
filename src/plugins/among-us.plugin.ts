@@ -7,6 +7,7 @@ const plugin: CommandPlugin = {
     command: 'amongus',
     aliases: ['au', 'impostor', 'vote', 'tuduh'],
     category: 'Hiburan & Fun',
+    icon: '🕵️',
     description: 'Main Among Us grup dengan peran rahasia, petunjuk, dan voting tersangka (.amongus, ikut, .amongus mulai, .amongus vote, .vote 2).',
   }],
   commands: ['amongus', 'au', 'impostor', 'vote', 'tuduh'],

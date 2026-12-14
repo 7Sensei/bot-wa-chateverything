@@ -7,6 +7,7 @@ const triviaPlugin: BotPlugin = {
   menuEntries: [{
     command: 'trivia',
     category: 'Game dan trivia',
+    icon: '🧠',
     description: 'Mulai trivia; pemain memiliki waktu 3 menit untuk menjawab.',
     usage: '.trivia',
   }],

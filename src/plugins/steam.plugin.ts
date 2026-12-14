@@ -6,6 +6,7 @@ const plugin: CommandPlugin = {
   menuEntries: [{
     command: 'steam',
     category: 'Steam',
+    icon: '🎮',
     description: 'Cari game, cek detail AppID, atau lihat diskon Steam Indonesia (.steam Dota 2, .steam 730, .steam diskon).',
   }],
   commands: ['steam'],
