@@ -1,3 +1,4 @@
+import { setDefaultResultOrder } from 'node:dns';
 import { logger } from './utils/logger.js';
 import { ensureTempDir, cleanupTempDir } from './utils/temp-file.js';
 import { ensureFfmpegInstallation } from './utils/ffmpeg-check.js';
@@ -7,6 +8,8 @@ import { CliMenuView } from './views/cli-menu.view.js';
 import { config } from './config/index.js';
 import { normalizeSettingsJid, settingsRepository } from './models/settings.repository.js';
 import { commandPluginManager } from './plugins/plugin-manager.js';
+
+setDefaultResultOrder('ipv4first');
 
 interface CliArgs {
   sessionId?: string;

@@ -154,8 +154,119 @@ export class WhatsAppView {
     return '';
   }
 
-  private sendSoundStickerMessage(chatId: string, input: SoundStickerInput): Promise<string> {
-    return this.runOutbound(chatId, '', (sock) => sendSoundSticker(sock, chatId, input));
+  private isMediaContent(content: Parameters<WASocket['sendMessage']>[1]): boolean {
+    return 'image' in content || 'sticker' in content ||
+      'audio' in content || 'video' in content;
+  }
+
+  private getErrorMessage(error: unknown): string {
+    if (error instanceof Error) return error.message;
+    if (typeof error === 'string') return error;
+    if (typeof error === 'object' && error !== null && 'message' in error &&
+      typeof error.message === 'string') {
+      return error.message;
+    }
+    return String(error);
+  }
+
+  private isMediaUploadError(error: unknown): boolean {
+    return /media upload failed|upload/i.test(this.getErrorMessage(error));
+  }
+
+  private async sendMediaWithRefresh<T>(
+    chatId: string,
+    text: string,
+    messageId: string | undefined,
+    send: (sock: WASocket) => Promise<T>
+  ): Promise<{ sent: true; result: T } | { sent: false }> {
+    try {
+      return {
+        sent: true,
+        result: await this.runOutbound(chatId, text, send),
+      };
+    } catch (error) {
+      if (!this.isMediaUploadError(error)) throw error;
+      this.log.warn(
+        { err: error, chatId, messageId },
+        'Unggahan media ke WhatsApp gagal, menyegarkan koneksi media'
+      );
+
+      let refreshed = false;
+      try {
+        await this.requireSocket().refreshMediaConn(true);
+        refreshed = true;
+      } catch (refreshError) {
+        this.log.error(
+          { err: refreshError, uploadError: error, chatId, messageId },
+          'Gagal menyegarkan koneksi media WhatsApp'
+        );
+      }
+
+      if (refreshed) {
+        try {
+          return {
+            sent: true,
+            result: await this.runOutbound(chatId, text, send),
+          };
+        } catch (retryError) {
+          this.log.error(
+            { err: retryError, chatId, messageId },
+            'Upload media tetap gagal setelah refresh koneksi'
+          );
+        }
+      } else {
+        this.log.error(
+          { err: error, chatId, messageId },
+          'Upload media gagal dan tidak dapat dicoba ulang karena refresh gagal'
+        );
+      }
+
+      await this.sendMediaUploadFallback(chatId, messageId);
+      return { sent: false };
+    }
+  }
+
+  private async sendMediaUploadFallback(
+    chatId: string,
+    messageId?: string
+  ): Promise<void> {
+    const text = '⚠️ Gagal mengunggah media ke server WhatsApp. Silakan coba beberapa saat lagi.';
+    try {
+      await this.runOutbound(chatId, text, (sock) =>
+        sock.sendMessage(chatId, { text })
+      );
+    } catch (error) {
+      this.log.error(
+        { err: error, chatId, messageId },
+        'Gagal mengirim pemberitahuan kegagalan upload media'
+      );
+    }
+  }
+
+  private async sendSoundStickerMessage(
+    chatId: string,
+    input: SoundStickerInput,
+    messageId?: string
+  ): Promise<string | undefined> {
+    const send = (stickerInput: SoundStickerInput) =>
+      this.sendMediaWithRefresh(
+        chatId,
+        '',
+        messageId,
+        (sock) => sendSoundSticker(sock, chatId, stickerInput)
+      );
+    try {
+      const result = await send(input);
+      return result.sent ? result.result : undefined;
+    } catch (error) {
+      if (!input.quoted || this.isMediaUploadError(error)) throw error;
+      this.log.warn(
+        { err: error, chatId, messageId },
+        'Gagal mengirim stiker bersuara dengan quoted, mencoba ulang tanpa quoted'
+      );
+      const result = await send({ ...input, quoted: undefined });
+      return result.sent ? result.result : undefined;
+    }
   }
 
   isBotJid(jid: string): boolean {
@@ -225,30 +336,50 @@ export class WhatsAppView {
   }
 
   /**
-   * Mengirim pesan dengan quoted asli jika tersedia.
-   * Jika gagal dengan quoted, mencoba sekali lagi tanpa quoted sebagai fallback.
+   * Mengirim pesan dengan quoted; kegagalan upload media ditangani dengan refresh terlebih dahulu.
    */
   private async sendMessageWithQuotedFallback(
     chatId: string,
     content: Parameters<WASocket['sendMessage']>[1],
     messageId?: string
-  ): Promise<void> {
-    if (!this.sock) return;
+  ): Promise<boolean> {
+    if (!this.sock) return false;
     const quoted = messageId ? this.quotedFor(chatId, messageId) : undefined;
 
-    try {
+    const send = async (withQuoted: boolean): Promise<boolean> => {
+      if (this.isMediaContent(content)) {
+        const result = await this.sendMediaWithRefresh(
+          chatId,
+          this.getOutboundText(content),
+          messageId,
+          (sock) => sock.sendMessage(
+            chatId,
+            content,
+            withQuoted && quoted ? { quoted } : undefined
+          )
+        );
+        return result.sent;
+      }
+
       await this.runOutbound(chatId, this.getOutboundText(content), async (sock) => {
-        await sock.sendMessage(chatId, content, quoted ? { quoted } : undefined);
+        await sock.sendMessage(
+          chatId,
+          content,
+          withQuoted && quoted ? { quoted } : undefined
+        );
       });
+      return true;
+    };
+
+    try {
+      return await send(true);
     } catch (err) {
       if (quoted) {
         this.log.warn(
           { err, chatId, messageId },
           'Gagal mengirim pesan dengan quoted, mencoba ulang tanpa quoted'
         );
-        await this.runOutbound(chatId, this.getOutboundText(content), async (sock) => {
-          await sock.sendMessage(chatId, content);
-        });
+        return send(false);
       } else {
         throw err;
       }
@@ -282,60 +413,46 @@ export class WhatsAppView {
       // Status berubah ke 'done'
       else if (current.status === 'done' && prev?.status !== 'done' && current.result) {
         try {
+          let mediaSent = true;
           if (current.audio) {
             const quoted = this.quotedFor(chatId, messageId);
 
             try {
-              // Coba kirim stiker bersuara dengan quoted jika ada
-              try {
-                await this.sendSoundStickerMessage(chatId, {
-                  sticker: current.result,
-                  audio: current.audio,
-                  durationMs: current.durationMs,
-                  quoted,
-                });
-              } catch (quotedErr) {
-                if (quoted) {
-                  this.log.warn(
-                    { err: quotedErr, chatId, messageId },
-                    'Gagal mengirim stiker bersuara dengan quoted, mencoba tanpa quoted'
-                  );
-                  await this.sendSoundStickerMessage(chatId, {
-                    sticker: current.result,
-                    audio: current.audio,
-                    durationMs: current.durationMs,
-                    quoted: undefined,
-                  });
-                } else {
-                  throw quotedErr;
-                }
-              }
+              const sentMessageId = await this.sendSoundStickerMessage(chatId, {
+                sticker: current.result,
+                audio: current.audio,
+                durationMs: current.durationMs,
+                quoted,
+              }, messageId);
+              mediaSent = sentMessageId !== undefined;
             } catch (soundError) {
               this.log.error(
                 { err: soundError, chatId, messageId },
                 'Gagal mengirim stiker bersuara, fallback ke stiker biasa'
               );
-              await this.sendMessageWithQuotedFallback(
+              mediaSent = await this.sendMessageWithQuotedFallback(
                 chatId,
                 { sticker: current.result },
                 messageId
               );
-              await this.sendMessageWithQuotedFallback(
-                chatId,
-                { text: '⚠️ Gagal mengirim stiker bersuara, stiker dikirim dalam format biasa.' },
-                messageId
-              );
+              if (mediaSent) {
+                await this.sendMessageWithQuotedFallback(
+                  chatId,
+                  { text: '⚠️ Gagal mengirim stiker bersuara, stiker dikirim dalam format biasa.' },
+                  messageId
+                );
+              }
             }
           } else if (current.isImageResult) {
             // Kirim sebagai gambar PNG (.toimg)
-            await this.sendMessageWithQuotedFallback(
+            mediaSent = await this.sendMessageWithQuotedFallback(
               chatId,
               { image: current.result },
               messageId
             );
           } else {
             // Kirim stiker standar
-            await this.sendMessageWithQuotedFallback(
+            mediaSent = await this.sendMessageWithQuotedFallback(
               chatId,
               { sticker: current.result },
               messageId
@@ -351,7 +468,7 @@ export class WhatsAppView {
             );
           }
 
-          await this.sendReaction(chatId, messageId, '✅');
+          await this.sendReaction(chatId, messageId, mediaSent ? '✅' : '❌');
         } catch (error) {
           this.log.error({ err: error, chatId, messageId }, 'Gagal mengirim stiker ke WhatsApp');
         } finally {
@@ -399,8 +516,9 @@ export class WhatsAppView {
       // Status berubah ke 'done'
       else if (current.status === 'done' && prev?.status !== 'done' && current.result) {
         try {
+          let mediaSent: boolean;
           if (current.isVoiceNote) {
-            await this.sendMessageWithQuotedFallback(
+            mediaSent = await this.sendMessageWithQuotedFallback(
               chatId,
               {
                 audio: current.result,
@@ -410,7 +528,7 @@ export class WhatsAppView {
               messageId
             );
           } else {
-            await this.sendMessageWithQuotedFallback(
+            mediaSent = await this.sendMessageWithQuotedFallback(
               chatId,
               {
                 audio: current.result,
@@ -420,7 +538,7 @@ export class WhatsAppView {
               messageId
             );
           }
-          await this.sendReaction(chatId, messageId, '✅');
+          await this.sendReaction(chatId, messageId, mediaSent ? '✅' : '❌');
         } catch (error) {
           this.log.error({ err: error, chatId, messageId }, 'Gagal mengirim audio ke WhatsApp');
         } finally {
