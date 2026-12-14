@@ -157,7 +157,6 @@ test('router forwards only non-prefix ikut/join messages from groups with an ope
     undefined,
     undefined,
     undefined,
-    undefined,
     fixture.viewModel
   );
   await fixture.viewModel.handleCommand(playerContext(1));

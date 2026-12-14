@@ -1,5 +1,4 @@
 import { config } from '../config/index.js';
-import { TRIVIA_ACCEPT } from '../data/trivia-accept.js';
 import { TRIVIA_QUESTIONS, type TriviaQuestion } from '../data/trivia-questions.js';
 import type { AnswerSpec } from './answer-matcher.js';
 
@@ -28,26 +27,22 @@ export interface PromptExpiration {
 }
 
 /**
- * Repositori state pertanyaan aktif per chatId (mendukung trivia .ivan dan tebak gambar .tebak).
+ * Repositori state pertanyaan aktif per chatId (mendukung .trivia dan tebak gambar .tebak).
  * - Mengacak deck pertanyaan trivia tanpa pengulangan per chatId.
  * - Menyimpan satu pertanyaan aktif per chatId beserta batas waktu dan hitungan salah per pengirim.
  * - Menyimpan status konfirmasi menyerah (.jawab) per chatId.
- * - Menerapkan jeda (cooldown) 5 detik per chatId untuk .ivan.
  */
 export class QuestionRepository {
   private decks = new Map<string, TriviaQuestion[]>();
   private activeByChat = new Map<string, ActivePrompt>();
   private pendingGiveUpByChat = new Map<string, PendingGiveUp>();
-  private lastAskTimeByChat = new Map<string, number>();
   private expirationTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private onPromptExpired?: (event: PromptExpiration) => void;
 
   constructor(
     private readonly questions: TriviaQuestion[] = TRIVIA_QUESTIONS,
     private readonly now: () => number = () => Date.now(),
-    private readonly cooldownMs = 5_000,
-    private readonly answerWindowMs = config.ivanAnswerWindowSec * 1000,
-    private readonly confirmWindowMs = config.ivanConfirmWindowSec * 1000
+    private readonly confirmWindowMs = config.giveUpConfirmWindowSec * 1000
   ) {}
 
   setExpirationHandler(handler: (event: PromptExpiration) => void): void {
@@ -104,18 +99,9 @@ export class QuestionRepository {
 
   /**
    * Mengambil satu pertanyaan trivia acak untuk chatId tertentu.
-   * Mengembalikan null jika sedang dalam masa jeda (cooldown).
    */
   drawQuestion(chatId: string): TriviaQuestion | null {
     if (this.questions.length === 0) return null;
-
-    const currentTime = this.now();
-    const lastAsk = this.lastAskTimeByChat.get(chatId);
-    if (lastAsk !== undefined && currentTime - lastAsk < this.cooldownMs) {
-      return null;
-    }
-
-    this.lastAskTimeByChat.set(chatId, currentTime);
 
     let deck = this.decks.get(chatId);
     if (!deck || deck.length === 0) {
@@ -156,24 +142,6 @@ export class QuestionRepository {
     };
     this.activeByChat.set(chatId, active);
     this.scheduleExpiration(chatId, active);
-  }
-
-  /**
-   * Membuka pertanyaan aktif trivia di chatId (menggantikan yang lama dan menghapus konfirmasi lama)
-   */
-  startQuestion(
-    chatId: string,
-    question: TriviaQuestion,
-    options?: { targetJid?: string }
-  ): void {
-    this.startActive(chatId, {
-      kind: 'trivia',
-      id: question.id,
-      answer: question.answer,
-      spec: TRIVIA_ACCEPT[question.id] ?? { accept: [question.answer] },
-      windowMs: this.answerWindowMs,
-      targetJid: options?.targetJid,
-    });
   }
 
   /**

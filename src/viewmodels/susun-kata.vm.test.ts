@@ -100,7 +100,7 @@ test('router forwards a non-prefix reply guess only while a group round is activ
   const { viewModel } = createFixture();
   const router = new CommandRouter(
     undefined, undefined, undefined, undefined, undefined, undefined,
-    undefined, undefined, undefined, undefined, undefined, viewModel
+    undefined, undefined, undefined, undefined, viewModel
   );
   viewModel.handleCommand(context());
 

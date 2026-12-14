@@ -1,4 +1,5 @@
 import { config } from '../config/index.js';
+import { isCorrect, isNearMatch, parseConfirm, wordCount } from '../models/answer-matcher.js';
 import { buildHint } from '../models/hint.js';
 import { QuestionRepository } from '../models/question.repository.js';
 import type { TebakItem } from '../models/tebak-manifest.js';
@@ -8,6 +9,13 @@ import { logger as defaultLogger } from '../utils/logger.js';
 export type TebakAskResult =
   | { image: Buffer; caption: string }
   | { text: string };
+
+export interface TebakIncomingResult {
+  text: string;
+  mentions?: string[];
+}
+
+const MAX_WRONG_ANSWERS_PER_USER = 3;
 
 export class TebakViewModel {
   constructor(
@@ -22,6 +30,14 @@ export class TebakViewModel {
    */
   async ask(params: { chatId: string; levelArg?: string }): Promise<TebakAskResult | null> {
     const { chatId, levelArg } = params;
+    const activePrompt = this.questionRepo.getActive(chatId);
+    if (activePrompt) {
+      return {
+        text: activePrompt.kind === 'trivia'
+          ? 'Trivia sedang berjalan di chat ini. Selesaikan atau ketik .trivia stop terlebih dahulu.'
+          : 'Tebak gambar masih berjalan di chat ini.',
+      };
+    }
 
     if (!this.tebakRepo.isConfigured()) {
       return { text: 'Fitur tebak gambar belum dikonfigurasi.' };
@@ -91,6 +107,15 @@ export class TebakViewModel {
       return { text: 'Gambar belum bisa dimuat, coba lagi nanti.' };
     }
 
+    const activeAfterLoad = this.questionRepo.getActive(chatId);
+    if (activeAfterLoad) {
+      return {
+        text: activeAfterLoad.kind === 'trivia'
+          ? 'Trivia sedang berjalan di chat ini. Selesaikan atau ketik .trivia stop terlebih dahulu.'
+          : 'Tebak gambar masih berjalan di chat ini.',
+      };
+    }
+
     this.questionRepo.startActive(chatId, {
       kind: 'tebak',
       id: chosen.id,
@@ -128,5 +153,59 @@ export class TebakViewModel {
     return {
       text: `💡 Petunjuk ${hintLevel}/2:\n${buildHint(active.answer, hintLevel)}`,
     };
+  }
+
+  requestGiveUp(params: { chatId: string; senderJid: string }): { text: string } {
+    const active = this.questionRepo.getActive(params.chatId);
+    if (!active || active.kind !== 'tebak') {
+      return { text: 'Belum ada tebak gambar aktif. Ketik .tebak dulu.' };
+    }
+    this.questionRepo.setPendingGiveUp(params.chatId, params.senderJid);
+    return {
+      text: '🏳️ Yakin mau menyerah?\n\nKetik y untuk menyerah dan lihat jawaban.\nKetik n atau t untuk lanjut menjawab.\n(berlaku 30 detik)',
+    };
+  }
+
+  handleIncomingMessage(params: {
+    chatId: string;
+    senderJid: string;
+    text: string;
+  }): TebakIncomingResult | null {
+    const { chatId, senderJid, text } = params;
+    const active = this.questionRepo.getActive(chatId);
+    if (!active || active.kind !== 'tebak') return null;
+
+    const pending = this.questionRepo.getPendingGiveUp(chatId);
+    if (pending?.senderJid === senderJid) {
+      const confirmation = parseConfirm(text);
+      if (confirmation === 'yes') {
+        const closed = this.questionRepo.close(chatId);
+        return { text: `💡 Jawabannya: ${closed?.answer ?? active.answer}` };
+      }
+      if (confirmation === 'no') {
+        this.questionRepo.clearPendingGiveUp(chatId);
+        return { text: '👍 Oke, silakan lanjut menjawab.' };
+      }
+      this.questionRepo.clearPendingGiveUp(chatId);
+    }
+
+    const maxWords = Math.max(8, wordCount(active.answer) + 4);
+    const words = wordCount(text);
+    if (words === 0 || words > maxWords) return null;
+
+    if (isCorrect(text, active.spec) || isNearMatch(text, active.spec)) {
+      this.questionRepo.close(chatId);
+      const numberPart = senderJid.split('@')[0] || senderJid;
+      return {
+        text: `✅ Benar, @${numberPart}! Jawabannya: ${active.answer}`,
+        mentions: [senderJid],
+      };
+    }
+
+    if (this.questionRepo.getWrongCount(chatId, senderJid) >= MAX_WRONG_ANSWERS_PER_USER) {
+      return null;
+    }
+    this.questionRepo.recordWrong(chatId, senderJid);
+    return { text: '❌ Jawabanmu salah, coba lagi!' };
   }
 }

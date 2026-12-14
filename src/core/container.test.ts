@@ -21,12 +21,24 @@ test('bot container composes stores, services, view models, plugins and router',
   assert.ok(container.services.bmkgService);
   assert.ok(container.viewModels.footballVM);
   assert.ok(container.viewModels.autoSholatVM);
+  assert.ok(container.viewModels.triviaVM);
   for (const [name, viewModel] of Object.entries(container.viewModels)) {
     assert.ok(viewModel, `ViewModel ${name} harus dibuat`);
   }
 
   await pluginManager.start();
   assert.ok((await pluginManager.getCommands()).includes('bola'));
+  assert.ok((await pluginManager.getCommands()).includes('trivia'));
+  const triviaResult = await container.router.route({
+    chatId: 'trivia-container@s.whatsapp.net',
+    senderId: 'user@s.whatsapp.net',
+    senderJid: 'user@s.whatsapp.net',
+    messageId: 'container-trivia-test',
+    command: '',
+    args: [],
+    rawText: '.trivia',
+  });
+  assert.match(triviaResult.menuText || '', /Waktu menjawab: 3 menit/);
   const result = await container.router.route({
     chatId: 'private@s.whatsapp.net',
     senderId: 'user@s.whatsapp.net',

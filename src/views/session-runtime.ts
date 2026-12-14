@@ -1,4 +1,3 @@
-import { IvanViewModel } from '../viewmodels/ivan.vm.js';
 import { GameViewModel } from '../viewmodels/game.vm.js';
 import { SettingsViewModel } from '../viewmodels/settings.vm.js';
 import type { WhatsAppView, WASocket } from './whatsapp.view.js';
@@ -9,7 +8,6 @@ import type { CommandRouter } from '../viewmodels/router.js';
 export interface SessionRuntime {
   sessionId: string;
   router: CommandRouter;
-  ivanVM: IvanViewModel;
   gameVM: GameViewModel;
   settingsVM: SettingsViewModel;
   whatsAppView: WhatsAppView;
@@ -28,7 +26,6 @@ export function createSessionRuntime(
 ): SessionRuntime {
   const container = createBotContainer({ logger: log });
   const router = container.router;
-  const ivanVM = container.viewModels.ivanVM;
   const gameVM = container.viewModels.gameVM;
   const settingsVM = container.viewModels.settingsVM;
   const whatsAppView = container.whatsAppView;
@@ -36,7 +33,6 @@ export function createSessionRuntime(
   return {
     sessionId,
     router,
-    ivanVM,
     gameVM,
     settingsVM,
     whatsAppView,

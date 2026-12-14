@@ -198,7 +198,7 @@ test('routes private non-prefix Suit choices and suppresses duplicate group deli
   const fixture = createFixture();
   const router = new CommandRouter(
     undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
-    undefined, undefined, fixture.viewModel
+    undefined, fixture.viewModel
   );
   await startDuel(fixture);
 

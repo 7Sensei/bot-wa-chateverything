@@ -95,3 +95,17 @@ test('a newly registered menu entry appears without catalog changes', () => {
     /\.new-feature`\s\/\s`\.new-feature-alias`.*Menjalankan fitur eksternal baru.*\.new-feature <argumen>/.test(message)
   ));
 });
+
+test('trivia plugin metadata appears in the menu with its answer deadline', () => {
+  const result = buildMenuMessages('alldetail', '.', ['trivia'], [{
+    command: 'trivia',
+    category: 'Game dan trivia',
+    description: 'Mulai trivia dengan waktu menjawab 3 menit.',
+    usage: '.trivia',
+  }]);
+
+  assert.ok(result);
+  assert.ok(result.messages.some((message) =>
+    /\.trivia\b.*waktu menjawab 3 menit/.test(message)
+  ));
+});

@@ -4,6 +4,11 @@ import path from 'path';
 // Load .env file
 dotenv.config();
 
+function positiveSeconds(value: string | undefined, fallback: number): number {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
 export interface BotConfig {
   prefix: string;
   botPhoneNumber: string;
@@ -25,9 +30,8 @@ export interface BotConfig {
    */
   allowedChats: string[];
   pairingTimeoutSec: number;
-  ivanAnswerWindowSec: number;
-  ivanMaxWrongPerUser: number;
-  ivanConfirmWindowSec: number;
+  triviaTimeoutSec: number;
+  giveUpConfirmWindowSec: number;
   tebakVaultFile: string;
   readonly tebakVaultPassword: string;
   tebakImageUrlTemplate: string;
@@ -64,9 +68,8 @@ export const config: BotConfig = {
     .map((s) => s.trim())
     .filter(Boolean),
   pairingTimeoutSec: Number(process.env.PAIRING_TIMEOUT_SEC) || 180,
-  ivanAnswerWindowSec: Number(process.env.IVAN_ANSWER_WINDOW_SEC) || 180,
-  ivanMaxWrongPerUser: Number(process.env.IVAN_MAX_WRONG_PER_USER) || 3,
-  ivanConfirmWindowSec: Number(process.env.IVAN_CONFIRM_WINDOW_SEC) || 30,
+  triviaTimeoutSec: positiveSeconds(process.env.TRIVIA_TIMEOUT_SEC, 180),
+  giveUpConfirmWindowSec: positiveSeconds(process.env.GIVEUP_CONFIRM_WINDOW_SEC, 30),
   tebakVaultFile: path.resolve(process.cwd(), process.env.TEBAK_VAULT_FILE || 'data/pkg.dat'),
   tebakVaultPassword: '',
   tebakImageUrlTemplate: (process.env.TEBAK_IMAGE_URL_TEMPLATE || '').trim(),

@@ -253,7 +253,7 @@ npm start
 | `.status` / `.ping` | Menampilkan uptime, RAM, status antrean FFmpeg, dan sesi aktif | Ketik `.status` atau `.ping` |
 | `.menu` / `.menu all` / `.menu alldetail` | Menampilkan fitur, semua command, atau semua command beserta ringkasan (detail dikirim dalam beberapa pesan) | Ketik `.menu alldetail` di obrolan |
 | `.id` | Menampilkan ID chat ini (untuk ALLOWED_CHATS) | Ketik `.id` di obrolan |
-| `.ivan` | Mengirim pertanyaan trivia acak; jawab langsung di chat (reply = tandai orang itu, batas waktu 180 dtk, maks 3 salah/orang). Saat waktu habis, bot memberi tahu pertanyaan sudah ditutup | Ketik `.ivan` lalu balas langsung di chat |
+| `.trivia` | Mengirim pertanyaan trivia acak; jawab langsung di chat dalam 3 menit. Jika waktu habis, bot mengungkapkan jawaban. Gunakan `.trivia stop` atau `.trivia nyerah` untuk menyerah | Ketik `.trivia`, lalu kirim jawaban |
 | `.mandi` | Mengirim satu pesan lucu acak soal mandi; balas pesan atau sebut seseorang untuk menandainya | Ketik `.mandi`, balas pesan dengan `.mandi`, atau `.mandi @pengguna` |
 | `.cekgila` / `.gila` | Menghitung persentase kegilaan diri sendiri atau orang lain; bisa dengan tag, reply, atau nama | `.cekgila @tag`, balas pesan dengan `.gila`, atau `.cekgila Budi` |
 | `.cekkhodam` / `.khodam` | Menebak khodam, elemen, kesaktian, dan efek samping kocak seseorang | `.cekkhodam @tag`, balas pesan dengan `.khodam`, atau `.khodam Budi` |
@@ -285,11 +285,10 @@ npm start
 | `.sembako` / `.pangan` / `.hargapangan` | Harga pangan per komoditas atau provinsi, HET beras/LPG, harga BBM subsidi, dan tarif ojek online | `.sembako beras jateng`, `.het wilayah`, `.bbm pertalite`, `.ojol zona 2` |
 | `.tebak [level]` | Main tebak gambar berlevel (`list` untuk daftar level, jawab langsung di chat). Saat waktu habis, bot memberi tahu tebak gambar sudah ditutup | `.tebak`, `.tebak 2`, `.tebak list` |
 | `.petunjuk` | Meminta petunjuk huruf (maks 2 kali) untuk soal `.tebak` yang sedang aktif | Ketik `.petunjuk` di obrolan |
-| `.jawab` | Menyerah dan melihat jawaban `.ivan` atau `.tebak` yang aktif (ada konfirmasi `y` / `n` / `t`, berlaku 30 detik) | Ketik `.jawab` lalu balas `y` atau `n` |
+| `.jawab` | Menyerah pada tebak gambar yang aktif (ada konfirmasi `y` / `n` / `t`, berlaku 30 detik) | Ketik `.jawab` lalu balas `y` atau `n` |
 | `.ttt` / `.tictactoe` | Memulai atau bergabung ke game Tic-Tac-Toe (balas angka 1-9 untuk bermain) | `.ttt` |
 | `.hangman` | Memulai game Hangman dan menebak satu huruf langsung di chat | `.hangman` |
 | `.bomb` / `.bom` | Memulai game bom 3x3; pilih kotak 1-9 tanpa menyentuh bom | `.bomb` |
-| `.trivia` / `.answer` | Memulai trivia lokal atau menjawab dengan `.answer <jawaban>` | `.trivia` |
 | `.ban` / `.unban` | Ban atau buka ban pengguna (owner/mod; tag atau balas pengguna) | `.ban @pengguna` |
 | `.mod add` / `.mod remove` | Menambah atau menghapus moderator bot (khusus owner) | `.mod add @pengguna` |
 | `.mode public/private/self` | Mengatur akses command: semua pengguna, owner/mod, atau owner saja | `.mode private` |

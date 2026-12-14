@@ -27,6 +27,7 @@ import type { FunCheckViewModel } from '../viewmodels/fun-check.vm.js';
 import type { ComedyViewModel } from '../viewmodels/comedy.vm.js';
 import type { SusunKataViewModel } from '../viewmodels/susun-kata.vm.js';
 import type { FootballViewModel } from '../viewmodels/football.vm.js';
+import type { TriviaViewModel } from '../viewmodels/trivia.vm.js';
 
 export interface PluginServices {
   stickerVM: StickerViewModel;
@@ -57,6 +58,7 @@ export interface PluginServices {
   comedyVM: ComedyViewModel;
   susunKataVM: SusunKataViewModel;
   footballVM: FootballViewModel;
+  triviaVM: TriviaViewModel;
 }
 
 export interface PluginResponse {

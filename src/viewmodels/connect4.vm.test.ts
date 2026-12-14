@@ -193,7 +193,7 @@ test('routes non-prefix column moves only to the active Connect 4 turn', async (
   const fixture = createFixture();
   const router = new CommandRouter(
     undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
-    undefined, fixture.viewModel
+    fixture.viewModel
   );
   await startGame(fixture);
   const move = await router.route({

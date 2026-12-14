@@ -30,9 +30,7 @@ const CORE_MENU_GROUPS: readonly MenuGroup[] = [
   {
     title: 'Game dan trivia',
     entries: [
-      { commands: ['ivan', 'trivia'], summary: 'Mulai sesi trivia.' },
-      { commands: ['jawab'], summary: 'Menyerah pada sesi trivia atau tebak gambar.' },
-      { commands: ['answer', 'jawaban'], summary: 'Kirim jawaban trivia.' },
+      { commands: ['jawab'], summary: 'Menyerah pada sesi tebak gambar.' },
       { commands: ['tebak'], summary: 'Mulai tebak gambar atau pilih level.' },
       { commands: ['petunjuk'], summary: 'Minta petunjuk tebak gambar.' },
       { commands: ['ttt', 'tictactoe'], summary: 'Main Tic-Tac-Toe.' },

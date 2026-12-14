@@ -3,7 +3,6 @@ import { sessionStore } from '../stores/session.store.js';
 import { mediaQueue } from '../utils/queue.js';
 import { stickerViewModel, StickerViewModel } from './sticker.vm.js';
 import { audioViewModel, AudioViewModel } from './audio.vm.js';
-import { IvanViewModel } from './ivan.vm.js';
 import { TebakViewModel } from './tebak.vm.js';
 import { logger as defaultLogger } from '../utils/logger.js';
 import type { ParsedCommand } from '../utils/message-extractor.js';
@@ -40,6 +39,7 @@ import { buildMenuMessages } from './menu.catalog.js';
 import { CommandRegistry } from '../core/command-registry.js';
 import type { PluginServices } from '../plugins/plugin.types.js';
 import { footballViewModel, FootballViewModel } from './football.vm.js';
+import { TriviaViewModel } from './trivia.vm.js';
 
 export interface RouteResult {
   handled: boolean;
@@ -58,7 +58,6 @@ export class CommandRouter {
     private readonly stickerVM: StickerViewModel = stickerViewModel,
     private readonly audioVM: AudioViewModel = audioViewModel,
     private readonly log = defaultLogger,
-    private readonly ivanVM: IvanViewModel = new IvanViewModel(),
     private readonly tebakVM: TebakViewModel = new TebakViewModel(),
     private readonly gameVM: GameViewModel = new GameViewModel(),
     private readonly settingsVM?: SettingsViewModel,
@@ -89,7 +88,8 @@ export class CommandRouter {
     private readonly publicPriceVM: PublicPriceViewModel = publicPriceViewModel,
     private readonly adventureVM: AdventureViewModel = adventureViewModel,
     private readonly funCheckVM: FunCheckViewModel = funCheckViewModel,
-    private readonly footballVM: FootballViewModel = footballViewModel
+    private readonly footballVM: FootballViewModel = footballViewModel,
+    private readonly triviaVM: TriviaViewModel = new TriviaViewModel()
   ) {
     this.registerCoreCommands();
   }
@@ -124,6 +124,7 @@ export class CommandRouter {
       comedyVM: this.comedyVM,
       susunKataVM: this.susunKataVM,
       footballVM: this.footballVM,
+      triviaVM: this.triviaVM,
     };
   }
   /**
@@ -209,18 +210,7 @@ export class CommandRouter {
     register(['id'], (context) => reply(
       `🆔 *ID chat ini:*\n\`${context.chatId}\`\n\n_Salin ID di atas lalu tambahkan ke variabel ALLOWED_CHATS di file .env._`
     ));
-    register(['ivan', 'trivia'], (context, command) => {
-      const result = this.ivanVM.ask({
-        chatId: context.chatId,
-        quotedParticipant: context.quotedParticipant,
-      });
-      if (command === 'trivia') {
-        return reply(result?.text || 'Trivia masih dalam masa jeda. Coba beberapa saat lagi.', result?.mentions);
-      }
-      if (!result) return { handled: true };
-      return reply(result.text, result.mentions);
-    });
-    register(['jawab'], (context) => reply(this.ivanVM.requestGiveUp({
+    register(['jawab'], (context) => reply(this.tebakVM.requestGiveUp({
       chatId: context.chatId,
       senderJid: context.senderId,
     }).text));
@@ -246,12 +236,6 @@ export class CommandRouter {
       chatId: context.chatId,
       senderJid: context.senderId,
     }).text));
-    register(['answer', 'jawaban'], (context) => {
-      const text = context.args.join(' ').trim();
-      if (!text) return reply('Gunakan .answer <jawaban>.');
-      const result = this.ivanVM.judge({ chatId: context.chatId, senderJid: context.senderId, text });
-      return reply(result?.text || 'Jawaban tidak aktif atau format tidak dikenali.', result?.mentions);
-    });
     register(['ban', 'unban'], async (context, command) => {
       if (!this.settingsVM) throw new Error('Settings persisten belum diinisialisasi.');
       const target = context.quotedParticipant || context.mentionedJids?.[0] || context.args[0] || '';
@@ -294,6 +278,34 @@ export class CommandRouter {
 
     // Jika pesan tidak diawali dengan prefix, abaikan
     if (!rawText.startsWith(prefix)) {
+      const triviaResult = this.triviaVM.handleIncomingMessage({
+        chatId: context.chatId,
+        senderJid: context.senderJid || context.senderId,
+        text: rawText.trim(),
+      });
+      if (triviaResult) {
+        return {
+          handled: true,
+          isMenu: true,
+          menuText: triviaResult.text,
+          mentions: triviaResult.mentions,
+        };
+      }
+
+      const tebakResult = this.tebakVM.handleIncomingMessage({
+        chatId: context.chatId,
+        senderJid: context.senderJid || context.senderId,
+        text: rawText.trim(),
+      });
+      if (tebakResult) {
+        return {
+          handled: true,
+          isMenu: true,
+          menuText: tebakResult.text,
+          mentions: tebakResult.mentions,
+        };
+      }
+
       if (context.isGroup) {
         if (this.amongUsVM.hasOpenLobby(context.chatId)) {
           const joinResult = await this.amongUsVM.handleNonPrefixJoin({

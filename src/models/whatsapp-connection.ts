@@ -335,20 +335,6 @@ export function createWhatsAppConnection(
             );
             return;
           }
-          const judgement = connectionRuntime.ivanVM.judge({
-            chatId,
-            senderJid: senderId,
-            text: rawText,
-          });
-          if (!judgement) return;
-
-          connectionRuntime.whatsAppView.rememberMessage(msg);
-          await connectionRuntime.whatsAppView.sendMenu(
-            chatId,
-            judgement.text,
-            messageId,
-            judgement.mentions
-          );
           return;
         }
 

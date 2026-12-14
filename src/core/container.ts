@@ -44,7 +44,6 @@ import { GitHubProfileViewModel } from '../viewmodels/github-profile.vm.js';
 import { GroupViewModel } from '../viewmodels/group.vm.js';
 import { HolidayViewModel } from '../viewmodels/holiday.vm.js';
 import { IslamViewModel } from '../viewmodels/islam.vm.js';
-import { IvanViewModel } from '../viewmodels/ivan.vm.js';
 import { KursViewModel } from '../viewmodels/kurs.vm.js';
 import { MandiViewModel } from '../viewmodels/mandi.vm.js';
 import { MyAnimeListViewModel } from '../viewmodels/myanimelist.vm.js';
@@ -59,6 +58,7 @@ import { TcgViewModel } from '../viewmodels/tcg.vm.js';
 import { TebakViewModel } from '../viewmodels/tebak.vm.js';
 import { TmdbViewModel } from '../viewmodels/tmdb.vm.js';
 import { WageViewModel } from '../viewmodels/wage.vm.js';
+import { TriviaViewModel } from '../viewmodels/trivia.vm.js';
 import { commandPluginManager, PluginManager } from '../plugins/plugin-manager.js';
 import { logger as defaultLogger } from '../utils/logger.js';
 import { CommandRouter } from '../viewmodels/router.js';
@@ -116,7 +116,6 @@ export interface BotContainerViewModels {
   groupVM: GroupViewModel;
   holidayVM: HolidayViewModel;
   islamVM: IslamViewModel;
-  ivanVM: IvanViewModel;
   kursVM: KursViewModel;
   mandiVM: MandiViewModel;
   myAnimeListVM: MyAnimeListViewModel;
@@ -131,6 +130,7 @@ export interface BotContainerViewModels {
   tebakVM: TebakViewModel;
   tmdbVM: TmdbViewModel;
   wageVM: WageViewModel;
+  triviaVM: TriviaViewModel;
 }
 
 export interface BotContainerCallbacks {
@@ -265,8 +265,6 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
       new HolidayViewModel(services.holidayService)),
     islamVM: getViewModel('islamVM', () =>
       new IslamViewModel(services.islamService)),
-    ivanVM: getViewModel('ivanVM', () =>
-      new IvanViewModel(repositories.questionRepository)),
     kursVM: getViewModel('kursVM', () =>
       new KursViewModel(services.exchangeRateService)),
     mandiVM: getViewModel('mandiVM', () =>
@@ -307,6 +305,14 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
       new TmdbViewModel(services.tmdbService, services.exchangeRateService)),
     wageVM: getViewModel('wageVM', () =>
       new WageViewModel(services.wageService)),
+    triviaVM: getViewModel('triviaVM', () =>
+      new TriviaViewModel(
+        repositories.questionRepository,
+        (chatJid, text, mentions) => callbacks.sendMenu(chatJid, text, undefined, mentions),
+        config.triviaTimeoutSec * 1000,
+        Date.now,
+        log
+      )),
   };
 
   const pluginManager = options.pluginManager ?? commandPluginManager;
@@ -314,7 +320,6 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
     viewModels.stickerVM,
     viewModels.audioVM,
     log,
-    viewModels.ivanVM,
     viewModels.tebakVM,
     viewModels.gameVM,
     viewModels.settingsVM,
@@ -345,13 +350,13 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
     viewModels.publicPriceVM,
     viewModels.adventureVM,
     viewModels.funCheckVM,
-    viewModels.footballVM
+    viewModels.footballVM,
+    viewModels.triviaVM
   );
 
   repositories.questionRepository.setExpirationHandler(({ chatId, kind }) => {
-    const text = kind === 'trivia'
-      ? 'Pertanyaan ini sudah ditutup'
-      : 'Tebak gambar ini sudah ditutup';
+    if (kind === 'trivia') return;
+    const text = 'Tebak gambar ini sudah ditutup';
     void callbacks.sendMenu(chatId, text).catch((error: unknown) => {
       log.error({ err: error, chatId }, 'Gagal mengirim pemberitahuan pertanyaan kedaluwarsa');
     });
@@ -374,6 +379,7 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
       viewModels.connect4VM.dispose();
       viewModels.suitVM.dispose();
       viewModels.susunKataVM.dispose();
+      viewModels.triviaVM.dispose();
       repositories.questionRepository.dispose();
       whatsAppView.dispose();
     },

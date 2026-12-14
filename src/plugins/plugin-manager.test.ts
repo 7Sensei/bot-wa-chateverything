@@ -33,6 +33,7 @@ import { FunCheckViewModel } from '../viewmodels/fun-check.vm.js';
 import { ComedyViewModel } from '../viewmodels/comedy.vm.js';
 import { SusunKataViewModel } from '../viewmodels/susun-kata.vm.js';
 import { FootballViewModel } from '../viewmodels/football.vm.js';
+import { TriviaViewModel } from '../viewmodels/trivia.vm.js';
 import { PluginManager } from './plugin-manager.js';
 import type { PluginServices } from './plugin.types.js';
 
@@ -415,6 +416,7 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
     ),
     amongUsVM: new AmongUsViewModel(),
     publicPriceVM: createPublicPriceViewModel(),
+    triviaVM: new TriviaViewModel(),
     connect4VM: new Connect4ViewModel(),
     suitVM: new SuitViewModel(),
     adventureVM: new AdventureViewModel(
@@ -461,8 +463,12 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
   await writePlugin('version-two');
   const deadline = Date.now() + 5000;
   let latest: string | undefined;
+  let dispatchAttempt = 0;
   while (Date.now() < deadline && latest !== 'version-two') {
-    latest = (await manager.dispatch('testcmd', context, services))?.menuText;
+    latest = (await manager.dispatch('testcmd', {
+      ...context,
+      chatId: `reload-${dispatchAttempt++}@s.whatsapp.net`,
+    }, services))?.menuText;
     if (latest !== 'version-two') await delay(50);
   }
   assert.equal(latest, 'version-two');
@@ -745,6 +751,11 @@ test('built-in command plugins register metadata requirements and mandi works in
   assert.equal(commands.includes('film'), true);
   assert.equal(commands.includes('movie'), true);
   assert.equal(commands.includes('series'), true);
+  assert.equal(commands.includes('trivia'), true);
+  const triviaMenu = await manager.getMenuEntries();
+  assert.ok(triviaMenu.some((entry) =>
+    entry.command === 'trivia' && /3 menit/.test(entry.description)
+  ));
   for (const command of [
     'islam', 'muslim', 'islami', 'sholat', 'jadwalsholat', 'imsak',
     'quran', 'alquran', 'ayat', 'surat', 'surah', 'hadis', 'hadits',
@@ -836,6 +847,7 @@ test('built-in command plugins register metadata requirements and mandi works in
     ),
     amongUsVM,
     publicPriceVM: createPublicPriceViewModel(),
+    triviaVM: new TriviaViewModel(),
     connect4VM,
     suitVM,
     adventureVM,
