@@ -1,23 +1,10 @@
-import { createStickerStore } from '../stores/sticker.store.js';
-import { createAudioStore } from '../stores/audio.store.js';
-import { QuestionRepository } from '../models/question.repository.js';
-import { TebakRepository } from '../models/tebak.repository.js';
-import { StickerViewModel } from '../viewmodels/sticker.vm.js';
-import { AudioViewModel } from '../viewmodels/audio.vm.js';
 import { IvanViewModel } from '../viewmodels/ivan.vm.js';
-import { TebakViewModel } from '../viewmodels/tebak.vm.js';
 import { GameViewModel } from '../viewmodels/game.vm.js';
 import { SettingsViewModel } from '../viewmodels/settings.vm.js';
-import { GroupViewModel } from '../viewmodels/group.vm.js';
-import { settingsRepository } from '../models/settings.repository.js';
-import { CommandRouter } from '../viewmodels/router.js';
-import { WhatsAppView, type WASocket } from './whatsapp.view.js';
+import type { WhatsAppView, WASocket } from './whatsapp.view.js';
 import { logger as defaultLogger } from '../utils/logger.js';
-import { config } from '../config/index.js';
-import { AmongUsViewModel } from '../viewmodels/among-us.vm.js';
-import { Connect4ViewModel } from '../viewmodels/connect4.vm.js';
-import { SuitViewModel } from '../viewmodels/suit.vm.js';
-import { SusunKataViewModel } from '../viewmodels/susun-kata.vm.js';
+import { createBotContainer } from '../core/container.js';
+import type { CommandRouter } from '../viewmodels/router.js';
 
 export interface SessionRuntime {
   sessionId: string;
@@ -39,55 +26,12 @@ export function createSessionRuntime(
   sessionId: string,
   log = defaultLogger.child({ session: sessionId })
 ): SessionRuntime {
-  const stStore = createStickerStore();
-  const auStore = createAudioStore();
-  const questionRepo = new QuestionRepository();
-  const tebakRepo = new TebakRepository();
-  const stickerVM = new StickerViewModel(stStore, log);
-  const audioVM = new AudioViewModel(auStore, log);
-  const ivanVM = new IvanViewModel(questionRepo);
-  const tebakVM = new TebakViewModel(tebakRepo, questionRepo, config.tebakAnswerWindowSec * 1000, log);
-  const gameVM = new GameViewModel();
-  const settingsVM = new SettingsViewModel(settingsRepository, config.botOwnerJids);
-  const whatsAppView = new WhatsAppView(stStore, auStore, log);
-  const groupVM = new GroupViewModel(whatsAppView);
-  const amongUsVM = new AmongUsViewModel(
-    Math.random,
-    (groupJid, text, mentions) => whatsAppView.sendGroupMessage(groupJid, text, mentions),
-    (userJid, text) => whatsAppView.sendDirectMessage(userJid, text)
-  );
-  const connect4VM = new Connect4ViewModel(
-    (groupJid, text, mentions) => whatsAppView.sendGroupMessage(groupJid, text, mentions)
-  );
-  const suitVM = new SuitViewModel(
-    (groupJid, text, mentions) => whatsAppView.sendGroupMessage(groupJid, text, mentions),
-    (userJid, text) => whatsAppView.sendDirectMessage(userJid, text)
-  );
-  const susunKataVM = new SusunKataViewModel(
-    Math.random,
-    (groupJid, text, mentions) => whatsAppView.sendGroupMessage(groupJid, text, mentions)
-  );
-  const router = new CommandRouter(
-    stickerVM,
-    audioVM,
-    log,
-    ivanVM,
-    tebakVM,
-    gameVM,
-    settingsVM,
-    groupVM,
-    amongUsVM,
-    connect4VM,
-    suitVM,
-    susunKataVM
-  );
-  questionRepo.setExpirationHandler(({ chatId, kind }) => {
-    const text =
-      kind === 'trivia'
-        ? 'Pertanyaan ini sudah ditutup'
-        : 'Tebak gambar ini sudah ditutup';
-    void whatsAppView.sendMenu(chatId, text);
-  });
+  const container = createBotContainer({ logger: log });
+  const router = container.router;
+  const ivanVM = container.viewModels.ivanVM;
+  const gameVM = container.viewModels.gameVM;
+  const settingsVM = container.viewModels.settingsVM;
+  const whatsAppView = container.whatsAppView;
 
   return {
     sessionId,
@@ -97,13 +41,6 @@ export function createSessionRuntime(
     settingsVM,
     whatsAppView,
     bindSocket: (sock: WASocket) => whatsAppView.bindSocket(sock),
-    dispose: () => {
-      amongUsVM.dispose();
-      connect4VM.dispose();
-      suitVM.dispose();
-      susunKataVM.dispose();
-      questionRepo.dispose();
-      whatsAppView.dispose();
-    },
+    dispose: () => container.dispose(),
   };
 }

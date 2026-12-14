@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import test from 'node:test';
+import { PluginManager } from '../plugins/plugin-manager.js';
+import { createBotContainer } from './container.js';
+
+test('bot container composes stores, services, view models, plugins and router', async (t) => {
+  const pluginManager = new PluginManager(path.resolve(process.cwd(), 'src', 'plugins'));
+  const container = createBotContainer({ pluginManager });
+  t.after(async () => {
+    container.dispose();
+    await pluginManager.stop();
+  });
+
+  assert.ok(container.router);
+  assert.equal(container.pluginManager, pluginManager);
+  assert.ok(container.stores.sessionStore);
+  assert.ok(container.stores.stickerStore);
+  assert.ok(container.repositories.questionRepository);
+  assert.ok(container.services.footballService);
+  assert.ok(container.services.bmkgService);
+  assert.ok(container.viewModels.footballVM);
+  assert.ok(container.viewModels.autoSholatVM);
+  for (const [name, viewModel] of Object.entries(container.viewModels)) {
+    assert.ok(viewModel, `ViewModel ${name} harus dibuat`);
+  }
+
+  await pluginManager.start();
+  assert.ok((await pluginManager.getCommands()).includes('bola'));
+  const result = await container.router.route({
+    chatId: 'private@s.whatsapp.net',
+    senderId: 'user@s.whatsapp.net',
+    messageId: 'container-test',
+    command: '',
+    args: [],
+    rawText: '.bola',
+  });
+  assert.equal(result.handled, true);
+  assert.match(result.menuText || '', /Info Sepak Bola/);
+
+  container.dispose();
+  await pluginManager.stop();
+});

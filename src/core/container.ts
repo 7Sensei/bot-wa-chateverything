@@ -1,0 +1,389 @@
+import { config } from '../config/index.js';
+import { QuestionRepository } from '../models/question.repository.js';
+import { TebakRepository } from '../models/tebak.repository.js';
+import { GameRepository } from '../models/game.repository.js';
+import { MandiRepository } from '../models/mandi.repository.js';
+import {
+  settingsRepository,
+  type SettingsRepository,
+} from '../models/settings.repository.js';
+import { adventureStore, AdventureStore } from '../stores/adventure.store.js';
+import { autoSholatStore, AutoSholatStore } from '../stores/auto-sholat.store.js';
+import { createAudioStore, type AudioStore } from '../stores/audio.store.js';
+import { fishingStore, FishingStore } from '../stores/fishing.store.js';
+import { sessionStore } from '../stores/session.store.js';
+import { createStickerStore, type StickerStore } from '../stores/sticker.store.js';
+import { BmkgService, bmkgService } from '../models/bmkg.service.js';
+import { CitizenRefService, citizenRefService } from '../models/citizen-ref.service.js';
+import { CryptoService, cryptoService } from '../models/crypto.service.js';
+import { ExchangeRateService, exchangeRateService } from '../models/exchange-rate.service.js';
+import { FootballService, footballService } from '../models/football.service.js';
+import { FreeFireService, freeFireService } from '../models/freefire.service.js';
+import { HolidayService, holidayService } from '../models/holiday.service.js';
+import { IslamService, islamService } from '../models/islam.service.js';
+import { PostalCodeService, postalCodeService } from '../models/postal-code.service.js';
+import { PublicPriceService, publicPriceService } from '../models/public-price.service.js';
+import { SteamService, steamService } from '../models/steam.service.js';
+import { TcgService, tcgService } from '../models/tcg.service.js';
+import { TmdbService, tmdbService } from '../models/tmdb.service.js';
+import { WageService, wageService } from '../models/wage.service.js';
+import { AmongUsViewModel } from '../viewmodels/among-us.vm.js';
+import { AdventureViewModel } from '../viewmodels/adventure.vm.js';
+import { AudioViewModel } from '../viewmodels/audio.vm.js';
+import { AutoSholatViewModel } from '../viewmodels/auto-sholat.vm.js';
+import { BmkgViewModel } from '../viewmodels/bmkg.vm.js';
+import { CekGilaViewModel } from '../viewmodels/cek-gila.vm.js';
+import { CitizenRefViewModel } from '../viewmodels/citizen-ref.vm.js';
+import { ComedyViewModel } from '../viewmodels/comedy.vm.js';
+import { Connect4ViewModel } from '../viewmodels/connect4.vm.js';
+import { CryptoViewModel } from '../viewmodels/crypto.vm.js';
+import { FishingViewModel } from '../viewmodels/fishing.vm.js';
+import { FootballViewModel } from '../viewmodels/football.vm.js';
+import { FreeFireViewModel } from '../viewmodels/freefire.vm.js';
+import { FunCheckViewModel } from '../viewmodels/fun-check.vm.js';
+import { GameViewModel } from '../viewmodels/game.vm.js';
+import { GitHubProfileViewModel } from '../viewmodels/github-profile.vm.js';
+import { GroupViewModel } from '../viewmodels/group.vm.js';
+import { HolidayViewModel } from '../viewmodels/holiday.vm.js';
+import { IslamViewModel } from '../viewmodels/islam.vm.js';
+import { IvanViewModel } from '../viewmodels/ivan.vm.js';
+import { KursViewModel } from '../viewmodels/kurs.vm.js';
+import { MandiViewModel } from '../viewmodels/mandi.vm.js';
+import { MyAnimeListViewModel } from '../viewmodels/myanimelist.vm.js';
+import { PostalCodeViewModel } from '../viewmodels/postal-code.vm.js';
+import { PublicPriceViewModel } from '../viewmodels/public-price.vm.js';
+import { SettingsViewModel } from '../viewmodels/settings.vm.js';
+import { StickerViewModel } from '../viewmodels/sticker.vm.js';
+import { SteamViewModel } from '../viewmodels/steam.vm.js';
+import { SusunKataViewModel } from '../viewmodels/susun-kata.vm.js';
+import { SuitViewModel } from '../viewmodels/suit.vm.js';
+import { TcgViewModel } from '../viewmodels/tcg.vm.js';
+import { TebakViewModel } from '../viewmodels/tebak.vm.js';
+import { TmdbViewModel } from '../viewmodels/tmdb.vm.js';
+import { WageViewModel } from '../viewmodels/wage.vm.js';
+import { commandPluginManager, PluginManager } from '../plugins/plugin-manager.js';
+import { logger as defaultLogger } from '../utils/logger.js';
+import { CommandRouter } from '../viewmodels/router.js';
+import { WhatsAppView } from '../views/whatsapp.view.js';
+
+export interface BotContainerStores {
+  sessionStore: typeof sessionStore;
+  stickerStore: StickerStore;
+  audioStore: AudioStore;
+  adventureStore: AdventureStore;
+  autoSholatStore: AutoSholatStore;
+  fishingStore: FishingStore;
+}
+
+export interface BotContainerRepositories {
+  settingsRepository: SettingsRepository;
+  questionRepository: QuestionRepository;
+  tebakRepository: TebakRepository;
+  gameRepository: GameRepository;
+  mandiRepository: MandiRepository;
+}
+
+export interface BotContainerServices {
+  footballService: FootballService;
+  bmkgService: BmkgService;
+  islamService: IslamService;
+  publicPriceService: PublicPriceService;
+  citizenRefService: CitizenRefService;
+  wageService: WageService;
+  postalCodeService: PostalCodeService;
+  holidayService: HolidayService;
+  cryptoService: CryptoService;
+  exchangeRateService: ExchangeRateService;
+  freeFireService: FreeFireService;
+  steamService: SteamService;
+  tcgService: TcgService;
+  tmdbService: TmdbService;
+}
+
+export interface BotContainerViewModels {
+  adventureVM: AdventureViewModel;
+  amongUsVM: AmongUsViewModel;
+  audioVM: AudioViewModel;
+  autoSholatVM: AutoSholatViewModel;
+  bmkgVM: BmkgViewModel;
+  cekGilaVM: CekGilaViewModel;
+  citizenRefVM: CitizenRefViewModel;
+  comedyVM: ComedyViewModel;
+  connect4VM: Connect4ViewModel;
+  cryptoVM: CryptoViewModel;
+  fishingVM: FishingViewModel;
+  footballVM: FootballViewModel;
+  freefireVM: FreeFireViewModel;
+  funCheckVM: FunCheckViewModel;
+  gameVM: GameViewModel;
+  githubVM: GitHubProfileViewModel;
+  groupVM: GroupViewModel;
+  holidayVM: HolidayViewModel;
+  islamVM: IslamViewModel;
+  ivanVM: IvanViewModel;
+  kursVM: KursViewModel;
+  mandiVM: MandiViewModel;
+  myAnimeListVM: MyAnimeListViewModel;
+  postalCodeVM: PostalCodeViewModel;
+  publicPriceVM: PublicPriceViewModel;
+  settingsVM: SettingsViewModel;
+  stickerVM: StickerViewModel;
+  steamVM: SteamViewModel;
+  susunKataVM: SusunKataViewModel;
+  suitVM: SuitViewModel;
+  tcgVM: TcgViewModel;
+  tebakVM: TebakViewModel;
+  tmdbVM: TmdbViewModel;
+  wageVM: WageViewModel;
+}
+
+export interface BotContainerCallbacks {
+  sendGroupMessage: (groupJid: string, text: string, mentions?: string[]) => Promise<void>;
+  sendDirectMessage: (userJid: string, text: string) => Promise<boolean>;
+  sendMenu: (
+    chatId: string,
+    text: string,
+    messageId?: string,
+    mentions?: string[]
+  ) => Promise<void>;
+}
+
+export interface BotContainerOptions {
+  logger?: typeof defaultLogger;
+  ownerJids?: string[];
+  myAnimeListClientId?: string;
+  pluginManager?: PluginManager;
+  whatsAppView?: WhatsAppView;
+  stores?: Partial<BotContainerStores>;
+  repositories?: Partial<BotContainerRepositories>;
+  services?: Partial<BotContainerServices>;
+  viewModels?: Partial<BotContainerViewModels>;
+  callbacks?: Partial<BotContainerCallbacks>;
+}
+
+export interface BotContainer {
+  stores: BotContainerStores;
+  repositories: BotContainerRepositories;
+  services: BotContainerServices;
+  viewModels: BotContainerViewModels;
+  callbacks: BotContainerCallbacks;
+  pluginManager: PluginManager;
+  router: CommandRouter;
+  whatsAppView: WhatsAppView;
+  dispose(): void;
+}
+
+export function createBotContainer(options: BotContainerOptions = {}): BotContainer {
+  const log = options.logger ?? defaultLogger;
+  const stores: BotContainerStores = {
+    sessionStore: options.stores?.sessionStore ?? sessionStore,
+    stickerStore: options.stores?.stickerStore ?? createStickerStore(),
+    audioStore: options.stores?.audioStore ?? createAudioStore(),
+    adventureStore: options.stores?.adventureStore ?? adventureStore,
+    autoSholatStore: options.stores?.autoSholatStore ?? autoSholatStore,
+    fishingStore: options.stores?.fishingStore ?? fishingStore,
+  };
+  const repositories: BotContainerRepositories = {
+    settingsRepository: options.repositories?.settingsRepository ?? settingsRepository,
+    questionRepository: options.repositories?.questionRepository ?? new QuestionRepository(),
+    tebakRepository: options.repositories?.tebakRepository ?? new TebakRepository(),
+    gameRepository: options.repositories?.gameRepository ?? new GameRepository(),
+    mandiRepository: options.repositories?.mandiRepository ?? new MandiRepository(),
+  };
+  const services: BotContainerServices = {
+    footballService: options.services?.footballService ?? footballService,
+    bmkgService: options.services?.bmkgService ?? bmkgService,
+    islamService: options.services?.islamService ?? islamService,
+    publicPriceService: options.services?.publicPriceService ?? publicPriceService,
+    citizenRefService: options.services?.citizenRefService ?? citizenRefService,
+    wageService: options.services?.wageService ?? wageService,
+    postalCodeService: options.services?.postalCodeService ?? postalCodeService,
+    holidayService: options.services?.holidayService ?? holidayService,
+    cryptoService: options.services?.cryptoService ?? cryptoService,
+    exchangeRateService: options.services?.exchangeRateService ?? exchangeRateService,
+    freeFireService: options.services?.freeFireService ?? freeFireService,
+    steamService: options.services?.steamService ?? steamService,
+    tcgService: options.services?.tcgService ?? tcgService,
+    tmdbService: options.services?.tmdbService ?? tmdbService,
+  };
+
+  const getViewModel = <K extends keyof BotContainerViewModels>(
+    key: K,
+    factory: () => BotContainerViewModels[K]
+  ): BotContainerViewModels[K] => options.viewModels?.[key] ?? factory();
+
+  const autoSholatVM = getViewModel('autoSholatVM', () =>
+    new AutoSholatViewModel(services.islamService, stores.autoSholatStore, log));
+
+  const whatsAppView = options.whatsAppView ?? new WhatsAppView(
+    stores.stickerStore,
+    stores.audioStore,
+    log,
+    autoSholatVM
+  );
+  const callbacks: BotContainerCallbacks = {
+    sendGroupMessage: options.callbacks?.sendGroupMessage ??
+      ((groupJid, text, mentions) => whatsAppView.sendGroupMessage(groupJid, text, mentions)),
+    sendDirectMessage: options.callbacks?.sendDirectMessage ??
+      ((userJid, text) => whatsAppView.sendDirectMessage(userJid, text)),
+    sendMenu: options.callbacks?.sendMenu ??
+      ((chatId, text, messageId, mentions) =>
+        whatsAppView.sendMenu(chatId, text, messageId, mentions)),
+  };
+  const viewModels: BotContainerViewModels = {
+    adventureVM: getViewModel('adventureVM', () =>
+      new AdventureViewModel(stores.adventureStore)),
+    amongUsVM: getViewModel('amongUsVM', () => new AmongUsViewModel(
+      Math.random,
+      (groupJid, text, mentions) => callbacks.sendGroupMessage(groupJid, text, mentions),
+      (userJid, text) => callbacks.sendDirectMessage(userJid, text)
+    )),
+    audioVM: getViewModel('audioVM', () =>
+      new AudioViewModel(stores.audioStore, log)),
+    autoSholatVM,
+    bmkgVM: getViewModel('bmkgVM', () =>
+      new BmkgViewModel(services.bmkgService)),
+    cekGilaVM: getViewModel('cekGilaVM', () =>
+      new CekGilaViewModel()),
+    citizenRefVM: getViewModel('citizenRefVM', () =>
+      new CitizenRefViewModel(services.citizenRefService)),
+    comedyVM: getViewModel('comedyVM', () =>
+      new ComedyViewModel()),
+    connect4VM: getViewModel('connect4VM', () => new Connect4ViewModel(
+      (groupJid, text, mentions) => callbacks.sendGroupMessage(groupJid, text, mentions)
+    )),
+    cryptoVM: getViewModel('cryptoVM', () =>
+      new CryptoViewModel(services.cryptoService)),
+    fishingVM: getViewModel('fishingVM', () =>
+      new FishingViewModel(stores.fishingStore)),
+    footballVM: getViewModel('footballVM', () =>
+      new FootballViewModel(services.footballService)),
+    freefireVM: getViewModel('freefireVM', () =>
+      new FreeFireViewModel(services.freeFireService)),
+    funCheckVM: getViewModel('funCheckVM', () =>
+      new FunCheckViewModel()),
+    gameVM: getViewModel('gameVM', () =>
+      new GameViewModel(repositories.gameRepository)),
+    githubVM: getViewModel('githubVM', () =>
+      new GitHubProfileViewModel()),
+    groupVM: getViewModel('groupVM', () =>
+      new GroupViewModel(whatsAppView)),
+    holidayVM: getViewModel('holidayVM', () =>
+      new HolidayViewModel(services.holidayService)),
+    islamVM: getViewModel('islamVM', () =>
+      new IslamViewModel(services.islamService)),
+    ivanVM: getViewModel('ivanVM', () =>
+      new IvanViewModel(repositories.questionRepository)),
+    kursVM: getViewModel('kursVM', () =>
+      new KursViewModel(services.exchangeRateService)),
+    mandiVM: getViewModel('mandiVM', () =>
+      new MandiViewModel(repositories.mandiRepository)),
+    myAnimeListVM: getViewModel('myAnimeListVM', () =>
+      new MyAnimeListViewModel(options.myAnimeListClientId ?? config.malClientId)),
+    postalCodeVM: getViewModel('postalCodeVM', () =>
+      new PostalCodeViewModel(services.postalCodeService)),
+    publicPriceVM: getViewModel('publicPriceVM', () =>
+      new PublicPriceViewModel(services.publicPriceService)),
+    settingsVM: getViewModel('settingsVM', () =>
+      new SettingsViewModel(
+        repositories.settingsRepository,
+        options.ownerJids ?? config.botOwnerJids
+      )),
+    stickerVM: getViewModel('stickerVM', () =>
+      new StickerViewModel(stores.stickerStore, log)),
+    steamVM: getViewModel('steamVM', () =>
+      new SteamViewModel(services.steamService)),
+    susunKataVM: getViewModel('susunKataVM', () => new SusunKataViewModel(
+      Math.random,
+      (groupJid, text, mentions) => callbacks.sendGroupMessage(groupJid, text, mentions)
+    )),
+    suitVM: getViewModel('suitVM', () => new SuitViewModel(
+      (groupJid, text, mentions) => callbacks.sendGroupMessage(groupJid, text, mentions),
+      (userJid, text) => callbacks.sendDirectMessage(userJid, text)
+    )),
+    tcgVM: getViewModel('tcgVM', () =>
+      new TcgViewModel(services.tcgService)),
+    tebakVM: getViewModel('tebakVM', () =>
+      new TebakViewModel(
+        repositories.tebakRepository,
+        repositories.questionRepository,
+        config.tebakAnswerWindowSec * 1000,
+        log
+      )),
+    tmdbVM: getViewModel('tmdbVM', () =>
+      new TmdbViewModel(services.tmdbService, services.exchangeRateService)),
+    wageVM: getViewModel('wageVM', () =>
+      new WageViewModel(services.wageService)),
+  };
+
+  const pluginManager = options.pluginManager ?? commandPluginManager;
+  const router = new CommandRouter(
+    viewModels.stickerVM,
+    viewModels.audioVM,
+    log,
+    viewModels.ivanVM,
+    viewModels.tebakVM,
+    viewModels.gameVM,
+    viewModels.settingsVM,
+    viewModels.groupVM,
+    viewModels.amongUsVM,
+    viewModels.connect4VM,
+    viewModels.suitVM,
+    viewModels.susunKataVM,
+    viewModels.comedyVM,
+    viewModels.githubVM,
+    pluginManager,
+    viewModels.myAnimeListVM,
+    viewModels.mandiVM,
+    viewModels.kursVM,
+    viewModels.cryptoVM,
+    viewModels.steamVM,
+    viewModels.tcgVM,
+    viewModels.tmdbVM,
+    viewModels.islamVM,
+    viewModels.autoSholatVM,
+    viewModels.holidayVM,
+    viewModels.bmkgVM,
+    viewModels.postalCodeVM,
+    viewModels.wageVM,
+    viewModels.freefireVM,
+    viewModels.cekGilaVM,
+    viewModels.fishingVM,
+    viewModels.publicPriceVM,
+    viewModels.citizenRefVM,
+    viewModels.adventureVM,
+    viewModels.funCheckVM,
+    viewModels.footballVM
+  );
+
+  repositories.questionRepository.setExpirationHandler(({ chatId, kind }) => {
+    const text = kind === 'trivia'
+      ? 'Pertanyaan ini sudah ditutup'
+      : 'Tebak gambar ini sudah ditutup';
+    void callbacks.sendMenu(chatId, text).catch((error: unknown) => {
+      log.error({ err: error, chatId }, 'Gagal mengirim pemberitahuan pertanyaan kedaluwarsa');
+    });
+  });
+
+  let disposed = false;
+  return {
+    stores,
+    repositories,
+    services,
+    viewModels,
+    callbacks,
+    pluginManager,
+    router,
+    whatsAppView,
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      viewModels.amongUsVM.dispose();
+      viewModels.connect4VM.dispose();
+      viewModels.suitVM.dispose();
+      viewModels.susunKataVM.dispose();
+      repositories.questionRepository.dispose();
+      whatsAppView.dispose();
+    },
+  };
+}
