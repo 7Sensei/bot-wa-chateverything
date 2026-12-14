@@ -38,6 +38,9 @@ const tebakPlugin: BotPlugin = {
       senderJid: context.senderJid || context.senderId,
       senderName: context.senderName,
     });
+    if ('sentExternally' in result && result.sentExternally) {
+      return { isMenu: true, menuText: '' };
+    }
     if ('image' in result) {
       return { isMenu: true, image: result.image, menuText: result.caption };
     }

@@ -7,6 +7,7 @@ import type { TebakItem } from '../models/tebak-manifest.js';
 import { QuestionRepository } from '../models/question.repository.js';
 import { TebakRepository } from '../models/tebak.repository.js';
 import { TebakStore } from '../stores/tebak.store.js';
+import { CommandRouter } from './router.js';
 import { TebakViewModel } from './tebak.vm.js';
 
 const GROUP_A = 'group-a@g.us';
@@ -15,6 +16,7 @@ const PLAYER = '6281111111111@s.whatsapp.net';
 
 class MemoryTebakRepository extends TebakRepository {
   private readonly itemsByLevel = new Map<number, TebakItem[]>();
+  readonly preloadedLevels: number[] = [];
 
   constructor(levels = [1, 2], countPerLevel = 20) {
     super({
@@ -40,6 +42,10 @@ class MemoryTebakRepository extends TebakRepository {
   }
 
   override async ensureLoaded(): Promise<void> {}
+
+  override async preloadLevelImages(level: number): Promise<void> {
+    this.preloadedLevels.push(level);
+  }
 
   override getLevels(): number[] {
     return [...this.itemsByLevel.keys()];
@@ -68,6 +74,12 @@ function createFixture(timeoutMs = 300_000) {
   const questionRepository = new QuestionRepository();
   const store = new TebakStore(path.join(directory, 'progress.json'));
   const sent: { chatJid: string; text: string; mentions?: string[] }[] = [];
+  const sentImages: {
+    chatJid: string;
+    image: Buffer;
+    caption: string;
+    mentions?: string[];
+  }[] = [];
   const viewModel = new TebakViewModel(
     repository,
     questionRepository,
@@ -76,6 +88,10 @@ function createFixture(timeoutMs = 300_000) {
     store,
     async (chatJid, text, mentions) => {
       sent.push({ chatJid, text, mentions });
+    },
+    undefined,
+    async (chatJid, image, caption, mentions) => {
+      sentImages.push({ chatJid, image, caption, mentions });
     }
   );
   return {
@@ -85,6 +101,7 @@ function createFixture(timeoutMs = 300_000) {
     store,
     viewModel,
     sent,
+    sentImages,
     cleanup() {
       viewModel.dispose();
       questionRepository.dispose();
@@ -121,6 +138,7 @@ test('tebak start sends the first image with its level, index, and five-minute d
   t.after(fixture.cleanup);
 
   const result = await command(fixture.viewModel, GROUP_A, ['mulai']);
+  assert.deepEqual(fixture.repository.preloadedLevels, [1]);
   assert.ok('image' in result);
   if ('image' in result) {
     assert.deepEqual(result.image, Buffer.from('image:1-1'));
@@ -130,6 +148,20 @@ test('tebak start sends the first image with its level, index, and five-minute d
   const active = fixture.questionRepository.getActive(GROUP_A);
   assert.equal(active?.id, '1-1');
   assert.equal(active?.expiresAt, active?.startedAt + 300_000);
+});
+
+test('selecting a level preloads all its images before the first question is returned', async (t) => {
+  const fixture = createFixture(60_000);
+  t.after(fixture.cleanup);
+
+  const result = await command(fixture.viewModel, GROUP_A, ['level', '1']);
+
+  assert.deepEqual(fixture.repository.preloadedLevels, [1]);
+  assert.ok('image' in result);
+  if ('image' in result) {
+    assert.deepEqual(result.image, Buffer.from('image:1-1'));
+    assert.match(result.caption, /Soal 1\/20/);
+  }
 });
 
 test('correct answers score the group player and advance through all twenty images', async (t) => {
@@ -148,11 +180,15 @@ test('correct answers score the group player and advance through all twenty imag
     assert.ok(result);
     assert.match(result.text, new RegExp(`Benar, @${PLAYER.split('@')[0]}`));
     if (index < 20) {
-      assert.ok(result.image);
-      assert.match(result.text, new RegExp(`Soal ${index + 1}/20`));
+      const nextImage = fixture.sentImages[index - 1];
+      assert.deepEqual(nextImage?.image, Buffer.from(`image:1-${index + 1}`));
+      assert.match(nextImage?.caption || '', new RegExp(`Soal ${index + 1}/20`));
+      assert.equal(nextImage?.chatJid, GROUP_A);
+      assert.deepEqual(nextImage?.mentions, [PLAYER]);
+      assert.ok(result.sentExternally);
       assert.equal(fixture.questionRepository.getActive(GROUP_A)?.id, `1-${index + 1}`);
     } else {
-      assert.equal(result.image, undefined);
+      assert.equal(fixture.sentImages.length, 19);
       assert.match(result.text, /Level 1 selesai/);
       assert.equal(fixture.questionRepository.getActive(GROUP_A), null);
     }
@@ -211,8 +247,11 @@ test('levels, hints, skip limit, surrender, and both reset scopes work', async (
 
   for (let index = 1; index <= 3; index++) {
     const skipped = await command(fixture.viewModel, GROUP_A, ['skip']);
-    assert.ok('image' in skipped);
-    if ('image' in skipped) assert.match(skipped.caption, new RegExp(`Soal ${index + 1}/20`));
+    assert.ok('sentExternally' in skipped && skipped.sentExternally);
+    assert.match(skipped.text, new RegExp(`Soal ${index}/20 dilewati`));
+    const nextImage = fixture.sentImages[index - 1];
+    assert.deepEqual(nextImage?.image, Buffer.from(`image:2-${index + 1}`));
+    assert.match(nextImage?.caption || '', new RegExp(`Soal ${index + 1}/20`));
   }
   assert.deepEqual(fixture.store.getLevelProgress(GROUP_A, 2).skippedIndices, [1, 2, 3]);
   const skipLimit = await command(fixture.viewModel, GROUP_A, ['lewat']);
@@ -261,11 +300,36 @@ test('active questions and progress remain isolated between groups', async (t) =
     isGroup: true,
   });
 
-  assert.ok(answer?.image);
+  assert.ok(answer?.sentExternally);
+  assert.deepEqual(fixture.sentImages[0]?.image, Buffer.from('image:1-2'));
+  assert.match(fixture.sentImages[0]?.caption || '', /Soal 2\/20/);
   assert.equal(fixture.questionRepository.getActive(GROUP_A)?.id, '1-2');
   assert.equal(fixture.questionRepository.getActive(GROUP_B)?.id, '1-1');
   assert.deepEqual(fixture.store.getLeaderboard(GROUP_A)[0]?.points, 1);
   assert.equal(fixture.store.getLeaderboard(GROUP_B).length, 0);
+});
+
+test('router avoids duplicate replies after tebak sends the winner text and next image', async (t) => {
+  const fixture = createFixture(60_000);
+  t.after(fixture.cleanup);
+  const router = new CommandRouter(undefined, undefined, undefined, fixture.viewModel);
+
+  await command(fixture.viewModel, GROUP_A, ['mulai']);
+  const result = await router.route({
+    chatId: GROUP_A,
+    senderId: PLAYER,
+    senderJid: PLAYER,
+    messageId: 'answer-message',
+    command: '',
+    args: [],
+    rawText: 'jawaban 1 1',
+    isGroup: true,
+  });
+
+  assert.equal(result.handled, true);
+  assert.equal(result.menuText, undefined);
+  assert.match(fixture.sent[0]?.text || '', /Benar/);
+  assert.deepEqual(fixture.sentImages[0]?.image, Buffer.from('image:1-2'));
 });
 
 test('private chats are rejected and dispose cancels timers for every group', async (t) => {

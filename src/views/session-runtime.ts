@@ -3,6 +3,7 @@ import { SettingsViewModel } from '../viewmodels/settings.vm.js';
 import type { WhatsAppView, WASocket } from './whatsapp.view.js';
 import { logger as defaultLogger } from '../utils/logger.js';
 import { createBotContainer } from '../core/container.js';
+import type { BotContainerCallbacks } from '../core/container.js';
 import type { CommandRouter } from '../viewmodels/router.js';
 
 export interface SessionRuntime {
@@ -11,6 +12,7 @@ export interface SessionRuntime {
   gameVM: GameViewModel;
   settingsVM: SettingsViewModel;
   whatsAppView: WhatsAppView;
+  sendImage: BotContainerCallbacks['sendImage'];
   bindSocket: (sock: WASocket) => void;
   dispose: () => void;
 }
@@ -36,6 +38,7 @@ export function createSessionRuntime(
     gameVM,
     settingsVM,
     whatsAppView,
+    sendImage: container.callbacks.sendImage,
     bindSocket: (sock: WASocket) => whatsAppView.bindSocket(sock),
     dispose: () => container.dispose(),
   };

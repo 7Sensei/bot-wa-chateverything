@@ -18,12 +18,13 @@ import { logger as defaultLogger } from '../utils/logger.js';
 
 export type TebakAskResult =
   | { image: Buffer; caption: string; text: string }
-  | { text: string };
+  | { text: string; sentExternally?: boolean };
 
 export interface TebakIncomingResult {
   text: string;
   mentions?: string[];
   image?: Buffer;
+  sentExternally?: boolean;
 }
 
 interface ActiveTebakSession {
@@ -40,12 +41,20 @@ type SendMessage = (
   mentions?: string[]
 ) => Promise<void>;
 
+type SendImage = (
+  chatJid: string,
+  image: Buffer,
+  caption: string,
+  mentions?: string[]
+) => Promise<void>;
+
 const MAX_WRONG_ANSWERS_PER_USER = 3;
 
 export class TebakViewModel {
   private readonly activeSessions = new Map<string, ActiveTebakSession>();
   private readonly loadingChats = new Set<string>();
   private readonly sendMessage: SendMessage;
+  private readonly hasSendMessage: boolean;
 
   constructor(
     private readonly tebakRepository: TebakRepository = new TebakRepository(),
@@ -54,11 +63,13 @@ export class TebakViewModel {
     private readonly log = defaultLogger,
     private readonly tebakStore: TebakStore = new TebakStore(),
     sendMessage?: SendMessage,
-    private readonly nowFn: () => number = Date.now
+    private readonly nowFn: () => number = Date.now,
+    private readonly sendImage?: SendImage
   ) {
     if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
       throw new Error('Batas waktu tebak gambar harus berupa angka positif.');
     }
+    this.hasSendMessage = sendMessage !== undefined;
     this.sendMessage = sendMessage ?? (async () => undefined);
   }
 
@@ -204,6 +215,11 @@ export class TebakViewModel {
       const nextResult = await this.startNextQuestion(chatId, session.level);
       const mentions = [senderJid];
       if ('image' in nextResult) {
+        if (this.sendImage && this.hasSendMessage) {
+          await this.sendMessage(chatId, winnerText, mentions);
+          await this.sendImage(chatId, nextResult.image, nextResult.caption, mentions);
+          return { text: winnerText, mentions, sentExternally: true };
+        }
         return {
           text: `${winnerText}\n\n${nextResult.caption}`,
           image: nextResult.image,
@@ -307,6 +323,7 @@ export class TebakViewModel {
     const activeResult = this.getActiveSessionMessage(chatId);
     if (activeResult) return activeResult;
     this.tebakStore.setCurrentLevel(chatId, level);
+    await this.tebakRepository.preloadLevelImages(level);
     return this.startNextQuestion(chatId, level);
   }
 
@@ -321,6 +338,7 @@ export class TebakViewModel {
         text: `Level ${level} belum tersedia. Ketik .tebak level untuk melihat pilihan.`,
       };
     }
+    await this.tebakRepository.preloadLevelImages(level);
     return this.startNextQuestion(chatId, level);
   }
 
@@ -339,6 +357,11 @@ export class TebakViewModel {
     const nextResult = await this.startNextQuestion(chatId, session.level);
     const skippedText = `⏭️ Soal ${session.index}/${TEBAK_ITEMS_PER_LEVEL} dilewati. Jawaban: *${session.item.answer}*`;
     if ('image' in nextResult) {
+      if (this.sendImage && this.hasSendMessage) {
+        await this.sendMessage(chatId, skippedText);
+        await this.sendImage(chatId, nextResult.image, nextResult.caption);
+        return { text: skippedText, sentExternally: true };
+      }
       const caption = `${skippedText}\n\n${nextResult.caption}`;
       return { image: nextResult.image, caption, text: caption };
     }

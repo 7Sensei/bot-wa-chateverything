@@ -684,11 +684,16 @@ export class WhatsAppView {
     chatId: string,
     image: Buffer,
     caption: string,
-    messageId?: string
+    messageId?: string,
+    mentions?: string[]
   ): Promise<void> {
     if (!this.sock) return;
     try {
-      await this.sendMessageWithQuotedFallback(chatId, { image, caption }, messageId);
+      await this.sendMessageWithQuotedFallback(
+        chatId,
+        { image, caption, ...(mentions?.length ? { mentions } : {}) },
+        messageId
+      );
     } catch (error) {
       this.log.error({ err: error, chatId }, 'Gagal mengirim gambar ke WhatsApp');
     } finally {

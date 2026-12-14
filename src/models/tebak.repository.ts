@@ -1,5 +1,5 @@
 import fs from 'node:fs/promises';
-import fsSync from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { config } from '../config/index.js';
 import { logger } from '../utils/logger.js';
@@ -54,6 +54,9 @@ export class TebakRepository {
   private decks = new Map<string, TebakItem[]>();
   private initializedDecks = new Set<string>();
   private lastAskByChat = new Map<string, number>();
+  private readonly imageCache = new Map<string, Buffer>();
+  private readonly pendingImages = new Map<string, Promise<Buffer>>();
+  private imageCacheBytes = 0;
 
   private readonly vaultFile: string;
   private readonly getPassword: () => string;
@@ -69,7 +72,7 @@ export class TebakRepository {
     this.vaultFile = deps.vaultFile ?? config.tebakVaultFile;
     this.getPassword = deps.getPassword ?? (() => config.tebakVaultPassword);
     this.urlTemplate = deps.urlTemplate ?? config.tebakImageUrlTemplate;
-    this.cacheDir = deps.cacheDir ?? path.resolve(process.cwd(), 'cache', 'tebak');
+    this.cacheDir = deps.cacheDir ?? path.resolve(process.cwd(), 'data', 'cache', 'tebak');
     this.maxCacheBytes = deps.maxCacheBytes ?? config.tebakImageCacheMB * 1024 * 1024;
     this.cooldownMs = deps.cooldownMs ?? 5_000;
     this.now = deps.now ?? (() => Date.now());
@@ -200,17 +203,155 @@ export class TebakRepository {
     return url.split('?')[0] ?? url;
   }
 
+  private imageCacheKey(item: TebakItem): string {
+    return `${item.level}:${item.id}`;
+  }
+
+  private getImageIndex(item: TebakItem): number {
+    const index = this.getItemsForLevel(item.level).findIndex(({ id }) => id === item.id);
+    if (index >= 0) return index + 1;
+    const fileIndex = Number(item.file);
+    return Number.isInteger(fileIndex) && fileIndex > 0 ? fileIndex : 0;
+  }
+
+  private getLevelCacheDir(level: number): string {
+    return path.join(this.cacheDir, `level-${level}`);
+  }
+
+  private getMemoryImage(key: string): Buffer | undefined {
+    const image = this.imageCache.get(key);
+    if (!image) return undefined;
+    this.imageCache.delete(key);
+    this.imageCache.set(key, image);
+    return image;
+  }
+
+  private rememberImage(key: string, image: Buffer): void {
+    const previous = this.imageCache.get(key);
+    if (previous) this.imageCacheBytes -= previous.length;
+    this.imageCache.delete(key);
+    this.imageCache.set(key, image);
+    this.imageCacheBytes += image.length;
+
+    while (
+      this.maxCacheBytes > 0 &&
+      this.imageCacheBytes > this.maxCacheBytes &&
+      this.imageCache.size > 1
+    ) {
+      const oldestKey = this.imageCache.keys().next().value as string | undefined;
+      if (!oldestKey) break;
+      const oldestImage = this.imageCache.get(oldestKey);
+      this.imageCache.delete(oldestKey);
+      this.imageCacheBytes -= oldestImage?.length ?? 0;
+    }
+    if (this.maxCacheBytes > 0 && this.imageCacheBytes > this.maxCacheBytes) {
+      this.imageCache.delete(key);
+      this.imageCacheBytes -= image.length;
+    }
+  }
+
+  private async findDiskImage(index: number, levelDir: string): Promise<string | null> {
+    try {
+      const entries = await fs.readdir(levelDir, { withFileTypes: true });
+      const file = entries.find((entry) =>
+        entry.isFile() && new RegExp(`^${index}\\.[a-z0-9]+$`, 'i').test(entry.name)
+      );
+      return file ? path.join(levelDir, file.name) : null;
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return null;
+      throw error;
+    }
+  }
+
+  private getImageExtension(contentType: string): string {
+    const subtype = contentType.split('/')[1]?.split(';')[0]?.trim().toLowerCase();
+    if (subtype === 'jpeg' || subtype === 'pjpeg') return 'jpg';
+    if (subtype && /^[a-z0-9]+$/.test(subtype)) return subtype;
+    return 'img';
+  }
+
+  private async cacheImageAtomically(
+    levelDir: string,
+    index: number,
+    contentType: string,
+    image: Buffer
+  ): Promise<void> {
+    await fs.mkdir(levelDir, { recursive: true });
+    const cacheFile = path.join(levelDir, `${index}.${this.getImageExtension(contentType)}`);
+    const temporaryFile = `${cacheFile}.${process.pid}.${randomUUID()}.tmp`;
+    try {
+      await fs.writeFile(temporaryFile, image);
+      await fs.rename(temporaryFile, cacheFile);
+    } catch (error) {
+      await fs.unlink(temporaryFile).catch(() => undefined);
+      throw error;
+    }
+  }
+
   /**
-   * Mengunduh gambar soal dari GitHub Pages dan menyimpannya ke cache disk LRU
+   * Mengunduh seluruh gambar dalam satu level dengan konkurensi terbatas.
+   * Kegagalan satu gambar tidak menghentikan preload gambar lainnya.
+   */
+  async preloadLevelImages(level: number, concurrency = 4): Promise<void> {
+    await this.ensureLoaded();
+    const items = this.getItemsForLevel(level);
+    if (items.length === 0) return;
+    if (!Number.isInteger(concurrency) || concurrency < 1) {
+      throw new RangeError('Konkurensi preload harus berupa bilangan bulat positif.');
+    }
+
+    let nextIndex = 0;
+    const workerCount = Math.min(concurrency, items.length);
+    await Promise.all(Array.from({ length: workerCount }, async () => {
+      while (nextIndex < items.length) {
+        const item = items[nextIndex++]!;
+        try {
+          await this.getImageBuffer(item);
+        } catch (error) {
+          logger.warn(
+            { err: error, level, itemId: item.id },
+            'Gagal melakukan preload gambar tebak gambar'
+          );
+        }
+      }
+    }));
+  }
+
+  /**
+   * Memuat gambar dari cache memori, cache disk per level, atau HTTP.
    */
   async getImageBuffer(item: TebakItem): Promise<Buffer> {
-    await fs.mkdir(this.cacheDir, { recursive: true });
-    const cacheFile = path.join(this.cacheDir, `l${item.level}-${item.file}`);
+    const key = this.imageCacheKey(item);
+    const inMemory = this.getMemoryImage(key);
+    if (inMemory) return inMemory;
 
-    if (fsSync.existsSync(cacheFile)) {
-      const nowSec = this.now() / 1000;
-      await fs.utimes(cacheFile, nowSec, nowSec).catch(() => {});
-      return await fs.readFile(cacheFile);
+    const pending = this.pendingImages.get(key);
+    if (pending) return pending;
+
+    const load = this.loadImage(item, key);
+    this.pendingImages.set(key, load);
+    try {
+      return await load;
+    } finally {
+      this.pendingImages.delete(key);
+    }
+  }
+
+  private async loadImage(item: TebakItem, key: string): Promise<Buffer> {
+    const levelDir = this.getLevelCacheDir(item.level);
+    await fs.mkdir(levelDir, { recursive: true });
+    const index = this.getImageIndex(item);
+    const diskFile = await this.findDiskImage(index, levelDir);
+
+    if (diskFile) {
+      const image = await fs.readFile(diskFile);
+      if (image.length > 0 && image.length <= MAX_IMAGE_BYTES) {
+        const nowSec = this.now() / 1000;
+        await fs.utimes(diskFile, nowSec, nowSec).catch(() => undefined);
+        this.rememberImage(key, image);
+        return image;
+      }
+      await fs.unlink(diskFile);
     }
 
     const url = this.buildImageUrl(item);
@@ -229,34 +370,41 @@ export class TebakRepository {
       throw new Error('Ukuran gambar melebihi batas 1.5 MB');
     }
 
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length === 0 || buf.length > MAX_IMAGE_BYTES) {
+    const image = Buffer.from(await res.arrayBuffer());
+    if (image.length === 0 || image.length > MAX_IMAGE_BYTES) {
       throw new Error('Ukuran gambar tidak valid atau melebihi 1.5 MB');
     }
 
-    await fs.writeFile(cacheFile, buf);
+    await this.cacheImageAtomically(levelDir, index, contentType, image);
+    this.rememberImage(key, image);
     await this.enforceCacheLimit();
-    return buf;
+    return image;
   }
 
   private async enforceCacheLimit(): Promise<void> {
     if (this.maxCacheBytes <= 0) return;
 
-    const entries = await fs.readdir(this.cacheDir, { withFileTypes: true });
     const files: { path: string; size: number; atimeMs: number }[] = [];
     let totalSize = 0;
 
-    for (const entry of entries) {
-      if (!entry.isFile()) continue;
-      const fullPath = path.join(this.cacheDir, entry.name);
-      try {
-        const st = await fs.stat(fullPath);
-        totalSize += st.size;
-        files.push({ path: fullPath, size: st.size, atimeMs: st.atimeMs || st.mtimeMs });
-      } catch {
-        // Abaikan file yang gagal di-stat
+    const visit = async (directory: string): Promise<void> => {
+      const entries = await fs.readdir(directory, { withFileTypes: true });
+      for (const entry of entries) {
+        const fullPath = path.join(directory, entry.name);
+        if (entry.isDirectory()) {
+          await visit(fullPath);
+        } else if (entry.isFile() && !entry.name.endsWith('.tmp')) {
+          try {
+            const st = await fs.stat(fullPath);
+            totalSize += st.size;
+            files.push({ path: fullPath, size: st.size, atimeMs: st.atimeMs || st.mtimeMs });
+          } catch {
+            // Abaikan file yang gagal di-stat
+          }
+        }
       }
-    }
+    };
+    await visit(this.cacheDir);
 
     if (totalSize <= this.maxCacheBytes) return;
 

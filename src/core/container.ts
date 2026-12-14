@@ -138,6 +138,12 @@ export interface BotContainerViewModels {
 export interface BotContainerCallbacks {
   sendGroupMessage: (groupJid: string, text: string, mentions?: string[]) => Promise<void>;
   sendDirectMessage: (userJid: string, text: string) => Promise<boolean>;
+  sendImage: (
+    chatJid: string,
+    image: Buffer,
+    caption: string,
+    mentions?: string[]
+  ) => Promise<void>;
   sendMenu: (
     chatId: string,
     text: string,
@@ -224,6 +230,9 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
       ((groupJid, text, mentions) => whatsAppView.sendGroupMessage(groupJid, text, mentions)),
     sendDirectMessage: options.callbacks?.sendDirectMessage ??
       ((userJid, text) => whatsAppView.sendDirectMessage(userJid, text)),
+    sendImage: options.callbacks?.sendImage ??
+      ((chatJid, image, caption, mentions) =>
+        whatsAppView.sendImage(chatJid, image, caption, undefined, mentions)),
     sendMenu: options.callbacks?.sendMenu ??
       ((chatId, text, messageId, mentions) =>
         whatsAppView.sendMenu(chatId, text, messageId, mentions)),
@@ -305,7 +314,10 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
         log,
         stores.tebakStore,
         (groupJid, text, mentions) =>
-          callbacks.sendGroupMessage(groupJid, text, mentions)
+          callbacks.sendGroupMessage(groupJid, text, mentions),
+        undefined,
+        (chatJid, image, caption, mentions) =>
+          callbacks.sendImage(chatJid, image, caption, mentions)
       )),
     tmdbVM: getViewModel('tmdbVM', () =>
       new TmdbViewModel(services.tmdbService, services.exchangeRateService)),

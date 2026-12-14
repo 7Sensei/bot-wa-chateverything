@@ -359,7 +359,7 @@ Fitur sepak bola `.bola`, `.klasemen`, `.jadwalbola`, dan `.skorbola` mengambil 
 
 ## 🖼️ Tebak Gambar Berlevel (`.tebak` & `.petunjuk`)
 
-Fitur `.tebak` memuat soal dari file terenkripsi (vault AES-256-GCM) di memori dan mengunduh gambar dari URL statis (misalnya GitHub Pages) dengan cache disk otomatis (`cache/tebak/`).
+Fitur `.tebak` memuat soal dari file terenkripsi (vault AES-256-GCM) di memori dan mengunduh gambar dari URL statis (misalnya GitHub Pages) ke cache disk per level (`data/cache/tebak/level-<level>/`). Saat level dipilih atau permainan dimulai, gambar-gambar level tersebut di-preload dengan maksimal empat unduhan bersamaan agar soal berikutnya bisa segera dikirim dari cache.
 
 ### 1. Variabel `.env` yang Dibutuhkan
 ```env

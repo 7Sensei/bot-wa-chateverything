@@ -294,6 +294,7 @@ export class CommandRouter {
         isGroup: context.isGroup,
       });
       if (tebakResult) {
+        if (tebakResult.sentExternally) return { handled: true };
         return {
           handled: true,
           isMenu: true,
