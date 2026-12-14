@@ -37,7 +37,7 @@ import { SusunKataViewModel } from './susun-kata.vm.js';
 import { commandPluginManager, PluginManager } from '../plugins/plugin-manager.js';
 import { buildMenuMessages } from './menu.catalog.js';
 import { CommandRegistry } from '../core/command-registry.js';
-import type { PluginServices } from '../plugins/plugin.types.js';
+import type { PluginContext, PluginServices } from '../plugins/plugin.types.js';
 import { footballViewModel, FootballViewModel } from './football.vm.js';
 import { TriviaViewModel } from './trivia.vm.js';
 
@@ -391,9 +391,13 @@ export class CommandRouter {
       if (handler && command) return await handler(context, command);
       if (!command) return { handled: false };
 
+      const pluginContext: PluginContext = {
+        ...context,
+        isOwner: context.isOwner,
+      };
       const pluginResponse = await this.pluginManager.dispatch(
         command,
-        context,
+        pluginContext,
         this.pluginServices()
       );
       return pluginResponse ? { handled: true, ...pluginResponse } : { handled: false };

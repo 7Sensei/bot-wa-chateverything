@@ -86,11 +86,13 @@ export interface PluginMenuEntry {
 export interface PluginContext extends ParsedCommand {
   isSenderAdmin?: boolean;
   isBotAdmin?: boolean;
+  isOwner?: boolean;
 }
 
 export interface PluginGuardRule {
   groupOnly?: boolean;
   adminOnly?: boolean;
+  ownerOnly?: boolean;
   botAdminRequired?: boolean;
   cooldownMs?: number;
 }

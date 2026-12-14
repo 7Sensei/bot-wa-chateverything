@@ -489,11 +489,12 @@ test('plugin manager enforces declarative group and admin guards before plugin e
   await writeFile(pluginPath, `let executions = 0;
     export default {
       name: "guard-test",
-      commands: ["group", "admin", "botadmin", "limited", "independent", "private"],
+      commands: ["group", "admin", "botadmin", "owner", "limited", "independent", "private"],
       guards: { groupOnly: true },
       commandGuards: {
         admin: { groupOnly: false, adminOnly: true },
         botadmin: { groupOnly: false, botAdminRequired: true },
+        owner: { groupOnly: false, ownerOnly: true },
         limited: { groupOnly: false, cooldownMs: 3000 },
         independent: { groupOnly: false, cooldownMs: 3000 },
         private: { groupOnly: false }
@@ -566,12 +567,30 @@ test('plugin manager enforces declarative group and admin guards before plugin e
     isBotAdmin: true,
   }, services);
   assert.equal(botAllowed?.menuText, 'executed-3-botadmin');
+  const ownerBlocked = await manager.dispatch('owner', {
+    ...base,
+    chatId: 'group@g.us',
+    command: 'owner',
+    isGroup: true,
+    isGroupAdmin: true,
+    isOwner: false,
+  }, services);
+  assert.equal(ownerBlocked?.menuText, 'Perintah ini hanya dapat digunakan oleh owner bot.');
+  const ownerAllowed = await manager.dispatch('owner', {
+    ...base,
+    chatId: 'group@g.us',
+    command: 'owner',
+    isGroup: true,
+    isGroupAdmin: false,
+    isOwner: true,
+  }, services);
+  assert.equal(ownerAllowed?.menuText, 'executed-4-owner');
   const overrideAllowed = await manager.dispatch('private', {
     ...base,
     command: 'private',
     isGroup: false,
   }, services);
-  assert.equal(overrideAllowed?.menuText, 'executed-4-private');
+  assert.equal(overrideAllowed?.menuText, 'executed-5-private');
 });
 
 test('plugin manager enforces per-user and per-command cooldowns with injected time', async (t) => {

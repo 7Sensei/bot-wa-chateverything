@@ -97,10 +97,11 @@ test('shows help and activates a group subscription with city, timezone, and ims
     },
   }), store);
 
+  assert.match(await vm.handleCommand(baseContext), /Pengingat Sholat Otomatis/);
   assert.match(await vm.handleCommand({ ...baseContext, args: ['help'] }), /Pengingat Sholat Otomatis/);
   const reply = await vm.handleCommand({
     ...baseContext,
-    isGroupAdmin: true,
+    isOwner: true,
     args: ['on', 'Kudus', 'wita', 'imsak'],
   });
   assert.match(reply, /Kota Kudus, Jawa Tengah/);
@@ -137,13 +138,13 @@ test('preserves region prefixes and uses the ranked city result for auto-sholat 
 
   const cityReply = await vm.handleCommand({
     ...baseContext,
-    isGroupAdmin: true,
+    isOwner: true,
     args: ['on', 'semarang'],
   });
   const districtReply = await vm.handleCommand({
     ...baseContext,
     chatId: 'another-group@g.us',
-    isGroupAdmin: true,
+    isOwner: true,
     args: ['on', 'kab', 'semarang'],
   });
 
@@ -153,7 +154,7 @@ test('preserves region prefixes and uses the ranked city result for auto-sholat 
   assert.deepEqual(selectedIds, [city.id, district.id]);
 });
 
-test('rejects private and unauthorized activation without calling the API', async (t) => {
+test('requires the bot owner, not a group admin, to activate a subscription', async (t) => {
   const { store } = await createFixture(t);
   let requests = 0;
   const vm = createVM(createService({
@@ -173,11 +174,11 @@ test('rejects private and unauthorized activation without calling the API', asyn
 
   const unauthorizedReply = await vm.handleCommand({
     ...baseContext,
-    isGroupAdmin: false,
+    isGroupAdmin: true,
     isOwner: false,
     args: ['on', 'Kudus'],
   });
-  assert.match(unauthorizedReply, /admin grup atau owner/i);
+  assert.equal(unauthorizedReply, 'Perintah ini hanya dapat digunakan oleh owner bot.');
   assert.equal(requests, 0);
 });
 
@@ -188,30 +189,39 @@ test('does not save a subscription when today’s prayer schedule is incomplete'
   }), store);
   const result = await vm.handleCommand({
     ...baseContext,
-    isGroupAdmin: true,
+    isOwner: true,
     args: ['on', 'Kudus'],
   });
   assert.match(result, /Jadwal hari ini belum lengkap/);
   assert.equal(await store.getSubscription(groupJid), null);
 });
 
-test('reports status and test reminder, then disables the group subscription', async (t) => {
+test('keeps status public while only owners can test and disable the group subscription', async (t) => {
   const { store } = await createFixture(t);
   await store.upsertSubscription(subscription(groupJid, 'Asia/Jakarta'));
   const vm = createVM(createService(), store);
-  const adminContext = { ...baseContext, isGroupAdmin: true };
 
-  const status = await vm.handleCommand({ ...adminContext, args: ['status'] });
+  const status = await vm.handleCommand({ ...baseContext, args: ['status'] });
   assert.match(status, /Aktif — \*Kudus, Jawa Tengah\* \(WIB\)/);
   assert.match(status, /Waktu berikutnya: Dzuhur pukul 12:00/);
   assert.match(status, /Maghrib: 17:50/);
 
-  const simulation = await vm.handleCommand({ ...adminContext, args: ['test'] });
+  const simulation = await vm.handleCommand({
+    ...baseContext,
+    isGroupAdmin: false,
+    isOwner: true,
+    args: ['test'],
+  });
   assert.match(simulation, /Simulasi pengingat jadwal sholat/);
   assert.match(simulation, /Dzuhur/);
   assert.match(simulation, /Sumber: MyQuran API v3/);
 
-  const disabled = await vm.handleCommand({ ...adminContext, args: ['off'] });
+  const disabled = await vm.handleCommand({
+    ...baseContext,
+    isGroupAdmin: false,
+    isOwner: true,
+    args: ['off'],
+  });
   assert.match(disabled, /dinonaktifkan/);
   assert.equal((await store.getSubscription(groupJid))?.enabled, false);
 });

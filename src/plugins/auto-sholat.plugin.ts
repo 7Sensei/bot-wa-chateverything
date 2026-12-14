@@ -2,13 +2,13 @@ import type { CommandPlugin } from './plugin.types.js';
 
 const plugin: CommandPlugin = {
   name: 'auto-sholat',
-  guards: { groupOnly: true, adminOnly: true },
+  guards: { groupOnly: true },
   menuEntries: [{
     command: 'autosholat',
     aliases: ['autoadzan'],
     category: 'Islami & Ibadah (MyQuran)',
     icon: '⏰',
-    description: 'Atur pengingat sholat otomatis grup (.autosholat on Kudus).',
+    description: 'Atur pengingat sholat otomatis di grup (Khusus Owner).',
     groupOnly: true,
   }],
   commands: ['autosholat', 'autoadzan'],

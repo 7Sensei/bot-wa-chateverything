@@ -6,6 +6,7 @@ import { logger as defaultLogger } from '../utils/logger.js';
 type AutoSholatIslamService = Pick<IslamService, 'searchCities' | 'getSholatToday'>;
 
 const SOURCE = 'Sumber: MyQuran API v3 (Bimas Islam Kemenag RI)';
+const OWNER_ONLY_MESSAGE = 'Perintah ini hanya dapat digunakan oleh owner bot.';
 const PRAYERS = [
   ['subuh', 'Subuh'],
   ['dzuhur', 'Dzuhur'],
@@ -155,7 +156,7 @@ export class AutoSholatViewModel {
 
   private async enable(context: ParsedCommand, args: string[]): Promise<string> {
     const groupJid = this.requireGroup(context);
-    if (!this.isManager(context)) return 'Hanya admin grup atau owner bot yang dapat mengatur pengingat.';
+    if (!this.isOwner(context)) return OWNER_ONLY_MESSAGE;
 
     let includeImsak = false;
     let timezone: PrayerTimezone = 'Asia/Jakarta';
@@ -212,7 +213,7 @@ export class AutoSholatViewModel {
 
   private async disable(context: ParsedCommand): Promise<string> {
     const groupJid = this.requireGroup(context);
-    if (!this.isManager(context)) return 'Hanya admin grup atau owner bot yang dapat mengatur pengingat.';
+    if (!this.isOwner(context)) return OWNER_ONLY_MESSAGE;
     const disabled = await this.store.removeOrDisableSubscription(groupJid);
     return disabled
       ? '⏸️ Pengingat sholat otomatis dinonaktifkan untuk grup ini.'
@@ -245,7 +246,7 @@ export class AutoSholatViewModel {
 
   private async testReminder(context: ParsedCommand): Promise<string> {
     const groupJid = this.requireGroup(context);
-    if (!this.isManager(context)) return 'Hanya admin grup atau owner bot yang dapat mengirim simulasi.';
+    if (!this.isOwner(context)) return OWNER_ONLY_MESSAGE;
     const subscription = await this.store.getSubscription(groupJid);
     if (!subscription) return 'Atur pengingat terlebih dahulu dengan .autosholat on <nama kota>.';
     const zoned = getZonedParts(this.now(), subscription.timezone);
@@ -317,8 +318,8 @@ export class AutoSholatViewModel {
     return context.chatId;
   }
 
-  private isManager(context: ParsedCommand): boolean {
-    return context.isGroupAdmin === true || context.isOwner === true;
+  private isOwner(context: ParsedCommand): boolean {
+    return context.isOwner === true;
   }
 
   private help(): string {
@@ -328,6 +329,7 @@ export class AutoSholatViewModel {
       '• Status: .autosholat status',
       '• Nonaktifkan: .autosholat off',
       '• Uji kirim: .autosholat test',
+      '• Pengaturan on/off/test hanya untuk owner bot.',
       '• Daftar grup aktif: .autosholat list (owner untuk daftar lengkap)',
       'Contoh: .autosholat on Kudus wib imsak',
       SOURCE,

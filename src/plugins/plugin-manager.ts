@@ -38,6 +38,7 @@ function isPluginGuardRule(value: unknown): value is PluginGuardRule {
   if (!isRecord(value)) return false;
   return (value.groupOnly === undefined || typeof value.groupOnly === 'boolean') &&
     (value.adminOnly === undefined || typeof value.adminOnly === 'boolean') &&
+    (value.ownerOnly === undefined || typeof value.ownerOnly === 'boolean') &&
     (value.botAdminRequired === undefined || typeof value.botAdminRequired === 'boolean') &&
     (value.cooldownMs === undefined ||
       (typeof value.cooldownMs === 'number' && Number.isFinite(value.cooldownMs) && value.cooldownMs >= 0));
@@ -156,6 +157,9 @@ export class PluginManager {
   ): string | null {
     if (guard.groupOnly && !context.isGroup) {
       return 'Perintah ini hanya dapat digunakan di dalam grup.';
+    }
+    if (guard.ownerOnly && !context.isOwner) {
+      return 'Perintah ini hanya dapat digunakan oleh owner bot.';
     }
     if (guard.adminOnly && context.isGroup && !(context.isSenderAdmin ?? context.isGroupAdmin)) {
       return 'Perintah ini hanya dapat digunakan oleh admin grup.';
