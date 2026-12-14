@@ -157,6 +157,35 @@ test('searches prayer cities through the documented GET endpoint', async () => {
   assert.equal(requests[0]?.init?.method, 'GET');
 });
 
+test('ranks prayer city candidates by explicit region prefix and prefers an exact city match', async () => {
+  const { service, requests } = serviceWith(() => response({
+    status: true,
+    data: [
+      { id: 'kab-semarang', lokasi: 'KAB. SEMARANG' },
+      { id: 'kota-semarang', lokasi: 'KOTA SEMARANG' },
+    ],
+  }));
+
+  const plain = await service.searchCities('semarang');
+  assert.equal(plain[0]?.id, 'kota-semarang');
+  assert.deepEqual(plain[0]?.alternatives, [{
+    id: 'kab-semarang',
+    name: 'KAB. SEMARANG',
+  }]);
+
+  const city = await service.searchCities('kota semarang');
+  assert.equal(city[0]?.id, 'kota-semarang');
+  const district = await service.searchCities('kab semarang');
+  assert.equal(district[0]?.id, 'kab-semarang');
+  const districtLong = await service.searchCities('kabupaten semarang');
+  assert.equal(districtLong[0]?.id, 'kab-semarang');
+
+  assert.equal(requests.length, 3);
+  assert.ok(requests.every(({ url }) =>
+    url.pathname.endsWith('/sholat/kabkota/cari/semarang')
+  ));
+});
+
 test('geocodes a location and resolves qibla direction', async () => {
   const { service, requests } = serviceWith((url, init) => {
     if (url.pathname === '/v3/tools/geocode') {

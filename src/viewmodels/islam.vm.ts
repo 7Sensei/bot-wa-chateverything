@@ -67,6 +67,13 @@ function text(value: unknown, fallback = '-'): string {
     : fallback;
 }
 
+function baseLocationName(name: string): string {
+  return name.trim()
+    .replace(/^(?:kota|kab(?:upaten)?\.?)\s+/i, '')
+    .replace(/\s+/g, ' ')
+    .toLocaleLowerCase('id-ID');
+}
+
 function list(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
 }
@@ -260,26 +267,17 @@ export class IslamViewModel {
         .map(([key, value]) => `• ${key}: ${String(value)}`);
       return { text: limited(['🕌 *Informasi Jadwal Sholat*', ...details]) };
     }
-    if (args[0]?.toLowerCase() === 'kota') {
-      const keyword = args.slice(1).join(' ').trim();
-      if (!keyword || keyword.toLowerCase() === 'list') {
-        const cities = await this.service.getAllCities();
-        return {
-          text: limited([
-            `📍 *Daftar kabupaten/kota* (${cities.length} tersedia)`,
-            ...cities.slice(0, 25).map((city) => `• ${city.name} — ID: \`${city.id}\``),
-            'Cari lebih spesifik: .sholat kota <nama kota>',
-          ], Math.max(0, cities.length - 25)),
-        };
-      }
-      const cities = await this.service.searchCities(keyword);
+    if (
+      args[0]?.toLowerCase() === 'kota' &&
+      (args.length === 1 || args[1]?.toLowerCase() === 'list')
+    ) {
+      const cities = await this.service.getAllCities();
       return {
         text: limited([
-          `📍 *Kabupaten/kota cocok: ${keyword}*`,
-          ...(cities.length
-            ? cities.map((city) => `• ${city.name} — ID: \`${city.id}\``)
-            : ['Tidak ada kota/kabupaten yang cocok.']),
-        ], Math.max(0, cities.length - 20)),
+          `📍 *Daftar kabupaten/kota* (${cities.length} tersedia)`,
+          ...cities.slice(0, 25).map((city) => `• ${city.name} — ID: \`${city.id}\``),
+          'Pilih jadwal: .sholat kota <nama kota> atau .sholat kab <nama kabupaten>',
+        ], Math.max(0, cities.length - 25)),
       };
     }
     if (args.length === 0) {
@@ -298,9 +296,42 @@ export class IslamViewModel {
     const hasPeriod = Boolean(period && /^\d{4}-\d{2}(?:-\d{2})?$/.test(period));
     const city = (hasPeriod ? cityArgs.slice(0, -1) : cityArgs).join(' ').trim();
     if (!city) return { text: this.withSource('Masukkan nama kota atau ID kota.') };
+    let cityId = city;
+    let selectedCity: SholatCity | undefined;
+    if (!/^[a-f0-9]{32}$/i.test(city)) {
+      const cities = await this.service.searchCities(city);
+      if (cities.length === 0) {
+        return { text: this.withSource(`Kabupaten/kota "${city}" tidak ditemukan.`) };
+      }
+
+      const baseQuery = baseLocationName(city);
+      const exactMatches = cities.filter(
+        (candidate) => baseLocationName(candidate.name) === baseQuery
+      );
+      if (exactMatches.length === 0) {
+        const distinctLocations = new Set(cities.map((candidate) =>
+          baseLocationName(candidate.name)
+        ));
+        if (distinctLocations.size > 1) {
+          return {
+            text: limited([
+              `📍 *Kabupaten/kota cocok: ${city}*`,
+              ...cities.map((candidate) => `${candidate.name} — ID: \`${candidate.id}\``),
+            ], Math.max(0, cities.length - 20)),
+          };
+        }
+      }
+
+      const candidate = exactMatches[0] ?? cities[0];
+      if (!candidate) {
+        return { text: this.withSource(`Kabupaten/kota "${city}" tidak ditemukan.`) };
+      }
+      selectedCity = candidate;
+      cityId = candidate.id;
+    }
     const schedule = hasPeriod
-      ? await this.service.getSholatByPeriod(city, period!)
-      : await this.service.getSholatToday(city, tz);
+      ? await this.service.getSholatByPeriod(cityId, period!)
+      : await this.service.getSholatToday(cityId, tz);
     const jadwal = record(schedule.jadwal);
     const entries = objectEntries(jadwal);
     const lines = [
@@ -322,6 +353,15 @@ export class IslamViewModel {
       for (const prayer of ['imsak', 'subuh', 'terbit', 'dhuha', 'dzuhur', 'ashar', 'maghrib', 'isya']) {
         if (day[prayer] !== undefined) lines.push(`• ${prayer}: ${text(day[prayer])}`);
       }
+    }
+    const selectedLocation = selectedCity;
+    const kabupatenAlternative = selectedLocation?.alternatives?.find((candidate) =>
+      /^(?:kab(?:upaten)?\.?)\s+/i.test(candidate.name)
+    );
+    if (selectedLocation && kabupatenAlternative) {
+      lines.push(
+        `💡 Wilayah kabupaten: ketik .sholat kab ${baseLocationName(selectedLocation.name)}`
+      );
     }
     return { text: limited(lines, Math.max(0, entries.length - 10)) };
   }
@@ -637,7 +677,7 @@ export class IslamViewModel {
   private help(): string {
     return [
       '🕌 *Fitur Islami & Ibadah*',
-      '• Sholat: .sholat Kudus | .sholat kota Jakarta | .sholat kota list | .sholat info',
+      '• Sholat: .sholat Kudus | .sholat kota Jakarta | .sholat kab Semarang | .sholat kota list | .sholat info',
       '• Al-Quran: .quran 2:255 | .quran tafsir al-kahfi:10 | .quran random',
       '• Hadis: .hadis | .hadis cari sabar perawi Bukhari | .hadis id 2750',
       '• Arbain: .arbain | .arbain 1 | .arbain random',

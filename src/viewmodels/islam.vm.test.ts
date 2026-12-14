@@ -85,8 +85,12 @@ test('shows help for the parent command and handles nested module syntax', async
     jadwal: { '2026-01-02': { tanggal: 'Jumat, 2 Januari', subuh: '04:20', maghrib: '17:55' } },
   };
   const nested = new IslamViewModel(createService({
+    searchCities: async (query) => {
+      assert.equal(query, 'Kudus');
+      return [{ id: 'kudus-id', name: 'KOTA KUDUS' }];
+    },
     getSholatToday: async (city, timezone) => {
-      assert.equal(city, 'Kudus');
+      assert.equal(city, 'kudus-id');
       assert.equal(timezone, 'Asia/Makassar');
       return schedule;
     },
@@ -111,11 +115,73 @@ test('formats prayer schedule and city search results', async () => {
   const today = await vm.handleCommand('sholat Kudus');
   assert.match(today, /Subuh: 04:20/);
   assert.match(today, /Isya: 19:10/);
-  assert.deepEqual(calls, ['Kudus']);
+  assert.deepEqual(calls, ['city-1']);
 
-  const cities = await vm.handleCommand('sholat kota Semarang');
-  assert.match(cities, /Kota Semarang/);
-  assert.match(cities, /city-1/);
+  const citySchedule = await vm.handleCommand('sholat kota Semarang');
+  assert.match(citySchedule, /Jadwal Sholat Kudus/);
+  assert.match(citySchedule, /Subuh: 04:20/);
+  assert.deepEqual(calls, ['city-1', 'city-1']);
+});
+
+test('selects exact prayer-city matches, hints at a paired district, and disambiguates multi-region searches', async () => {
+  const kotaSemarang: SholatCity = { id: 'kota-semarang', name: 'KOTA SEMARANG' };
+  const kabSemarang: SholatCity = { id: 'kab-semarang', name: 'KAB. SEMARANG' };
+  const scheduledCities: string[] = [];
+  const searchQueries: string[] = [];
+  const vm = new IslamViewModel(createService({
+    searchCities: async (query) => {
+      searchQueries.push(query);
+      if (query.toLowerCase().startsWith('kab')) return [kabSemarang, kotaSemarang];
+      if (query.toLowerCase().startsWith('kota')) return [kotaSemarang, kabSemarang];
+      if (query.toLowerCase() === 'jakarta') {
+        return [
+          { id: 'jakarta-pusat', name: 'KOTA JAKARTA PUSAT' },
+          { id: 'jakarta-selatan', name: 'KOTA JAKARTA SELATAN' },
+          { id: 'jakarta-barat', name: 'KOTA JAKARTA BARAT' },
+        ];
+      }
+      return [{
+        ...kotaSemarang,
+        alternatives: [{ id: kabSemarang.id, name: kabSemarang.name }],
+      }, kabSemarang];
+    },
+    getSholatToday: async (cityId) => {
+      scheduledCities.push(cityId);
+      return {
+        kabko: cityId === kotaSemarang.id ? kotaSemarang.name : kabSemarang.name,
+        jadwal: { today: { subuh: '04:20' } },
+      };
+    },
+  }));
+
+  const plain = await vm.handleCommand('sholat semarang');
+  assert.match(plain, /Jadwal Sholat KOTA SEMARANG/);
+  assert.match(plain, /Wilayah kabupaten: ketik \.sholat kab semarang/);
+
+  const city = await vm.handleCommand('sholat kota semarang');
+  assert.match(city, /Jadwal Sholat KOTA SEMARANG/);
+  const district = await vm.handleCommand('sholat kab semarang');
+  assert.match(district, /Jadwal Sholat KAB\. SEMARANG/);
+  const districtLong = await vm.handleCommand('sholat kabupaten semarang');
+  assert.match(districtLong, /Jadwal Sholat KAB\. SEMARANG/);
+
+  const jakarta = await vm.handleCommand('sholat jakarta');
+  assert.match(jakarta, /Kabupaten\/kota cocok: jakarta/);
+  assert.match(jakarta, /KOTA JAKARTA PUSAT/);
+  assert.match(jakarta, /KOTA JAKARTA SELATAN/);
+  assert.deepEqual(searchQueries, [
+    'semarang',
+    'kota semarang',
+    'kab semarang',
+    'kabupaten semarang',
+    'jakarta',
+  ]);
+  assert.deepEqual(scheduledCities, [
+    kotaSemarang.id,
+    kotaSemarang.id,
+    kabSemarang.id,
+    kabSemarang.id,
+  ]);
 });
 
 test('lists prayer cities and exposes public prayer API information', async () => {

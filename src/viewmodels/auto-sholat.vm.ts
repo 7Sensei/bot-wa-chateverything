@@ -176,10 +176,7 @@ export class AutoSholatViewModel {
     }
 
     const cities = await this.service.searchCities(cityQuery);
-    const normalizedQuery = cityQuery.toLocaleLowerCase('id-ID');
-    const city = cities.find((candidate) =>
-      candidate.name.toLocaleLowerCase('id-ID') === normalizedQuery
-    ) || cities[0];
+    const city = cities[0];
     if (!city) return `Kota/kabupaten "${cityQuery}" tidak ditemukan di MyQuran API.`;
 
     const response = await this.service.getSholatToday(city.id, timezone);

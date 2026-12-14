@@ -90,7 +90,7 @@ test('shows help and activates a group subscription with city, timezone, and ims
     getSholatToday: async (cityId, timezone) => {
       calls.push([cityId, timezone]);
       return {
-        kabko: 'Kabupaten Kudus',
+        kabko: 'Kota Kudus',
         prov: 'Jawa Tengah',
         jadwal: { ...schedule },
       };
@@ -103,15 +103,54 @@ test('shows help and activates a group subscription with city, timezone, and ims
     isGroupAdmin: true,
     args: ['on', 'Kudus', 'wita', 'imsak'],
   });
-  assert.match(reply, /Kabupaten Kudus, Jawa Tengah/);
+  assert.match(reply, /Kota Kudus, Jawa Tengah/);
   assert.match(reply, /WITA \(termasuk Imsak\)/);
   assert.match(reply, /Subuh: 04:20/);
   assert.match(reply, /Sumber: MyQuran API v3/);
-  assert.deepEqual(calls, [['city-2', 'Asia/Makassar']]);
+  assert.deepEqual(calls, [['city-1', 'Asia/Makassar']]);
 
   const saved = await store.getSubscription(groupJid);
-  assert.equal(saved?.cityId, 'city-2');
+  assert.equal(saved?.cityId, 'city-1');
   assert.equal(saved?.includeImsak, true);
+});
+
+test('preserves region prefixes and uses the ranked city result for auto-sholat subscriptions', async (t) => {
+  const { store } = await createFixture(t);
+  const queries: string[] = [];
+  const selectedIds: string[] = [];
+  const city = { id: 'kota-semarang', name: 'KOTA SEMARANG' };
+  const district = { id: 'kab-semarang', name: 'KAB. SEMARANG' };
+  const vm = createVM(createService({
+    searchCities: async (query) => {
+      queries.push(query);
+      return query.startsWith('kab') ? [district, city] : [city, district];
+    },
+    getSholatToday: async (cityId) => {
+      selectedIds.push(cityId);
+      return {
+        kabko: cityId === city.id ? city.name : district.name,
+        prov: 'Jawa Tengah',
+        jadwal: { ...schedule },
+      };
+    },
+  }), store);
+
+  const cityReply = await vm.handleCommand({
+    ...baseContext,
+    isGroupAdmin: true,
+    args: ['on', 'semarang'],
+  });
+  const districtReply = await vm.handleCommand({
+    ...baseContext,
+    chatId: 'another-group@g.us',
+    isGroupAdmin: true,
+    args: ['on', 'kab', 'semarang'],
+  });
+
+  assert.match(cityReply, /KOTA SEMARANG/);
+  assert.match(districtReply, /KAB\. SEMARANG/);
+  assert.deepEqual(queries, ['semarang', 'kab semarang']);
+  assert.deepEqual(selectedIds, [city.id, district.id]);
 });
 
 test('rejects private and unauthorized activation without calling the API', async (t) => {

@@ -14,6 +14,7 @@ export interface IslamServiceOptions {
 export interface SholatCity {
   id: string;
   name: string;
+  alternatives?: Array<Pick<SholatCity, 'id' | 'name'>>;
 }
 
 export interface QuranSurah {
@@ -127,6 +128,67 @@ function parseCity(value: unknown): SholatCity | null {
   const id = asString(value.id);
   const name = asString(value.lokasi ?? value.name);
   return id && name ? { id, name } : null;
+}
+
+type PreferredCityType = 'kota' | 'kab' | null;
+
+interface ParsedCityQuery {
+  preferredType: PreferredCityType;
+  baseName: string;
+}
+
+function parseCityQuery(query: string): ParsedCityQuery {
+  const normalized = query.trim().replace(/\s+/g, ' ');
+  const cityPrefix = /^kota\s+(.+)$/i.exec(normalized);
+  if (cityPrefix) return { preferredType: 'kota', baseName: cityPrefix[1]!.trim() };
+
+  const kabupatenPrefix = /^(?:kab(?:upaten)?\.?)\s+(.+)$/i.exec(normalized);
+  if (kabupatenPrefix) {
+    return { preferredType: 'kab', baseName: kabupatenPrefix[1]!.trim() };
+  }
+  return { preferredType: null, baseName: normalized };
+}
+
+function cityType(name: string): Exclude<PreferredCityType, null> | null {
+  if (/^kota\s+/i.test(name.trim())) return 'kota';
+  if (/^(?:kab(?:upaten)?\.?)\s+/i.test(name.trim())) return 'kab';
+  return null;
+}
+
+function baseCityName(name: string): string {
+  return name.trim()
+    .replace(/^(?:kota|kab(?:upaten)?\.?)\s+/i, '')
+    .replace(/\s+/g, ' ')
+    .toLocaleLowerCase('id-ID');
+}
+
+function cityMatchScore(
+  city: SholatCity,
+  baseName: string,
+  preferredType: PreferredCityType
+): number {
+  const normalizedBase = baseCityName(city.name);
+  const matchScore = normalizedBase === baseName
+    ? 3
+    : normalizedBase.startsWith(baseName)
+      ? 2
+      : normalizedBase.includes(baseName)
+        ? 1
+        : 0;
+  const type = cityType(city.name);
+  if (preferredType) {
+    return (type === preferredType ? 100 : 0) + matchScore;
+  }
+  if (matchScore === 3) {
+    return type === 'kota' ? 300 : type === 'kab' ? 200 : 250;
+  }
+  if (matchScore === 2) {
+    return type === 'kota' ? 120 : type === 'kab' ? 110 : 115;
+  }
+  if (matchScore === 1) {
+    return type === 'kota' ? 60 : type === 'kab' ? 50 : 55;
+  }
+  return 0;
 }
 
 function parseSurah(value: unknown): QuranSurah | null {
@@ -245,16 +307,42 @@ export class IslamService {
   }
 
   async searchCities(keyword: string): Promise<SholatCity[]> {
-    const normalized = keyword.trim();
-    if (!normalized) throw new Error('Masukkan nama kabupaten atau kota.');
-    const cacheKey = `dynamic:city-search:${normalized.toLowerCase()}`;
+    const { preferredType, baseName } = parseCityQuery(keyword);
+    if (!baseName) throw new Error('Masukkan nama kabupaten atau kota.');
+    const normalizedBase = baseName.toLocaleLowerCase('id-ID');
+    const cacheKey = `dynamic:city-search:${preferredType ?? 'any'}:${normalizedBase}`;
     return this.cached(cacheKey, DYNAMIC_CACHE_TTL_MS, async () => {
       const data = unwrapData(await this.request(
-        `/sholat/kabkota/cari/${encodeURIComponent(normalized)}`
+        `/sholat/kabkota/cari/${encodeURIComponent(baseName)}`
       ));
-      return collectionFromData(data).map(parseCity).filter(
+      const cities = collectionFromData(data).map(parseCity).filter(
         (city): city is SholatCity => city !== null
       );
+      const ranked = cities
+        .map((city, index) => ({ city, index }))
+        .sort((left, right) =>
+          cityMatchScore(right.city, normalizedBase, preferredType) -
+            cityMatchScore(left.city, normalizedBase, preferredType) ||
+          left.index - right.index
+        )
+        .map(({ city }) => city);
+
+      const selected = ranked[0];
+      if (
+        preferredType === null &&
+        selected &&
+        cityType(selected.name) === 'kota' &&
+        baseCityName(selected.name) === normalizedBase
+      ) {
+        const alternatives = ranked.filter((city) =>
+          cityType(city.name) === 'kab' &&
+          baseCityName(city.name) === normalizedBase
+        ).map(({ id, name }) => ({ id, name }));
+        if (alternatives.length > 0) {
+          ranked[0] = { ...selected, alternatives };
+        }
+      }
+      return ranked;
     });
   }
 
@@ -553,9 +641,7 @@ export class IslamService {
     const input = cityOrId.trim();
     if (/^[a-f0-9]{32}$/i.test(input)) return input;
     const cities = await this.searchCities(input);
-    const normalized = input.toLocaleLowerCase('id-ID');
-    const exact = cities.find((city) => city.name.toLocaleLowerCase('id-ID') === normalized);
-    const city = exact || cities[0];
+    const city = cities[0];
     if (!city) throw new IslamServiceError('not-found', `Kota/kabupaten "${input}" tidak ditemukan.`);
     return city.id;
   }
