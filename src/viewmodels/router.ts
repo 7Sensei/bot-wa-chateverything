@@ -29,7 +29,6 @@ import { cekGilaViewModel, CekGilaViewModel } from './cek-gila.vm.js';
 import { fishingViewModel, FishingViewModel } from './fishing.vm.js';
 import { amongUsViewModel, AmongUsViewModel } from './among-us.vm.js';
 import { publicPriceViewModel, PublicPriceViewModel } from './public-price.vm.js';
-import { citizenRefViewModel, CitizenRefViewModel } from './citizen-ref.vm.js';
 import { connect4ViewModel, Connect4ViewModel } from './connect4.vm.js';
 import { suitViewModel, SuitViewModel } from './suit.vm.js';
 import { adventureViewModel, AdventureViewModel } from './adventure.vm.js';
@@ -88,7 +87,6 @@ export class CommandRouter {
     private readonly cekGilaVM: CekGilaViewModel = cekGilaViewModel,
     private readonly fishingVM: FishingViewModel = fishingViewModel,
     private readonly publicPriceVM: PublicPriceViewModel = publicPriceViewModel,
-    private readonly citizenRefVM: CitizenRefViewModel = citizenRefViewModel,
     private readonly adventureVM: AdventureViewModel = adventureViewModel,
     private readonly funCheckVM: FunCheckViewModel = funCheckViewModel,
     private readonly footballVM: FootballViewModel = footballViewModel
@@ -119,7 +117,6 @@ export class CommandRouter {
       fishingVM: this.fishingVM,
       amongUsVM: this.amongUsVM,
       publicPriceVM: this.publicPriceVM,
-      citizenRefVM: this.citizenRefVM,
       connect4VM: this.connect4VM,
       suitVM: this.suitVM,
       adventureVM: this.adventureVM,

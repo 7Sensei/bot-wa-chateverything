@@ -11,6 +11,7 @@ import { mediaQueue } from '../utils/queue.js';
 import { parseTimeToken } from '../utils/time-parser.js';
 import { logger as defaultLogger } from '../utils/logger.js';
 import type { ParsedCommand } from '../utils/message-extractor.js';
+import { IMAGE_AUDIO_MAX_BYTES, VIDEO_GIF_MAX_BYTES } from '../utils/media-limits.js';
 
 function parseStickerArgs(args: string[]): {
   startSec?: number;
@@ -121,7 +122,10 @@ export class StickerViewModel {
     }
 
     // 4. Validasi ukuran file
-    const maxAllowedMB = isVideo ? config.maxVideoSizeMB : config.maxImageSizeMB;
+    const maxAllowedMB = Math.min(
+      isVideo ? config.maxVideoSizeMB : config.maxImageSizeMB,
+      (isVideo ? VIDEO_GIF_MAX_BYTES : IMAGE_AUDIO_MAX_BYTES) / (1024 * 1024)
+    );
     if (media.fileLength && media.fileLength > maxAllowedMB * 1024 * 1024) {
       this.store.getState().setProcessing(chatId, senderId, messageId);
       this.store.getState().setError(
@@ -153,11 +157,14 @@ export class StickerViewModel {
         // 8. Update store ke status done (kunci: messageId)
         this.store.getState().setDone(messageId, resultBuffer);
         this.log.info({ chatId, messageId }, 'Berhasil membuat stiker');
-      } catch (error: any) {
+      } catch (error: unknown) {
         this.log.error({ err: error, chatId, messageId }, 'Gagal memproses stiker');
 
         let friendlyMsg = '❌ Terjadi kesalahan saat membuat stiker. Pastikan format media valid dan coba lagi.';
-        if (error?.message?.includes('melebihi batas 1MB')) {
+        const errorMessage = error instanceof Error ? error.message : '';
+        if (errorMessage.includes('melebihi batas maksimal')) {
+          friendlyMsg = `⚠️ ${errorMessage}`;
+        } else if (errorMessage.includes('melebihi batas 1MB')) {
           friendlyMsg = '⚠️ Ukuran stiker animasi melebihi batas 1MB WhatsApp. Silakan gunakan video dengan durasi lebih singkat.';
         }
 
@@ -208,11 +215,15 @@ export class StickerViewModel {
     }
 
     // 4. Validasi ukuran file
-    if (media.fileLength && media.fileLength > config.maxVideoSizeMB * 1024 * 1024) {
+    const maxVideoSizeMB = Math.min(
+      config.maxVideoSizeMB,
+      VIDEO_GIF_MAX_BYTES / (1024 * 1024)
+    );
+    if (media.fileLength && media.fileLength > maxVideoSizeMB * 1024 * 1024) {
       this.store.getState().setProcessing(chatId, senderId, messageId);
       this.store.getState().setError(
         messageId,
-        `⚠️ Ukuran file terlalu besar! Maksimal ukuran yang diizinkan adalah ${config.maxVideoSizeMB}MB.`
+        `⚠️ Ukuran file terlalu besar! Maksimal ukuran yang diizinkan adalah ${maxVideoSizeMB}MB.`
       );
       return;
     }
@@ -256,11 +267,14 @@ export class StickerViewModel {
             notice: 'ℹ️ Gagal membuat stiker bersuara, dikirim sebagai stiker animasi biasa.',
           });
         }
-      } catch (error: any) {
+      } catch (error: unknown) {
         this.log.error({ err: error, chatId, messageId }, 'Gagal memproses stiker bersuara');
 
         let friendlyMsg = '❌ Terjadi kesalahan saat membuat stiker bersuara. Pastikan format media valid dan coba lagi.';
-        if (error?.message?.includes('500 KB') || error?.message?.includes('1MB')) {
+        const errorMessage = error instanceof Error ? error.message : '';
+        if (errorMessage.includes('melebihi batas maksimal')) {
+          friendlyMsg = `⚠️ ${errorMessage}`;
+        } else if (errorMessage.includes('500 KB') || errorMessage.includes('1MB')) {
           friendlyMsg = '⚠️ Ukuran stiker melebihi batas WhatsApp. Silakan gunakan video dengan durasi lebih singkat.';
         }
 
@@ -303,6 +317,16 @@ export class StickerViewModel {
       return;
     }
 
+    const maxAllowedMB = IMAGE_AUDIO_MAX_BYTES / (1024 * 1024);
+    if (media.fileLength && media.fileLength > IMAGE_AUDIO_MAX_BYTES) {
+      this.store.getState().setProcessing(chatId, senderId, messageId);
+      this.store.getState().setError(
+        messageId,
+        `⚠️ Ukuran file terlalu besar! Maksimal ukuran yang diizinkan adalah ${maxAllowedMB}MB.`
+      );
+      return;
+    }
+
     this.store.getState().setProcessing(chatId, senderId, messageId);
 
     mediaQueue.enqueue(async () => {
@@ -312,11 +336,14 @@ export class StickerViewModel {
         const pngBuffer = await stickerToImage(mediaBuffer);
         this.store.getState().setDone(messageId, pngBuffer, { isImageResult: true });
         this.log.info({ chatId, messageId }, 'Berhasil mengonversi stiker ke PNG');
-      } catch (error: any) {
+      } catch (error: unknown) {
         this.log.error({ err: error, chatId, messageId }, 'Gagal mengonversi stiker ke gambar');
+        const errorMessage = error instanceof Error ? error.message : '';
         this.store.getState().setError(
           messageId,
-          '❌ Gagal mengubah stiker menjadi gambar. Pastikan stiker tidak rusak.'
+          errorMessage.includes('melebihi batas maksimal')
+            ? `⚠️ ${errorMessage}`
+            : '❌ Gagal mengubah stiker menjadi gambar. Pastikan stiker tidak rusak.'
         );
       }
     });

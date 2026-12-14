@@ -33,6 +33,7 @@ Bot WhatsApp otomatis untuk pembuatan stiker (gambar, video, GIF, dan stiker ber
   - Ekstrak suara dari video menjadi file audio MP3 berkualitas jernih.
 - 🎙️ **Voice Note WhatsApp (`.vn`)**:
   - Ubah file audio atau video menjadi format Voice Note PTT asli WhatsApp (Ogg Opus mono 48kHz).
+  - Batas media masuk: maksimal 10 MB untuk gambar/audio dan 15 MB untuk video/GIF.
 - 📋 **Menu Bantuan (`.menu`)**:
   - Menampilkan ringkasan seluruh perintah dan batasan media bot.
 - 🚦 **Single-Concurrency Queue (Antrean Ramah Termux)**:
@@ -282,7 +283,6 @@ npm start
 | `.kodepos` / `.pos` / `.postal` / `.cekkodepos` | Cari kode pos dari kode atau nama wilayah, dan lihat daftar provinsi/kabupaten | `.kodepos 10110`, `.kodepos Kalirejo, Kudus`, `.kodepos provinsi` |
 | `.ump` / `.umk` / `.umr` / `.upah` | Cek UMP seluruh provinsi, nominal dan riwayat kenaikan, serta UMK kabupaten/kota | `.ump Jawa Tengah`, `.ump semua`, `.ump riwayat DKI Jakarta`, `.umk Kota Bandung` |
 | `.sembako` / `.pangan` / `.hargapangan` | Harga pangan per komoditas atau provinsi, HET beras/LPG, harga BBM subsidi, dan tarif ojek online | `.sembako beras jateng`, `.het wilayah`, `.bbm pertalite`, `.ojol zona 2` |
-| `.plat` / `.cekplat` / `.nopol` / `.paspor` / `.visa` / `.kbli` | Referensi kode wilayah plat, tarif resmi paspor/visa, dan klasifikasi bidang usaha KBLI 2020 | `.plat K`, `.paspor`, `.visa`, `.kbli 62019`, `.kbli warung kopi` |
 | `.tebak [level]` | Main tebak gambar berlevel (`list` untuk daftar level, jawab langsung di chat). Saat waktu habis, bot memberi tahu tebak gambar sudah ditutup | `.tebak`, `.tebak 2`, `.tebak list` |
 | `.petunjuk` | Meminta petunjuk huruf (maks 2 kali) untuk soal `.tebak` yang sedang aktif | Ketik `.petunjuk` di obrolan |
 | `.jawab` | Menyerah dan melihat jawaban `.ivan` atau `.tebak` yang aktif (ada konfirmasi `y` / `n` / `t`, berlaku 30 detik) | Ketik `.jawab` lalu balas `y` atau `n` |
@@ -338,8 +338,6 @@ Perintah `.kodepos`, `.pos`, `.postal`, dan `.cekkodepos` menggunakan API Kode P
 Perintah `.ump`, `.umk`, `.umr`, dan `.upah` menggunakan [Refnusa API](https://refnusa.dev) tanpa API key untuk melihat UMP terbaru atau tahun tertentu, daftar nasional, riwayat kenaikan provinsi, serta UMK kabupaten/kota. Jika UMK belum tersedia di dataset, bot menampilkan UMP provinsi induknya. Data wilayah dan upah disimpan dalam cache lokal selama 24 jam.
 
 Perintah `.sembako`, `.pangan`, dan `.hargapangan` menampilkan harga pangan PIHPS per komoditas dan provinsi; `.het` menyajikan HET beras dan LPG, `.bbm` harga BBM subsidi/penugasan, serta `.ojol` batas tarif ojek online. Semua memakai [Refnusa API](https://refnusa.dev) tanpa API key, dan data harga pangan di-cache enam jam sementara HET, BBM, tarif ojol, serta daftar wilayah di-cache 24 jam.
-
-Perintah `.plat`, `.cekplat`, dan `.nopol` memeriksa format plat serta wilayah registrasinya; saat lookup, hanya kode wilayah dan plat contoh sintetis yang dikirim ke API—nomor plat pengguna tidak diteruskan. `.paspor`, `.visa`, dan `.imigrasi` menampilkan tarif PNBP PP 45/2024; `.kbli` mencari kode atau uraian KBLI 2020. Data GET di-cache 24 jam. Perintah validasi NIK tidak disertakan karena endpoint publik memerlukan pengiriman NIK utuh ke layanan pihak ketiga.
 
 Fitur Ryzumi yang bergantung pada endpoint `api.ryzumi.net` tidak disertakan karena endpoint yang diperiksa menolak permintaan (`403`). Tema grup protokol khusus juga dilewati karena belum dapat diverifikasi. Aset visual dari repo sumber tidak digunakan.
 

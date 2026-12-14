@@ -6,6 +6,10 @@ import { writeTempFile, createTempFilePath, deleteTempFile } from '../utils/temp
 import { logger } from '../utils/logger.js';
 import type { StickerOptions, SoundStickerResult } from './types.js';
 import { videoToStickerAudio } from './audio.service.js';
+import {
+  assertMediaBufferSize,
+  isVideoOrGifBuffer,
+} from '../utils/media-limits.js';
 
 /**
  * Informasi struktur file WebP
@@ -87,8 +91,8 @@ export async function getVideoDuration(filePath: string): Promise<number | null>
 export function createStickerExif(packName: string, authorName: string, categories: string[] = ['✨']): Buffer {
   const json = {
     'sticker-pack-id': `bot-termux-${Date.now()}`,
-    'sticker-pack-name': packName,
-    'sticker-pack-publisher': authorName,
+    'sticker-pack-name': sanitizeStickerMetadata(packName),
+    'sticker-pack-publisher': sanitizeStickerMetadata(authorName),
     'emojis': categories,
   };
 
@@ -110,6 +114,13 @@ export function createStickerExif(packName: string, authorName: string, categori
   const nextIfd = Buffer.alloc(4, 0);
 
   return Buffer.concat([tiffHeader, ifdCount, tag, nextIfd, jsonBuf]);
+}
+
+export function sanitizeStickerMetadata(value: string): string {
+  return value
+    .replace(/\.\./g, '')
+    .replace(/[\/\\\0-\x1f\x7f]/g, '')
+    .slice(0, 64);
 }
 
 export interface StickerExifMetadata {
@@ -190,6 +201,7 @@ function buildStickerFilter(size: number, fps: number, crop?: boolean): string {
  * Mengonversi stiker WebP statis menjadi gambar PNG
  */
 export async function stickerToImage(input: Buffer | string): Promise<Buffer> {
+  if (Buffer.isBuffer(input)) assertMediaBufferSize(input, 'gambar/audio');
   let inputPath = '';
   let needDeleteInput = false;
   const outputPath = createTempFilePath('png');
@@ -228,6 +240,20 @@ export async function imageToSticker(
   input: Buffer | string,
   options?: StickerOptions
 ): Promise<Buffer> {
+  if (Buffer.isBuffer(input)) {
+    let mediaClass: 'gambar/audio' | 'video/GIF' = isVideoOrGifBuffer(input)
+      ? 'video/GIF'
+      : 'gambar/audio';
+    if (mediaClass === 'gambar/audio' && isWebpBuffer(input)) {
+      try {
+        if (inspectWebp(input).animated) mediaClass = 'video/GIF';
+      } catch {
+        // Keep invalid WebP inputs on the standard image conversion path.
+      }
+    }
+    assertMediaBufferSize(input, mediaClass);
+  }
+
   // Jika input berupa WebP animasi (misal dikirim sebagai dokumen .webp), alihkan ke videoToSticker
   if (Buffer.isBuffer(input) && isWebpBuffer(input)) {
     try {
@@ -385,6 +411,7 @@ export async function videoToSticker(
   input: Buffer | string,
   options?: StickerOptions
 ): Promise<Buffer> {
+  if (Buffer.isBuffer(input)) assertMediaBufferSize(input, 'video/GIF');
   let inputPath = '';
   let needDeleteInput = false;
 
@@ -446,6 +473,7 @@ export async function videoToSoundSticker(
   input: Buffer | string,
   options?: StickerOptions
 ): Promise<SoundStickerResult> {
+  if (Buffer.isBuffer(input)) assertMediaBufferSize(input, 'video/GIF');
   let inputPath = '';
   let needDeleteInput = false;
 

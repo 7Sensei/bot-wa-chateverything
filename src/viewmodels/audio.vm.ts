@@ -6,6 +6,7 @@ import { mediaQueue } from '../utils/queue.js';
 import { parseTimeToken } from '../utils/time-parser.js';
 import { logger as defaultLogger } from '../utils/logger.js';
 import type { ParsedCommand } from '../utils/message-extractor.js';
+import { IMAGE_AUDIO_MAX_BYTES, VIDEO_GIF_MAX_BYTES } from '../utils/media-limits.js';
 
 const VALID_EFFECTS = new Set<AudioEffect>(['bass', 'chipmunk', 'lambat', 'robot']);
 
@@ -74,7 +75,10 @@ export class AudioViewModel {
     }
 
     // 3. Validasi ukuran file
-    const maxAllowedMB = isVoiceNote ? config.maxAudioSizeMB : config.maxVideoSizeMB;
+    const maxAllowedMB = Math.min(
+      isVideo ? config.maxVideoSizeMB : config.maxAudioSizeMB,
+      (isVideo ? VIDEO_GIF_MAX_BYTES : IMAGE_AUDIO_MAX_BYTES) / (1024 * 1024)
+    );
     if (media.fileLength && media.fileLength > maxAllowedMB * 1024 * 1024) {
       this.store.getState().setProcessing(chatId, senderId, messageId, isVoiceNote);
       this.store.getState().setError(
@@ -104,11 +108,14 @@ export class AudioViewModel {
         // 6. Update store ke status done (kunci: messageId)
         this.store.getState().setDone(messageId, resultBuffer);
         this.log.info({ chatId, messageId, isVoiceNote }, 'Berhasil memproses audio');
-      } catch (error: any) {
+      } catch (error: unknown) {
         this.log.error({ err: error, chatId, messageId }, 'Gagal memproses konversi audio');
+        const errorMessage = error instanceof Error ? error.message : '';
         this.store.getState().setError(
           messageId,
-          '❌ Terjadi kesalahan saat memproses audio. Pastikan file media tidak rusak.'
+          errorMessage.includes('melebihi batas maksimal')
+            ? `⚠️ ${errorMessage}`
+            : '❌ Terjadi kesalahan saat memproses audio. Pastikan file media tidak rusak.'
         );
       }
     });

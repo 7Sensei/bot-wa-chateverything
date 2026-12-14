@@ -83,7 +83,9 @@ export class PluginManager {
   private startPromise: Promise<void> | null = null;
   private reloadTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly cooldowns = new Map<string, number>();
+  private readonly chatExecutions = new Map<string, number[]>();
   private nextCooldownCleanupAt = 0;
+  private nextChatCleanupAt = 0;
   private moduleVersion = 0;
   private reloadTail: Promise<void> = Promise.resolve();
 
@@ -112,7 +114,9 @@ export class PluginManager {
     this.pluginsByFile.clear();
     this.commandOwners.clear();
     this.cooldowns.clear();
+    this.chatExecutions.clear();
     this.nextCooldownCleanupAt = 0;
+    this.nextChatCleanupAt = 0;
   }
 
   async dispatch(
@@ -132,8 +136,12 @@ export class PluginManager {
         ([guardCommand]) => guardCommand.toLowerCase() === normalizedCommand
       )?.[1],
     };
-    const denial = this.checkGuards(plugin.name, normalizedCommand, context, guard);
+    const now = this.nowFn();
+    const denial = this.checkGuards(plugin.name, normalizedCommand, context, guard, now);
     if (denial) return { isMenu: true, menuText: denial };
+    const chatDenial = this.checkChatRateLimit(context.chatId, now);
+    if (chatDenial) return { isMenu: true, menuText: chatDenial };
+    this.applyCooldown(plugin.name, normalizedCommand, context, guard, now);
     return plugin.handle(context, services);
   }
 
@@ -141,7 +149,8 @@ export class PluginManager {
     pluginName: string,
     command: string,
     context: PluginContext,
-    guard: PluginGuardRule
+    guard: PluginGuardRule,
+    now: number
   ): string | null {
     if (guard.groupOnly && !context.isGroup) {
       return 'Perintah ini hanya dapat digunakan di dalam grup.';
@@ -154,7 +163,6 @@ export class PluginManager {
     }
 
     if (!(guard.cooldownMs && guard.cooldownMs > 0) || !context.senderJid) return null;
-    const now = this.nowFn();
     if (now >= this.nextCooldownCleanupAt) {
       for (const [key, expiresAt] of this.cooldowns) {
         if (expiresAt <= now) this.cooldowns.delete(key);
@@ -168,7 +176,43 @@ export class PluginManager {
       const waitSeconds = Math.ceil((expiresAt - now) / 1000);
       return `Tunggu ${waitSeconds} detik lagi sebelum memakai perintah ini.`;
     }
-    this.cooldowns.set(key, now + guard.cooldownMs);
+    return null;
+  }
+
+  private applyCooldown(
+    pluginName: string,
+    command: string,
+    context: PluginContext,
+    guard: PluginGuardRule,
+    now: number
+  ): void {
+    if (!(guard.cooldownMs && guard.cooldownMs > 0) || !context.senderJid) return;
+    this.cooldowns.set(
+      `${pluginName}:${command}:${context.senderJid}`,
+      now + guard.cooldownMs
+    );
+  }
+
+  private checkChatRateLimit(chatId: string, now: number): string | null {
+    if (!chatId) return null;
+    const windowMs = 5_000;
+    if (now >= this.nextChatCleanupAt) {
+      for (const [jid, timestamps] of this.chatExecutions) {
+        const recent = timestamps.filter((timestamp) => timestamp > now - windowMs);
+        if (recent.length) this.chatExecutions.set(jid, recent);
+        else this.chatExecutions.delete(jid);
+      }
+      this.nextChatCleanupAt = now + 60_000;
+    }
+
+    const recent = (this.chatExecutions.get(chatId) ?? [])
+      .filter((timestamp) => timestamp > now - windowMs);
+    if (recent.length >= 5) {
+      this.chatExecutions.set(chatId, recent);
+      return 'Terlalu banyak perintah di chat ini. Coba lagi dalam beberapa detik.';
+    }
+    recent.push(now);
+    this.chatExecutions.set(chatId, recent);
     return null;
   }
 

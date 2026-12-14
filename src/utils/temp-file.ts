@@ -1,72 +1,78 @@
-import fs from 'fs/promises';
-import fsSync from 'fs';
-import path from 'path';
-import crypto from 'crypto';
+import { randomUUID } from 'node:crypto';
+import { mkdir, open, readdir, stat, unlink } from 'node:fs/promises';
+import path from 'node:path';
 import { config } from '../config/index.js';
 import { logger } from './logger.js';
 
-/**
- * Memastikan direktori temp ada saat aplikasi mulai
- */
-export async function ensureTempDir(): Promise<void> {
-  if (!fsSync.existsSync(config.tempDir)) {
-    await fs.mkdir(config.tempDir, { recursive: true });
+export async function ensureTempDir(tempDirectory = config.tempDir): Promise<void> {
+  await mkdir(tempDirectory, { recursive: true });
+}
+
+export function createTempFilePath(
+  extension: string,
+  tempDirectory = config.tempDir
+): string {
+  const safeExtension = extension.replace(/^\./, '').replace(/[^a-zA-Z0-9]/g, '');
+  if (!safeExtension) throw new Error('Ekstensi file sementara tidak valid.');
+  return path.join(tempDirectory, `${randomUUID()}.${safeExtension}`);
+}
+
+export async function writeTempFile(
+  buffer: Buffer,
+  extension: string,
+  tempDirectory = config.tempDir
+): Promise<string> {
+  await ensureTempDir(tempDirectory);
+  const filePath = createTempFilePath(extension, tempDirectory);
+  const file = await open(filePath, 'wx', 0o600);
+  try {
+    await file.writeFile(buffer);
+    await file.close();
+    return filePath;
+  } catch (error) {
+    try {
+      await file.close();
+    } catch (closeError) {
+      logger.warn({ err: closeError, filePath }, 'Gagal menutup file sementara');
+    }
+    await deleteTempFile(filePath);
+    throw error;
   }
 }
 
-/**
- * Menghasilkan path acak untuk file sementara di folder temp
- */
-export function createTempFilePath(extension: string): string {
-  const ext = extension.startsWith('.') ? extension : `.${extension}`;
-  const randomName = `${Date.now()}_${crypto.randomBytes(4).toString('hex')}${ext}`;
-  return path.join(config.tempDir, randomName);
-}
-
-/**
- * Menulis Buffer ke file sementara dan mengembalikan path filenya
- */
-export async function writeTempFile(buffer: Buffer, extension: string): Promise<string> {
-  await ensureTempDir();
-  const filePath = createTempFilePath(extension);
-  await fs.writeFile(filePath, buffer);
-  return filePath;
-}
-
-/**
- * Menghapus file sementara dengan aman (tidak melempar error jika file tidak ada)
- */
 export async function deleteTempFile(filePath: string | null | undefined): Promise<void> {
   if (!filePath) return;
   try {
-    if (fsSync.existsSync(filePath)) {
-      await fs.unlink(filePath);
-    }
+    await unlink(filePath);
   } catch (err) {
-    logger.warn({ filePath, err }, 'Gagal menghapus file sementara');
+    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
+      logger.warn({ filePath, err }, 'Gagal menghapus file sementara');
+    }
   }
 }
 
-/**
- * Membersihkan file lama di folder temp jika ada sisa file dari sesi sebelumnya
- */
-export async function cleanupTempDir(): Promise<void> {
+export async function cleanupTempDir(
+  tempDirectory = config.tempDir,
+  now = Date.now()
+): Promise<void> {
   try {
-    await ensureTempDir();
-    const files = await fs.readdir(config.tempDir);
+    await ensureTempDir(tempDirectory);
+    const files = await readdir(tempDirectory, { withFileTypes: true });
     for (const file of files) {
-      const fullPath = path.join(config.tempDir, file);
+      if (!file.isFile()) continue;
+      const fullPath = path.join(tempDirectory, file.name);
       try {
-        const stats = await fs.stat(fullPath);
-        // Hapus file yang lebih tua dari 1 jam
-        if (Date.now() - stats.mtimeMs > 3600000) {
-          await fs.unlink(fullPath);
+        const stats = await stat(fullPath);
+        if (now - stats.mtimeMs > 15 * 60 * 1000) {
+          await unlink(fullPath);
         }
-      } catch {
-        // Abaikan jika gagal
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+          logger.warn({ err: error, filePath: fullPath }, 'Gagal membersihkan file sementara yatim');
+        }
       }
     }
   } catch (err) {
-    logger.warn({ err }, 'Gagal membersihkan direktori temp');
+    logger.warn({ err, tempDirectory }, 'Gagal membersihkan direktori temp');
   }
 }

@@ -25,7 +25,6 @@ import { StickerViewModel } from '../viewmodels/sticker.vm.js';
 import { FishingStore } from '../stores/fishing.store.js';
 import { AmongUsViewModel } from '../viewmodels/among-us.vm.js';
 import { PublicPriceViewModel } from '../viewmodels/public-price.vm.js';
-import { CitizenRefViewModel } from '../viewmodels/citizen-ref.vm.js';
 import { Connect4ViewModel } from '../viewmodels/connect4.vm.js';
 import { SuitViewModel } from '../viewmodels/suit.vm.js';
 import { AdventureViewModel } from '../viewmodels/adventure.vm.js';
@@ -375,45 +374,6 @@ function createPublicPriceViewModel(): PublicPriceViewModel {
   });
 }
 
-function createCitizenRefViewModel(): CitizenRefViewModel {
-  const detail = {
-    kind: 'detail' as const,
-    item: {
-      code: '62019',
-      level: 'kelompok' as const,
-      parent: '6201',
-      title: 'AKTIVITAS PEMROGRAMAN KOMPUTER LAINNYA',
-      description: 'Kegiatan pemrograman perangkat lunak.',
-    },
-    ancestors: [],
-    children: [],
-  };
-  return new CitizenRefViewModel({
-    validatePlate: async () => ({
-      valid: true,
-      plate: 'K 1234 AA',
-      prefix: 'K',
-      regionName: 'Kabupaten Kudus',
-      sourceInstrument: 'Perpol No. 7 Tahun 2021',
-      effectiveDate: '2021-05-05',
-    }),
-    getPassportFees: async () => [{
-      feeCode: 'passport_biasa_nonelektronik_5y',
-      category: 'passport',
-      item: 'Paspor Biasa Nonelektronik',
-      unit: 'per permohonan',
-      amountIdr: 350_000,
-      location: 'Lampiran III',
-      sourceInstrument: 'PP Nomor 45 Tahun 2024',
-      effectiveDate: '2024-12-17',
-      sourceUrl: 'https://example.test/pp45.pdf',
-    }],
-    searchKbli: async () => detail,
-    getKbliDetail: async () => detail,
-    formatRupiah: (amount) => `Rp ${amount}`,
-  });
-}
-
 const delay = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 
@@ -455,7 +415,6 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
     ),
     amongUsVM: new AmongUsViewModel(),
     publicPriceVM: createPublicPriceViewModel(),
-    citizenRefVM: createCitizenRefViewModel(),
     connect4VM: new Connect4ViewModel(),
     suitVM: new SuitViewModel(),
     adventureVM: new AdventureViewModel(
@@ -658,8 +617,71 @@ test('plugin manager enforces per-user and per-command cooldowns with injected t
   assert.equal((await dispatch('limited', 'user-a@s.whatsapp.net'))?.menuText, 'executed-4-limited');
 });
 
+test('plugin manager limits plugin executions to five per chat in a rolling five-second window', async (t) => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), 'bot-plugin-rate-limit-'));
+  let now = 1_000;
+  const manager = new PluginManager(directory, undefined, () => now);
+  const pluginPath = path.join(directory, 'rate-limit.plugin.ts');
+  const services = {} as PluginServices;
+  t.after(async () => {
+    await manager.stop();
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  await writeFile(pluginPath, `let executions = 0;
+    export default {
+      name: "rate-limit-test",
+      commands: ["first", "second"],
+      handle: async (context) => ({
+        isMenu: true,
+        menuText: "executed-" + (++executions) + "-" + context.command
+      })
+    };`);
+  await manager.start();
+
+  const dispatch = (command: string, chatId: string, senderJid: string) =>
+    manager.dispatch(command, {
+      chatId,
+      senderId: senderJid,
+      senderJid,
+      messageId: `${command}-${senderJid}`,
+      command,
+      args: [],
+      rawText: `.${command}`,
+    }, services);
+
+  const chatId = 'group@g.us';
+  for (let index = 0; index < 5; index++) {
+    const result = await dispatch(
+      index % 2 === 0 ? 'first' : 'second',
+      chatId,
+      `user-${index}@s.whatsapp.net`
+    );
+    assert.match(result?.menuText ?? '', /^executed-/);
+  }
+  assert.equal(
+    (await dispatch('first', chatId, 'user-6@s.whatsapp.net'))?.menuText,
+    'Terlalu banyak perintah di chat ini. Coba lagi dalam beberapa detik.'
+  );
+  assert.equal(
+    (await dispatch('first', 'another-group@g.us', 'user-6@s.whatsapp.net'))?.menuText,
+    'executed-6-first'
+  );
+
+  now += 5_000;
+  assert.equal(
+    (await dispatch('second', chatId, 'user-6@s.whatsapp.net'))?.menuText,
+    'executed-7-second'
+  );
+});
+
 test('built-in command plugins register metadata requirements and mandi works in private chats', async (t) => {
-  const manager = new PluginManager(path.resolve(process.cwd(), 'src', 'plugins'));
+  let timeOffset = 0;
+  const manager = new PluginManager(
+    path.resolve(process.cwd(), 'src', 'plugins'),
+    undefined,
+    () => Date.now() + timeOffset++ * 5_000
+  );
   t.after(() => manager.stop());
   const fishingDirectory = await mkdtemp(path.join(os.tmpdir(), 'fishing-plugin-test-'));
   t.after(() => rm(fishingDirectory, { recursive: true, force: true }));
@@ -764,9 +786,6 @@ test('built-in command plugins register metadata requirements and mandi works in
   ]) {
     assert.equal(commands.includes(command), true);
   }
-  for (const command of ['plat', 'cekplat', 'nopol', 'paspor', 'imigrasi', 'visa', 'kbli']) {
-    assert.equal(commands.includes(command), true);
-  }
   for (const command of ['c4', 'connect4', 'empatsebaris']) {
     assert.equal(commands.includes(command), true);
   }
@@ -791,8 +810,6 @@ test('built-in command plugins register metadata requirements and mandi works in
   for (const command of ['bola', 'klasemen', 'jadwalbola', 'skorbola']) {
     assert.equal(commands.includes(command), true);
   }
-  assert.equal(commands.includes('nik'), false);
-  assert.equal(commands.includes('ceknik'), false);
 
   const services = {
     stickerVM: new StickerViewModel(),
@@ -819,7 +836,6 @@ test('built-in command plugins register metadata requirements and mandi works in
     ),
     amongUsVM,
     publicPriceVM: createPublicPriceViewModel(),
-    citizenRefVM: createCitizenRefViewModel(),
     connect4VM,
     suitVM,
     adventureVM,
@@ -993,18 +1009,6 @@ test('built-in command plugins register metadata requirements and mandi works in
     args: [],
   }, services);
   assert.match(hetReply?.menuText || '', /Sumber: Refnusa/);
-  const plateReply = await manager.dispatch('plat', {
-    ...context,
-    command: 'plat',
-    args: ['K'],
-  }, services);
-  assert.match(plateReply?.menuText || '', /Kabupaten Kudus/);
-  const kbliReply = await manager.dispatch('kbli', {
-    ...context,
-    command: 'kbli',
-    args: ['62019'],
-  }, services);
-  assert.match(kbliReply?.menuText || '', /AKTIVITAS PEMROGRAMAN KOMPUTER LAINNYA/);
   const connect4HelpReply = await manager.dispatch('c4', {
     ...context,
     command: 'c4',

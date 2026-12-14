@@ -41,6 +41,44 @@ export interface WhatsAppConnectionHandle {
   stop: () => Promise<void>;
 }
 
+export interface SenderJidLookup {
+  remoteJid?: string | null;
+  remoteJidAlt?: string | null;
+  participant?: string | null;
+  participantAlt?: string | null;
+}
+
+export interface ResolvedSenderJids {
+  senderId: string;
+  alternateSenderId?: string;
+  participantJid: string;
+  dmJid?: string;
+}
+
+export function resolveSenderJids(
+  key: SenderJidLookup,
+  isGroup: boolean
+): ResolvedSenderJids {
+  const participantJid = key.participant ?? key.remoteJid ?? '';
+  const primaryJid = isGroup ? key.participant ?? '' : key.remoteJid ?? '';
+  const alternateJid = isGroup
+    ? key.participantAlt ?? undefined
+    : key.remoteJidAlt ?? undefined;
+  const phoneJid = [primaryJid, alternateJid]
+    .find((jid) => jid?.endsWith('@s.whatsapp.net'));
+  const senderId = phoneJid ?? (primaryJid || alternateJid || '');
+  const alternateSenderId = [primaryJid, alternateJid]
+    .find((jid) => Boolean(jid) && jid !== senderId);
+  const dmJid = [primaryJid, alternateJid]
+    .find((jid) => jid?.endsWith('@s.whatsapp.net'));
+  return {
+    senderId,
+    ...(alternateSenderId ? { alternateSenderId } : {}),
+    participantJid,
+    ...(dmJid ? { dmJid } : {}),
+  };
+}
+
 /**
  * Mengambil versi WhatsApp Web terbaru secara dinamis untuk mencegah error 405
  */
@@ -249,15 +287,9 @@ export function createWhatsAppConnection(
       if (stopped || runtime !== connectionRuntime || !msg.message) return;
 
       const chatId = msg.key.remoteJid || '';
-      const senderId = msg.key.participantAlt ?? msg.key.participant ?? msg.key.remoteJid ?? '';
-      const participantJid = msg.key.participant ?? msg.key.remoteJid ?? '';
-      const dmCandidate = participantJid.endsWith('@lid')
-        ? msg.key.participantAlt
-        : participantJid;
-      const dmJid = dmCandidate?.endsWith('@s.whatsapp.net') ? dmCandidate : undefined;
-      const alternateSenderId = msg.key.participantAlt
-        ? msg.key.participant ?? undefined
-        : undefined;
+      const isGroup = chatId.endsWith('@g.us');
+      const { senderId, alternateSenderId, participantJid, dmJid } =
+        resolveSenderJids(msg.key, isGroup);
       const messageId = msg.key.id || '';
 
       try {
@@ -369,7 +401,6 @@ export function createWhatsAppConnection(
           return;
         }
 
-        const isGroup = chatId.endsWith('@g.us');
         let isGroupAdmin = false;
         let isBotAdmin = false;
         if (

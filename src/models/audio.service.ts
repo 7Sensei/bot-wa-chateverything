@@ -3,6 +3,10 @@ import fs from 'fs/promises';
 import { writeTempFile, createTempFilePath, deleteTempFile } from '../utils/temp-file.js';
 import { logger } from '../utils/logger.js';
 import type { AudioEffect, AudioOptions } from './types.js';
+import {
+  assertMediaBufferSize,
+  isVideoOrGifBuffer,
+} from '../utils/media-limits.js';
 
 function getAudioEffectFilter(effect?: AudioEffect): string | null {
   switch (effect) {
@@ -42,6 +46,7 @@ export async function videoToMp3(
   input: Buffer | string,
   options?: AudioOptions
 ): Promise<Buffer> {
+  if (Buffer.isBuffer(input)) assertMediaBufferSize(input, 'video/GIF');
   let inputPath = '';
   let needDeleteInput = false;
   const outputPath = createTempFilePath('mp3');
@@ -100,6 +105,9 @@ export async function audioToVoiceNote(
   input: Buffer | string,
   options?: AudioOptions
 ): Promise<Buffer> {
+  if (Buffer.isBuffer(input)) {
+    assertMediaBufferSize(input, isVideoOrGifBuffer(input) ? 'video/GIF' : 'gambar/audio');
+  }
   let inputPath = '';
   let needDeleteInput = false;
   const outputPath = createTempFilePath('ogg');
@@ -164,6 +172,7 @@ export async function videoToStickerAudio(
   seconds: number,
   startSec = 0
 ): Promise<Buffer | null> {
+  if (Buffer.isBuffer(input)) assertMediaBufferSize(input, 'video/GIF');
   let inputPath = '';
   let needDeleteInput = false;
   const outputPath = createTempFilePath('ogg');

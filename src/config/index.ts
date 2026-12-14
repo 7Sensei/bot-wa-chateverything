@@ -44,7 +44,7 @@ export const config: BotConfig = {
   botPhoneNumber: (process.env.BOT_PHONE_NUMBER || '').replace(/[^0-9]/g, ''),
   maxImageSizeMB: Number(process.env.MAX_IMAGE_SIZE_MB) || 10,
   maxVideoSizeMB: Number(process.env.MAX_VIDEO_SIZE_MB) || 15,
-  maxAudioSizeMB: Number(process.env.MAX_AUDIO_SIZE_MB) || 25,
+  maxAudioSizeMB: Number(process.env.MAX_AUDIO_SIZE_MB) || 10,
   maxStickerVideoDurationSec: Number(process.env.MAX_STICKER_VIDEO_DURATION_SEC) || 10,
   stickerPackName: process.env.STICKER_PACK_NAME || 'Bot Stiker Termux',
   stickerAuthorName: process.env.STICKER_AUTHOR_NAME || 'Antigravity',

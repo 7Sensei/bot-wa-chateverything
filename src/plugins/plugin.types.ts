@@ -20,7 +20,6 @@ import type { CekGilaViewModel } from '../viewmodels/cek-gila.vm.js';
 import type { FishingViewModel } from '../viewmodels/fishing.vm.js';
 import type { AmongUsViewModel } from '../viewmodels/among-us.vm.js';
 import type { PublicPriceViewModel } from '../viewmodels/public-price.vm.js';
-import type { CitizenRefViewModel } from '../viewmodels/citizen-ref.vm.js';
 import type { Connect4ViewModel } from '../viewmodels/connect4.vm.js';
 import type { SuitViewModel } from '../viewmodels/suit.vm.js';
 import type { AdventureViewModel } from '../viewmodels/adventure.vm.js';
@@ -51,7 +50,6 @@ export interface PluginServices {
   fishingVM: FishingViewModel;
   amongUsVM: AmongUsViewModel;
   publicPriceVM: PublicPriceViewModel;
-  citizenRefVM: CitizenRefViewModel;
   connect4VM: Connect4ViewModel;
   suitVM: SuitViewModel;
   adventureVM: AdventureViewModel;

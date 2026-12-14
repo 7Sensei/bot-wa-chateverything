@@ -14,7 +14,6 @@ import { fishingStore, FishingStore } from '../stores/fishing.store.js';
 import { sessionStore } from '../stores/session.store.js';
 import { createStickerStore, type StickerStore } from '../stores/sticker.store.js';
 import { BmkgService, bmkgService } from '../models/bmkg.service.js';
-import { CitizenRefService, citizenRefService } from '../models/citizen-ref.service.js';
 import { CryptoService, cryptoService } from '../models/crypto.service.js';
 import { ExchangeRateService, exchangeRateService } from '../models/exchange-rate.service.js';
 import { FootballService, footballService } from '../models/football.service.js';
@@ -33,7 +32,6 @@ import { AudioViewModel } from '../viewmodels/audio.vm.js';
 import { AutoSholatViewModel } from '../viewmodels/auto-sholat.vm.js';
 import { BmkgViewModel } from '../viewmodels/bmkg.vm.js';
 import { CekGilaViewModel } from '../viewmodels/cek-gila.vm.js';
-import { CitizenRefViewModel } from '../viewmodels/citizen-ref.vm.js';
 import { ComedyViewModel } from '../viewmodels/comedy.vm.js';
 import { Connect4ViewModel } from '../viewmodels/connect4.vm.js';
 import { CryptoViewModel } from '../viewmodels/crypto.vm.js';
@@ -88,7 +86,6 @@ export interface BotContainerServices {
   bmkgService: BmkgService;
   islamService: IslamService;
   publicPriceService: PublicPriceService;
-  citizenRefService: CitizenRefService;
   wageService: WageService;
   postalCodeService: PostalCodeService;
   holidayService: HolidayService;
@@ -107,7 +104,6 @@ export interface BotContainerViewModels {
   autoSholatVM: AutoSholatViewModel;
   bmkgVM: BmkgViewModel;
   cekGilaVM: CekGilaViewModel;
-  citizenRefVM: CitizenRefViewModel;
   comedyVM: ComedyViewModel;
   connect4VM: Connect4ViewModel;
   cryptoVM: CryptoViewModel;
@@ -195,7 +191,6 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
     bmkgService: options.services?.bmkgService ?? bmkgService,
     islamService: options.services?.islamService ?? islamService,
     publicPriceService: options.services?.publicPriceService ?? publicPriceService,
-    citizenRefService: options.services?.citizenRefService ?? citizenRefService,
     wageService: options.services?.wageService ?? wageService,
     postalCodeService: options.services?.postalCodeService ?? postalCodeService,
     holidayService: options.services?.holidayService ?? holidayService,
@@ -245,8 +240,6 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
       new BmkgViewModel(services.bmkgService)),
     cekGilaVM: getViewModel('cekGilaVM', () =>
       new CekGilaViewModel()),
-    citizenRefVM: getViewModel('citizenRefVM', () =>
-      new CitizenRefViewModel(services.citizenRefService)),
     comedyVM: getViewModel('comedyVM', () =>
       new ComedyViewModel()),
     connect4VM: getViewModel('connect4VM', () => new Connect4ViewModel(
@@ -350,7 +343,6 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
     viewModels.cekGilaVM,
     viewModels.fishingVM,
     viewModels.publicPriceVM,
-    viewModels.citizenRefVM,
     viewModels.adventureVM,
     viewModels.funCheckVM,
     viewModels.footballVM
