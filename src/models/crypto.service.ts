@@ -1,3 +1,5 @@
+import { HttpJsonCache, HttpRequestError } from '../utils/http-cache.js';
+
 const COINPAPRIKA_BASE_URL = 'https://api.coinpaprika.com/v1';
 const CACHE_TTL_MS = 2 * 60 * 1000;
 
@@ -44,11 +46,6 @@ export class CryptoServiceError extends Error {
   }
 }
 
-interface CachedValue<T> {
-  value: T;
-  expiresAt: number;
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -62,32 +59,24 @@ function normalizeSymbol(input: string): string {
 }
 
 export class CryptoService {
-  private readonly fetcher: typeof fetch;
-  private readonly now: () => number;
-  private readonly symbolIds = new Map<string, string>();
-  private readonly tickerCache = new Map<string, CachedValue<CryptoTickerPrice>>();
-  private readonly conversionCache = new Map<string, CachedValue<number>>();
+  private readonly httpCache: HttpJsonCache;
 
   constructor({ fetcher = fetch, now = Date.now }: CryptoServiceOptions = {}) {
-    this.fetcher = fetcher;
-    this.now = now;
+    this.httpCache = new HttpJsonCache({ fetcher, now });
   }
 
   async getTickerPrice(symbolInput: string): Promise<CryptoTickerPrice> {
     const symbol = normalizeSymbol(symbolInput);
-    const cached = this.getCached(this.tickerCache, symbol);
-    if (cached) return cached;
-
-    const coinId = await this.resolveCoinId(symbol);
-    const [tickerPayload, idrPayload] = await Promise.all([
-      this.requestJson(`${COINPAPRIKA_BASE_URL}/tickers/${encodeURIComponent(coinId)}`, symbol),
-      this.requestJson(this.getConverterUrl(coinId, 'idr-indonesian-rupiah', 1), symbol),
-    ]);
-    const ticker = this.parseTicker(tickerPayload, symbol);
-    const idrPrice = this.parseConversion(idrPayload);
-    const result = { ...ticker, idrPrice };
-    this.setCached(this.tickerCache, symbol, result);
-    return result;
+    return this.httpCache.getOrLoad(`ticker:${symbol}`, CACHE_TTL_MS, async () => {
+      const coinId = await this.resolveCoinId(symbol);
+      const [tickerPayload, idrPayload] = await Promise.all([
+        this.requestJson(`${COINPAPRIKA_BASE_URL}/tickers/${encodeURIComponent(coinId)}`, symbol),
+        this.requestJson(this.getConverterUrl(coinId, 'idr-indonesian-rupiah', 1), symbol),
+      ]);
+      const ticker = this.parseTicker(tickerPayload, symbol);
+      const idrPrice = this.parseConversion(idrPayload);
+      return { ...ticker, idrPrice };
+    });
   }
 
   async convertCrypto(amount: number, fromInput: string, toInput: string): Promise<number> {
@@ -98,20 +87,17 @@ export class CryptoService {
     const fromSymbol = normalizeSymbol(fromInput);
     const toSymbol = normalizeSymbol(toInput);
     const cacheKey = `${amount}:${fromSymbol}:${toSymbol}`;
-    const cached = this.getCached(this.conversionCache, cacheKey);
-    if (cached !== undefined) return cached;
-
-    const [fromId, toId] = await Promise.all([
-      this.resolveCoinId(fromSymbol),
-      this.resolveCoinId(toSymbol),
-    ]);
-    const payload = await this.requestJson(
-      this.getConverterUrl(fromId, toId, amount),
-      `${fromSymbol} ke ${toSymbol}`
-    );
-    const convertedAmount = this.parseConversion(payload);
-    this.setCached(this.conversionCache, cacheKey, convertedAmount);
-    return convertedAmount;
+    return this.httpCache.getOrLoad(`conversion:${cacheKey}`, CACHE_TTL_MS, async () => {
+      const [fromId, toId] = await Promise.all([
+        this.resolveCoinId(fromSymbol),
+        this.resolveCoinId(toSymbol),
+      ]);
+      const payload = await this.requestJson(
+        this.getConverterUrl(fromId, toId, amount),
+        `${fromSymbol} ke ${toSymbol}`
+      );
+      return this.parseConversion(payload);
+    });
   }
 
   private async resolveCoinId(symbol: string): Promise<string> {
@@ -120,54 +106,54 @@ export class CryptoService {
       : undefined;
     if (knownId) return knownId;
 
-    const cachedId = this.symbolIds.get(symbol);
-    if (cachedId) return cachedId;
+    return this.httpCache.getOrLoad(`coin-id:${symbol}`, Number.POSITIVE_INFINITY, async () => {
+      const url = new URL(`${COINPAPRIKA_BASE_URL}/search`);
+      url.searchParams.set('q', symbol);
+      url.searchParams.set('c', 'currencies');
+      url.searchParams.set('limit', '5');
+      const payload = await this.requestJson(url.toString(), symbol);
+      if (!isRecord(payload) || !Array.isArray(payload.currencies)) {
+        throw new Error('Respons pencarian CoinPaprika tidak memiliki format yang dikenali.');
+      }
 
-    const url = new URL(`${COINPAPRIKA_BASE_URL}/search`);
-    url.searchParams.set('q', symbol);
-    url.searchParams.set('c', 'currencies');
-    url.searchParams.set('limit', '5');
-    const payload = await this.requestJson(url.toString(), symbol);
-    if (!isRecord(payload) || !Array.isArray(payload.currencies)) {
-      throw new Error('Respons pencarian CoinPaprika tidak memiliki format yang dikenali.');
-    }
-
-    const match = payload.currencies.find((currency: unknown) =>
-      isRecord(currency) &&
-      typeof currency.symbol === 'string' &&
-      currency.symbol.toUpperCase() === symbol &&
-      typeof currency.id === 'string' &&
-      currency.id.length > 0
-    );
-    if (!isRecord(match) || typeof match.id !== 'string') {
-      throw new CryptoServiceError(
-        'not-found',
-        `Aset dengan simbol ${symbol} tidak ditemukan di CoinPaprika.`
+      const match = payload.currencies.find((currency: unknown) =>
+        isRecord(currency) &&
+        typeof currency.symbol === 'string' &&
+        currency.symbol.toUpperCase() === symbol &&
+        typeof currency.id === 'string' &&
+        currency.id.length > 0
       );
-    }
-
-    this.symbolIds.set(symbol, match.id);
-    return match.id;
+      if (!isRecord(match) || typeof match.id !== 'string') {
+        throw new CryptoServiceError(
+          'not-found',
+          `Aset dengan simbol ${symbol} tidak ditemukan di CoinPaprika.`
+        );
+      }
+      return match.id;
+    });
   }
 
   private async requestJson(url: string, asset: string): Promise<unknown> {
-    const response = await this.fetcher(url, { signal: AbortSignal.timeout(10_000) });
-    if (response.status === 429) {
-      throw new CryptoServiceError(
-        'rate-limit',
-        'CoinPaprika membatasi permintaan. Coba lagi beberapa saat lagi.'
-      );
+    try {
+      return await this.httpCache.getJson(url);
+    } catch (error) {
+      if (error instanceof HttpRequestError && error.status === 429) {
+        throw new CryptoServiceError(
+          'rate-limit',
+          'CoinPaprika membatasi permintaan. Coba lagi beberapa saat lagi.'
+        );
+      }
+      if (error instanceof HttpRequestError && error.status === 404) {
+        throw new CryptoServiceError(
+          'not-found',
+          `Aset ${asset} tidak ditemukan di CoinPaprika.`
+        );
+      }
+      if (error instanceof HttpRequestError && error.status !== undefined) {
+        throw new Error(`CoinPaprika merespons HTTP ${error.status}.`, { cause: error });
+      }
+      throw error;
     }
-    if (response.status === 404) {
-      throw new CryptoServiceError(
-        'not-found',
-        `Aset ${asset} tidak ditemukan di CoinPaprika.`
-      );
-    }
-    if (!response.ok) {
-      throw new Error(`CoinPaprika merespons HTTP ${response.status}.`);
-    }
-    return response.json() as Promise<unknown>;
   }
 
   private getConverterUrl(baseId: string, quoteId: string, amount: number): string {
@@ -215,19 +201,6 @@ export class CryptoService {
     return payload.price;
   }
 
-  private getCached<T>(cache: Map<string, CachedValue<T>>, key: string): T | undefined {
-    const cached = cache.get(key);
-    if (!cached) return undefined;
-    if (cached.expiresAt <= this.now()) {
-      cache.delete(key);
-      return undefined;
-    }
-    return cached.value;
-  }
-
-  private setCached<T>(cache: Map<string, CachedValue<T>>, key: string, value: T): void {
-    cache.set(key, { value, expiresAt: this.now() + CACHE_TTL_MS });
-  }
 }
 
 export const cryptoService = new CryptoService();

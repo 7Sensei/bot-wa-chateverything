@@ -1,4 +1,5 @@
 import { config } from '../config/index.js';
+import { HttpJsonCache } from '../utils/http-cache.js';
 
 const API_BASE_URL = 'https://developers.freefirecommunity.com/api/v1';
 const USER_AGENT = 'StickeraudioCompanion/1.0 (+https://github.com/7Sensei)';
@@ -115,11 +116,6 @@ export interface FreeFireWishlistItem {
 }
 
 export type FreeFireCraftlandMap = Record<string, unknown>;
-
-interface CacheEntry {
-  value: unknown;
-  expiresAt: number;
-}
 
 const API_ERROR_MESSAGES: Record<FreeFireApiErrorCode, string> = {
   AUTH_001: 'FREEFIRE_API_KEY belum diisi. Tambahkan API key dari https://developers.freefirecommunity.com ke file .env.',
@@ -365,10 +361,7 @@ export class FreeFireServiceError extends Error {
 
 export class FreeFireService {
   private readonly apiKey: string;
-  private readonly fetcher: typeof fetch;
-  private readonly now: () => number;
-  private readonly cache = new Map<string, CacheEntry>();
-  private readonly pending = new Map<string, Promise<unknown>>();
+  private readonly httpCache: HttpJsonCache;
 
   constructor({
     apiKey = config.freefireApiKey,
@@ -376,8 +369,7 @@ export class FreeFireService {
     now = Date.now,
   }: FreeFireServiceOptions = {}) {
     this.apiKey = apiKey.trim();
-    this.fetcher = fetcher;
-    this.now = now;
+    this.httpCache = new HttpJsonCache({ fetcher, now });
   }
 
   async getPlayerInfo(
@@ -485,57 +477,55 @@ export class FreeFireService {
       url.searchParams.set(key, value);
     }
     const requestUrl = url.toString();
-    return this.cached(requestUrl, ttlMs, async () => {
-      let response: Response;
-      try {
-        response = await this.fetcher(requestUrl, {
-          headers: {
-            Accept: 'application/json',
-            'x-api-key': this.apiKey,
-            'User-Agent': USER_AGENT,
-          },
-          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-        });
-      } catch (error) {
+    return this.httpCache.getOrLoad(requestUrl, ttlMs, () =>
+      this.httpCache.request(requestUrl, {
+        timeoutMs: REQUEST_TIMEOUT_MS,
+        headers: {
+          Accept: 'application/json',
+          'x-api-key': this.apiKey,
+          'User-Agent': USER_AGENT,
+        },
+      }, async (response) => {
+        let payload: unknown = null;
+        try {
+          payload = await response.json() as unknown;
+        } catch {
+          if (response.ok) {
+            throw new FreeFireServiceError(
+              'invalid-response',
+              'Respons Free Fire Community API bukan JSON yang valid.'
+            );
+          }
+        }
+
+        const apiCode = this.readApiErrorCode(payload);
+        if (apiCode) {
+          throw this.apiError(apiCode, response, payload);
+        }
+        if (!response.ok) {
+          throw this.httpError(response, payload);
+        }
+        if (!isRecord(payload) && !Array.isArray(payload)) {
+          throw new FreeFireServiceError(
+            'invalid-response',
+            'Format respons Free Fire Community API tidak dikenali.'
+          );
+        }
+        const root = asRecord(payload);
+        if (root.success === false) {
+          const message = asString(root.message) || asString(root.error) ||
+            'Free Fire Community API menolak permintaan tanpa kode error.';
+          throw new FreeFireServiceError('api-error', message);
+        }
+        return payload;
+      }).catch((error: unknown) => {
+        if (error instanceof FreeFireServiceError) throw error;
         throw new FreeFireServiceError(
           'network-error',
           'Tidak dapat menghubungi Free Fire Community API. Periksa koneksi lalu coba lagi.'
         );
-      }
-
-      let payload: unknown = null;
-      try {
-        payload = await response.json() as unknown;
-      } catch (error) {
-        if (response.ok) {
-          throw new FreeFireServiceError(
-            'invalid-response',
-            'Respons Free Fire Community API bukan JSON yang valid.'
-          );
-        }
-      }
-
-      const apiCode = this.readApiErrorCode(payload);
-      if (apiCode) {
-        throw this.apiError(apiCode, response, payload);
-      }
-      if (!response.ok) {
-        throw this.httpError(response, payload);
-      }
-      if (!isRecord(payload) && !Array.isArray(payload)) {
-        throw new FreeFireServiceError(
-          'invalid-response',
-          'Format respons Free Fire Community API tidak dikenali.'
-        );
-      }
-      const root = asRecord(payload);
-      if (root.success === false) {
-        const message = asString(root.message) || asString(root.error) ||
-          'Free Fire Community API menolak permintaan tanpa kode error.';
-        throw new FreeFireServiceError('api-error', message);
-      }
-      return payload;
-    });
+      })
+    );
   }
 
   private readApiErrorCode(payload: unknown): FreeFireApiErrorCode | null {
@@ -606,22 +596,6 @@ export class FreeFireService {
     );
   }
 
-  private async cached<T>(key: string, ttlMs: number, load: () => Promise<T>): Promise<T> {
-    const entry = this.cache.get(key);
-    if (entry && entry.expiresAt > this.now()) return entry.value as T;
-    if (entry) this.cache.delete(key);
-    const pending = this.pending.get(key);
-    if (pending) return pending as Promise<T>;
-
-    const promise = load()
-      .then((value) => {
-        this.cache.set(key, { value, expiresAt: this.now() + ttlMs });
-        return value;
-      })
-      .finally(() => this.pending.delete(key));
-    this.pending.set(key, promise);
-    return promise;
-  }
 }
 
 export const freeFireService = new FreeFireService();

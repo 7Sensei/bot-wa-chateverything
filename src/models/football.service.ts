@@ -1,3 +1,5 @@
+import { HttpJsonCache, HttpRequestError } from '../utils/http-cache.js';
+
 const ESPN_SITE_API = 'https://site.api.espn.com/apis/site/v2/sports/soccer';
 const ESPN_V2_API = 'https://site.api.espn.com/apis/v2/sports/soccer';
 const SCOREBOARD_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -123,11 +125,6 @@ export class FootballServiceError extends Error {
     super(message, options);
     this.name = 'FootballServiceError';
   }
-}
-
-interface CacheEntry<T> {
-  value: T;
-  expiresAt: number;
 }
 
 type JsonRecord = Record<string, unknown>;
@@ -316,16 +313,11 @@ function parseScoreboard(payload: unknown, league: FootballLeague): FootballScor
 }
 
 export class FootballService {
-  private readonly fetcher: typeof fetch;
-  private readonly now: () => number;
+  private readonly httpCache: HttpJsonCache;
   private readonly timeoutMs: number;
-  private readonly scoreboardCache = new Map<string, CacheEntry<FootballScoreboard>>();
-  private readonly standingsCache = new Map<string, CacheEntry<FootballStandings>>();
-  private readonly pending = new Map<string, Promise<unknown>>();
 
   constructor(options: FootballServiceOptions = {}) {
-    this.fetcher = options.fetcher || fetch;
-    this.now = options.now || Date.now;
+    this.httpCache = new HttpJsonCache({ fetcher: options.fetcher, now: options.now });
     this.timeoutMs = options.timeoutMs ?? REQUEST_TIMEOUT_MS;
   }
 
@@ -342,16 +334,11 @@ export class FootballService {
 
   async getStandings(leagueQuery: string): Promise<FootballStandings> {
     const league = this.resolveLeague(leagueQuery);
-    const cached = this.getCached(this.standingsCache, league.slug);
-    if (cached) return cached;
-
-    return this.fetchCached(
-      `standings:${league.slug}`,
-      this.standingsCache,
-      league.slug,
-      STANDINGS_CACHE_TTL_MS,
-      `${ESPN_V2_API}/${league.slug}/standings`,
-      (payload) => parseStandings(payload, league)
+    return this.httpCache.getOrLoad(`standings:${league.slug}`, STANDINGS_CACHE_TTL_MS, async () =>
+      parseStandings(
+        await this.getJson(`${ESPN_V2_API}/${league.slug}/standings`),
+        league
+      )
     );
   }
 
@@ -364,72 +351,38 @@ export class FootballService {
       throw new FootballServiceError('bad-request', 'Tanggal pertandingan harus berformat YYYYMMDD.');
     }
     const cacheKey = `${league.slug}:${dateYYYYMMDD || 'current'}`;
-    const cached = this.getCached(this.scoreboardCache, cacheKey);
-    if (cached) return cached;
     const url = new URL(`${ESPN_SITE_API}/${league.slug}/scoreboard`);
     if (dateYYYYMMDD) url.searchParams.set('dates', dateYYYYMMDD);
 
-    return this.fetchCached(
-      `scoreboard:${cacheKey}`,
-      this.scoreboardCache,
-      cacheKey,
-      SCOREBOARD_CACHE_TTL_MS,
-      url.toString(),
-      (payload) => parseScoreboard(payload, league)
+    return this.httpCache.getOrLoad(`scoreboard:${cacheKey}`, SCOREBOARD_CACHE_TTL_MS, async () =>
+      parseScoreboard(await this.getJson(url.toString()), league)
     );
   }
 
-  private getCached<T>(cache: Map<string, CacheEntry<T>>, key: string): T | undefined {
-    const cached = cache.get(key);
-    if (!cached) return undefined;
-    if (cached.expiresAt <= this.now()) {
-      cache.delete(key);
-      return undefined;
-    }
-    return cached.value;
-  }
-
-  private async fetchCached<T>(
-    pendingKey: string,
-    cache: Map<string, CacheEntry<T>>,
-    cacheKey: string,
-    ttlMs: number,
-    url: string,
-    parse: (payload: unknown) => T
-  ): Promise<T> {
-    const pending = this.pending.get(pendingKey);
-    if (pending) return pending as Promise<T>;
-
-    const request = this.getJson(url)
-      .then(parse)
-      .then((value) => {
-        cache.set(cacheKey, { value, expiresAt: this.now() + ttlMs });
-        return value;
-      })
-      .finally(() => {
-        this.pending.delete(pendingKey);
-      });
-    this.pending.set(pendingKey, request);
-    return request;
-  }
-
   private async getJson(url: string): Promise<unknown> {
-    let response: Response;
     try {
-      response = await this.fetcher(url, { signal: AbortSignal.timeout(this.timeoutMs) });
+      return await this.httpCache.getJson(url, { timeoutMs: this.timeoutMs });
     } catch (error) {
-      const isTimeout = error instanceof Error && error.name === 'TimeoutError';
-      throw new FootballServiceError(
-        'network-error',
-        isTimeout
-          ? 'Permintaan ke ESPN terlalu lama (timeout). Coba lagi nanti.'
-          : 'Tidak dapat terhubung ke ESPN Soccer. Periksa koneksi lalu coba lagi.',
-        { cause: error }
-      );
-    }
-
-    if (!response.ok) {
-      const status = response.status;
+      if (error instanceof FootballServiceError) throw error;
+      if (!(error instanceof HttpRequestError)) throw error;
+      if (error.kind === 'timeout' || error.kind === 'network') {
+        throw new FootballServiceError(
+          'network-error',
+          error.kind === 'timeout'
+            ? 'Permintaan ke ESPN terlalu lama (timeout). Coba lagi nanti.'
+            : 'Tidak dapat terhubung ke ESPN Soccer. Periksa koneksi lalu coba lagi.',
+          { cause: error }
+        );
+      }
+      if (error.kind === 'invalid-json') {
+        throw new FootballServiceError(
+          'invalid-response',
+          'ESPN mengirim respons yang bukan JSON valid.',
+          { cause: error }
+        );
+      }
+      const status = error.status;
+      if (status === undefined) throw error;
       if (status === 400) {
         throw new FootballServiceError('bad-request', 'ESPN menolak format permintaan data sepak bola.');
       }
@@ -443,16 +396,6 @@ export class FootballService {
         throw new FootballServiceError('server-error', 'Layanan ESPN sedang bermasalah. Coba lagi nanti.');
       }
       throw new FootballServiceError('http-error', `ESPN merespons HTTP ${status}.`);
-    }
-
-    try {
-      return await response.json() as unknown;
-    } catch (error) {
-      throw new FootballServiceError(
-        'invalid-response',
-        'ESPN mengirim respons yang bukan JSON valid.',
-        { cause: error }
-      );
     }
   }
 }

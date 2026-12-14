@@ -1,3 +1,5 @@
+import { HttpJsonCache } from '../utils/http-cache.js';
+
 const API_BASE_URL = 'https://refnusa.dev/v1';
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -81,11 +83,6 @@ export class CitizenRefServiceError extends Error {
   }
 }
 
-interface CacheEntry {
-  value: unknown;
-  expiresAt: number;
-}
-
 const KBLI_CODE_PATTERN = /^(?:[A-Ua-u]|\d{2,5})$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -160,14 +157,10 @@ function parsePassportFee(value: unknown): PassportFee {
 }
 
 export class CitizenRefService {
-  private readonly fetcher: typeof fetch;
-  private readonly now: () => number;
-  private readonly cache = new Map<string, CacheEntry>();
-  private readonly pending = new Map<string, Promise<unknown>>();
+  private readonly httpCache: HttpJsonCache;
 
   constructor(options: CitizenRefServiceOptions = {}) {
-    this.fetcher = options.fetcher || fetch;
-    this.now = options.now || Date.now;
+    this.httpCache = new HttpJsonCache({ fetcher: options.fetcher, now: options.now });
   }
 
   formatRupiah(amountIdr: number): string {
@@ -273,32 +266,31 @@ export class CitizenRefService {
   }
 
   private async getJson(url: string): Promise<unknown> {
-    return this.cached(`request:${url}`, async () => {
-      let response: Response;
-      try {
-        response = await this.fetcher(url, {
-          method: 'GET',
-          headers: { Accept: 'application/json' },
-          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-        });
-      } catch (error) {
+    return this.httpCache.getOrLoad(`request:${url}`, CACHE_TTL_MS, () =>
+      this.httpCache.request(url, {
+        method: 'GET',
+        timeoutMs: REQUEST_TIMEOUT_MS,
+        headers: { Accept: 'application/json' },
+      }, async (response) => {
+        if (!response.ok) throw this.httpError(response);
+        try {
+          return await response.json() as unknown;
+        } catch (error) {
+          throw new CitizenRefServiceError(
+            'invalid-response',
+            'Respons JSON dari Refnusa API tidak dapat dibaca.',
+            { cause: error }
+          );
+        }
+      }).catch((error: unknown) => {
+        if (error instanceof CitizenRefServiceError) throw error;
         throw new CitizenRefServiceError(
           'network-error',
           'Tidak dapat menghubungi Refnusa API. Periksa koneksi lalu coba lagi.',
           { cause: error }
         );
-      }
-      if (!response.ok) throw this.httpError(response);
-      try {
-        return await response.json() as unknown;
-      } catch (error) {
-        throw new CitizenRefServiceError(
-          'invalid-response',
-          'Respons JSON dari Refnusa API tidak dapat dibaca.',
-          { cause: error }
-        );
-      }
-    });
+      })
+    );
   }
 
   private httpError(response: Response): CitizenRefServiceError {
@@ -322,22 +314,6 @@ export class CitizenRefService {
     return new CitizenRefServiceError('server-error', `Refnusa API merespons HTTP ${response.status}.`);
   }
 
-  private async cached<T>(key: string, load: () => Promise<T>): Promise<T> {
-    const cached = this.cache.get(key);
-    if (cached && cached.expiresAt > this.now()) return cached.value as T;
-    if (cached) this.cache.delete(key);
-    const pending = this.pending.get(key);
-    if (pending) return pending as Promise<T>;
-
-    const promise = load()
-      .then((value) => {
-        this.cache.set(key, { value, expiresAt: this.now() + CACHE_TTL_MS });
-        return value;
-      })
-      .finally(() => this.pending.delete(key));
-    this.pending.set(key, promise);
-    return promise;
-  }
 }
 
 export const citizenRefService = new CitizenRefService();

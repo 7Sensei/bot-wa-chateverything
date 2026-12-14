@@ -1,5 +1,7 @@
 const PRIMARY_API_URL = 'https://app.opica.id/api-libur/api';
 const FALLBACK_API_URL = 'https://devs.web.id/api/libur';
+import { HttpJsonCache } from '../utils/http-cache.js';
+
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
 export type HolidayType = 'libur_nasional' | 'cuti_bersama';
@@ -33,11 +35,6 @@ export interface NationalObservance {
 export interface HolidayServiceOptions {
   fetcher?: typeof fetch;
   now?: () => number;
-}
-
-interface CachedValue {
-  value: unknown;
-  expiresAt: number;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -153,12 +150,11 @@ export class HolidayServiceError extends Error {
 }
 
 export class HolidayService {
-  private readonly fetcher: typeof fetch;
+  private readonly httpCache: HttpJsonCache;
   private readonly now: () => number;
-  private readonly cache = new Map<string, CachedValue>();
 
   constructor({ fetcher = fetch, now = Date.now }: HolidayServiceOptions = {}) {
-    this.fetcher = fetcher;
+    this.httpCache = new HttpJsonCache({ fetcher, now });
     this.now = now;
   }
 
@@ -295,40 +291,39 @@ export class HolidayService {
   }
 
   private async requestJson(url: string, sourceName: string): Promise<unknown> {
-    let response: Response;
-    try {
-      response = await this.fetcher(url, {
-        headers: { Accept: 'application/json' },
-        signal: AbortSignal.timeout(10_000),
-      });
-    } catch (error) {
+    return this.httpCache.request(url, {
+      timeoutMs: 10_000,
+      headers: { Accept: 'application/json' },
+    }, async (response) => {
+      if (!response.ok) {
+        if (response.status === 400) {
+          throw new HolidayServiceError('bad-request', `Parameter permintaan ke ${sourceName} tidak valid (HTTP 400).`);
+        }
+        if (response.status === 404) {
+          throw new HolidayServiceError('not-found', `Data tidak ditemukan di ${sourceName} (HTTP 404).`);
+        }
+        if (response.status >= 500) {
+          throw new HolidayServiceError('server-error', `Server ${sourceName} sedang bermasalah (HTTP ${response.status}).`);
+        }
+        throw new HolidayServiceError('server-error', `${sourceName} merespons HTTP ${response.status}.`);
+      }
+      try {
+        return await response.json() as unknown;
+      } catch (error) {
+        throw new HolidayServiceError(
+          'invalid-response',
+          `Respons JSON dari ${sourceName} tidak dapat dibaca.`,
+          { cause: error }
+        );
+      }
+    }).catch((error: unknown) => {
+      if (error instanceof HolidayServiceError) throw error;
       throw new HolidayServiceError(
         'network-error',
         `Tidak dapat menghubungi ${sourceName}. Periksa koneksi lalu coba lagi.`,
         { cause: error }
       );
-    }
-    if (!response.ok) {
-      if (response.status === 400) {
-        throw new HolidayServiceError('bad-request', `Parameter permintaan ke ${sourceName} tidak valid (HTTP 400).`);
-      }
-      if (response.status === 404) {
-        throw new HolidayServiceError('not-found', `Data tidak ditemukan di ${sourceName} (HTTP 404).`);
-      }
-      if (response.status >= 500) {
-        throw new HolidayServiceError('server-error', `Server ${sourceName} sedang bermasalah (HTTP ${response.status}).`);
-      }
-      throw new HolidayServiceError('server-error', `${sourceName} merespons HTTP ${response.status}.`);
-    }
-    try {
-      return await response.json() as unknown;
-    } catch (error) {
-      throw new HolidayServiceError(
-        'invalid-response',
-        `Respons JSON dari ${sourceName} tidak dapat dibaca.`,
-        { cause: error }
-      );
-    }
+    });
   }
 
   private validateYear(year: number): void {
@@ -352,12 +347,7 @@ export class HolidayService {
   }
 
   private async cached<T>(key: string, load: () => Promise<T>): Promise<T> {
-    const cached = this.cache.get(key);
-    if (cached && cached.expiresAt > this.now()) return cached.value as T;
-    if (cached) this.cache.delete(key);
-    const value = await load();
-    this.cache.set(key, { value, expiresAt: this.now() + CACHE_TTL_MS });
-    return value;
+    return this.httpCache.getOrLoad(key, CACHE_TTL_MS, load);
   }
 
   private errorMessage(error: unknown): string {

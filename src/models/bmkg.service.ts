@@ -2,6 +2,8 @@ const EARTHQUAKE_BASE_URL = 'https://data.bmkg.go.id/DataMKG/TEWS';
 const REGION_BASE_URL = 'https://devs.web.id/api/wilayah';
 const WEATHER_URL = 'https://api.bmkg.go.id/publik/prakiraan-cuaca';
 const WARNING_URL = 'https://www.bmkg.go.id/alerts/nowcast/id';
+import { HttpJsonCache, HttpRequestError } from '../utils/http-cache.js';
+
 const REGION_CACHE_TTL = 24 * 60 * 60 * 1000;
 const WEATHER_CACHE_TTL = 30 * 60 * 1000;
 const EARTHQUAKE_CACHE_TTL = 5 * 60 * 1000;
@@ -55,11 +57,6 @@ export interface WeatherWarning {
 export interface BmkgServiceOptions {
   fetcher?: typeof fetch;
   now?: () => number;
-}
-
-interface CacheEntry {
-  value: unknown;
-  expiresAt: number;
 }
 
 interface Region {
@@ -239,14 +236,10 @@ async function forEachLimit<T, R>(
 }
 
 export class BmkgService {
-  private readonly fetcher: typeof fetch;
-  private readonly now: () => number;
-  private readonly cache = new Map<string, CacheEntry>();
-  private readonly pending = new Map<string, Promise<unknown>>();
+  private readonly httpCache: HttpJsonCache;
 
   constructor({ fetcher = fetch, now = Date.now }: BmkgServiceOptions = {}) {
-    this.fetcher = fetcher;
-    this.now = now;
+    this.httpCache = new HttpJsonCache({ fetcher, now });
   }
 
   async getLatestEarthquake(): Promise<Earthquake> {
@@ -431,38 +424,44 @@ export class BmkgService {
   }
 
   private async getJson(url: string, ttl: number): Promise<unknown> {
-    return this.cached(`json:${url}`, ttl, async () => {
-      const response = await this.request(url);
-      if (!response.ok) throw this.httpError(response.status);
-      try {
-        return await response.json() as unknown;
-      } catch (error) {
-        throw new BmkgServiceError('invalid-response', 'Respons JSON dari BMKG/data wilayah tidak dapat dibaca.', { cause: error });
-      }
-    });
+    try {
+      return await this.httpCache.getJson(url, {
+        ttlMs: ttl,
+        cacheKey: `json:${url}`,
+        timeoutMs: REQUEST_TIMEOUT_MS,
+        headers: { Accept: 'application/json, application/rss+xml, application/xml, text/xml' },
+      });
+    } catch (error) {
+      throw this.mapRequestError(error, 'Respons JSON dari BMKG/data wilayah tidak dapat dibaca.');
+    }
   }
 
   private async getText(url: string, ttl: number): Promise<string> {
-    return this.cached(`text:${url}`, ttl, async () => {
-      const response = await this.request(url);
-      if (!response.ok) throw this.httpError(response.status);
-      return response.text();
-    });
-  }
-
-  private async request(url: string): Promise<Response> {
     try {
-      return await this.fetcher(url, {
+      return await this.httpCache.getText(url, {
+        ttlMs: ttl,
+        cacheKey: `text:${url}`,
+        timeoutMs: REQUEST_TIMEOUT_MS,
         headers: { Accept: 'application/json, application/rss+xml, application/xml, text/xml' },
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
     } catch (error) {
-      throw new BmkgServiceError(
-        'network-error',
-        'Tidak dapat menghubungi layanan BMKG atau data wilayah publik. Periksa koneksi lalu coba lagi.',
-        { cause: error }
-      );
+      throw this.mapRequestError(error, 'Respons teks dari layanan BMKG tidak dapat dibaca.');
     }
+  }
+
+  private mapRequestError(error: unknown, invalidResponseMessage: string): BmkgServiceError {
+    if (error instanceof BmkgServiceError) return error;
+    if (error instanceof HttpRequestError) {
+      if (error.kind === 'invalid-json') {
+        return new BmkgServiceError('invalid-response', invalidResponseMessage, { cause: error });
+      }
+      if (error.status !== undefined) return this.httpError(error.status);
+    }
+    return new BmkgServiceError(
+      'network-error',
+      'Tidak dapat menghubungi layanan BMKG atau data wilayah publik. Periksa koneksi lalu coba lagi.',
+      { cause: error }
+    );
   }
 
   private httpError(status: number): BmkgServiceError {
@@ -482,19 +481,7 @@ export class BmkgService {
   }
 
   private async cached<T>(key: string, ttl: number, load: () => Promise<T>): Promise<T> {
-    const cached = this.cache.get(key);
-    if (cached && cached.expiresAt > this.now()) return cached.value as T;
-    if (cached) this.cache.delete(key);
-    const pending = this.pending.get(key);
-    if (pending) return pending as Promise<T>;
-    const promise = load()
-      .then((value) => {
-        this.cache.set(key, { value, expiresAt: this.now() + ttl });
-        return value;
-      })
-      .finally(() => this.pending.delete(key));
-    this.pending.set(key, promise);
-    return promise;
+    return this.httpCache.getOrLoad(key, ttl, load);
   }
 }
 

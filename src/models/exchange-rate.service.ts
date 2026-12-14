@@ -1,3 +1,5 @@
+import { HttpJsonCache, HttpRequestError } from '../utils/http-cache.js';
+
 const EXCHANGE_RATE_URL = 'https://open.er-api.com/v6/latest';
 const CACHE_TTL_MS = 30 * 60 * 1000;
 
@@ -10,11 +12,6 @@ export interface ExchangeRate {
 export interface ExchangeRateServiceOptions {
   fetcher?: typeof fetch;
   now?: () => number;
-}
-
-interface CachedRate {
-  value: ExchangeRate;
-  expiresAt: number;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -54,13 +51,10 @@ function parseRate(payload: unknown, currency: string): ExchangeRate {
 }
 
 export class ExchangeRateService {
-  private readonly fetcher: typeof fetch;
-  private readonly now: () => number;
-  private readonly cache = new Map<string, CachedRate>();
+  private readonly httpCache: HttpJsonCache;
 
   constructor({ fetcher = fetch, now = Date.now }: ExchangeRateServiceOptions = {}) {
-    this.fetcher = fetcher;
-    this.now = now;
+    this.httpCache = new HttpJsonCache({ fetcher, now });
   }
 
   async getRate(currencyInput: string): Promise<ExchangeRate> {
@@ -69,27 +63,23 @@ export class ExchangeRateService {
       throw new Error('Kode mata uang harus terdiri dari tiga huruf, misalnya USD.');
     }
 
-    const now = this.now();
-    const cachedRate = this.cache.get(currency);
-    if (cachedRate && cachedRate.expiresAt > now) return cachedRate.value;
-
-    const response = await this.fetcher(
-      `${EXCHANGE_RATE_URL}/${encodeURIComponent(currency)}`,
-      { signal: AbortSignal.timeout(10_000) }
-    );
-    if (response.status === 429) {
-      throw new Error('ExchangeRate-API membatasi permintaan. Coba lagi nanti.');
-    }
-    if (!response.ok) {
-      throw new Error(`ExchangeRate-API merespons HTTP ${response.status}.`);
-    }
-
-    const rate = parseRate(await response.json(), currency);
-    this.cache.set(currency, {
-      value: rate,
-      expiresAt: this.now() + CACHE_TTL_MS,
+    return this.httpCache.getOrLoad(`rate:${currency}`, CACHE_TTL_MS, async () => {
+      let payload: unknown;
+      try {
+        payload = await this.httpCache.getJson(
+          `${EXCHANGE_RATE_URL}/${encodeURIComponent(currency)}`
+        );
+      } catch (error) {
+        if (error instanceof HttpRequestError && error.status === 429) {
+          throw new Error('ExchangeRate-API membatasi permintaan. Coba lagi nanti.', { cause: error });
+        }
+        if (error instanceof HttpRequestError && error.status !== undefined) {
+          throw new Error(`ExchangeRate-API merespons HTTP ${error.status}.`, { cause: error });
+        }
+        throw error;
+      }
+      return parseRate(payload, currency);
     });
-    return rate;
   }
 }
 

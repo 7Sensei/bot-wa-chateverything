@@ -1,4 +1,5 @@
 import { config } from '../config/index.js';
+import { HttpJsonCache, HttpRequestError } from '../utils/http-cache.js';
 
 const API_BASE_URL = 'https://api.themoviedb.org/3';
 const IMAGE_BASE_URL = 'https://image.tmdb.org/t/p/w342';
@@ -87,11 +88,6 @@ export interface TmdbPersonDetail {
   biography: string;
   profileUrl: string | null;
   popularWorks: TmdbPersonWork[];
-}
-
-interface CachedPayload {
-  value: unknown;
-  expiresAt: number;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -247,9 +243,7 @@ export class TmdbServiceError extends Error {
 
 export class TmdbService {
   private readonly apiKey: string;
-  private readonly fetcher: typeof fetch;
-  private readonly now: () => number;
-  private readonly cache = new Map<string, CachedPayload>();
+  private readonly httpCache: HttpJsonCache;
 
   constructor({
     apiKey = config.tmdbApiKey,
@@ -257,8 +251,7 @@ export class TmdbService {
     now = Date.now,
   }: TmdbServiceOptions = {}) {
     this.apiKey = apiKey.trim();
-    this.fetcher = fetcher;
-    this.now = now;
+    this.httpCache = new HttpJsonCache({ fetcher, now });
   }
 
   async searchMulti(query: string): Promise<TmdbMediaSummary[]> {
@@ -425,9 +418,6 @@ export class TmdbService {
     }
 
     const cacheKey = `${path}?${new URLSearchParams(params).toString()}`;
-    const cached = this.cache.get(cacheKey);
-    if (cached && cached.expiresAt > this.now()) return cached.value;
-    if (cached) this.cache.delete(cacheKey);
 
     const url = new URL(`${API_BASE_URL}${path}`);
     for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
@@ -438,27 +428,28 @@ export class TmdbService {
       url.searchParams.set('api_key', this.apiKey);
     }
 
-    const response = await this.fetcher(url.toString(), {
-      headers,
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (response.status === 401) {
-      throw new TmdbServiceError('unauthorized', 'TMDB_API_KEY atau token TMDB tidak valid.');
+    try {
+      return await this.httpCache.getJson(url.toString(), {
+        cacheKey: `tmdb:${cacheKey}`,
+        ttlMs: CACHE_TTL_MS,
+        timeoutMs: 10_000,
+        headers,
+      });
+    } catch (error) {
+      if (error instanceof HttpRequestError && error.status === 401) {
+        throw new TmdbServiceError('unauthorized', 'TMDB_API_KEY atau token TMDB tidak valid.');
+      }
+      if (error instanceof HttpRequestError && error.status === 404) {
+        throw new TmdbServiceError('not-found', 'Data TMDB tidak ditemukan. Periksa kembali ID yang dimasukkan.');
+      }
+      if (error instanceof HttpRequestError && error.status === 429) {
+        throw new TmdbServiceError('rate-limit', 'TMDB membatasi jumlah permintaan. Coba lagi nanti.');
+      }
+      if (error instanceof HttpRequestError && error.status !== undefined) {
+        throw new Error(`TMDB merespons HTTP ${error.status}.`, { cause: error });
+      }
+      throw error;
     }
-    if (response.status === 404) {
-      throw new TmdbServiceError('not-found', 'Data TMDB tidak ditemukan. Periksa kembali ID yang dimasukkan.');
-    }
-    if (response.status === 429) {
-      throw new TmdbServiceError('rate-limit', 'TMDB membatasi jumlah permintaan. Coba lagi nanti.');
-    }
-    if (!response.ok) throw new Error(`TMDB merespons HTTP ${response.status}.`);
-
-    const value: unknown = await response.json();
-    this.cache.set(cacheKey, {
-      value,
-      expiresAt: this.now() + CACHE_TTL_MS,
-    });
-    return value;
   }
 }
 

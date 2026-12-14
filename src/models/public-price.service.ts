@@ -1,3 +1,5 @@
+import { HttpJsonCache } from '../utils/http-cache.js';
+
 const API_BASE_URL = 'https://refnusa.dev/v1';
 const FOOD_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const PUBLIC_PRICE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -141,11 +143,6 @@ export class PublicPriceServiceError extends Error {
     super(message, options);
     this.name = 'PublicPriceServiceError';
   }
-}
-
-interface CacheEntry {
-  value: unknown;
-  expiresAt: number;
 }
 
 const PROVINCE_ALIASES: Record<string, string> = {
@@ -429,14 +426,10 @@ export function resolveFoodCommodityCode(query: string): string | null {
 }
 
 export class PublicPriceService {
-  private readonly fetcher: typeof fetch;
-  private readonly now: () => number;
-  private readonly cache = new Map<string, CacheEntry>();
-  private readonly pending = new Map<string, Promise<unknown>>();
+  private readonly httpCache: HttpJsonCache;
 
   constructor(options: PublicPriceServiceOptions = {}) {
-    this.fetcher = options.fetcher || fetch;
-    this.now = options.now || Date.now;
+    this.httpCache = new HttpJsonCache({ fetcher: options.fetcher, now: options.now });
   }
 
   formatRupiah(amountIdr: number): string {
@@ -569,31 +562,35 @@ export class PublicPriceService {
   }
 
   private async getJson(url: string): Promise<unknown> {
-    return this.cached(`request:${url}`, async () => {
-      let response: Response;
-      try {
-        response = await this.fetcher(url, {
-          headers: { Accept: 'application/json' },
-          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-        });
-      } catch (error) {
+    const cacheKey = `request:${url}`;
+    const path = new URL(url).pathname;
+    const ttl = path.startsWith('/v1/food-prices/')
+      ? FOOD_CACHE_TTL_MS
+      : PUBLIC_PRICE_CACHE_TTL_MS;
+    return this.httpCache.getOrLoad(cacheKey, ttl, () =>
+      this.httpCache.request(url, {
+        timeoutMs: REQUEST_TIMEOUT_MS,
+        headers: { Accept: 'application/json' },
+      }, async (response) => {
+        if (!response.ok) throw this.httpError(response);
+        try {
+          return await response.json() as unknown;
+        } catch (error) {
+          throw new PublicPriceServiceError(
+            'invalid-response',
+            'Respons JSON dari Refnusa API tidak dapat dibaca.',
+            { cause: error }
+          );
+        }
+      }).catch((error: unknown) => {
+        if (error instanceof PublicPriceServiceError) throw error;
         throw new PublicPriceServiceError(
           'network-error',
           'Tidak dapat menghubungi Refnusa API. Periksa koneksi lalu coba lagi.',
           { cause: error }
         );
-      }
-      if (!response.ok) throw this.httpError(response);
-      try {
-        return await response.json() as unknown;
-      } catch (error) {
-        throw new PublicPriceServiceError(
-          'invalid-response',
-          'Respons JSON dari Refnusa API tidak dapat dibaca.',
-          { cause: error }
-        );
-      }
-    });
+      })
+    );
   }
 
   private httpError(response: Response): PublicPriceServiceError {
@@ -617,26 +614,6 @@ export class PublicPriceService {
     return new PublicPriceServiceError('server-error', `Refnusa API merespons HTTP ${response.status}.`);
   }
 
-  private async cached<T>(key: string, load: () => Promise<T>): Promise<T> {
-    const cached = this.cache.get(key);
-    if (cached && cached.expiresAt > this.now()) return cached.value as T;
-    if (cached) this.cache.delete(key);
-    const pending = this.pending.get(key);
-    if (pending) return pending as Promise<T>;
-
-    const promise = load()
-      .then((value) => {
-        const path = new URL(key.slice('request:'.length)).pathname;
-        const ttl = path.startsWith('/v1/food-prices/')
-          ? FOOD_CACHE_TTL_MS
-          : PUBLIC_PRICE_CACHE_TTL_MS;
-        this.cache.set(key, { value, expiresAt: this.now() + ttl });
-        return value;
-      })
-      .finally(() => this.pending.delete(key));
-    this.pending.set(key, promise);
-    return promise;
-  }
 }
 
 export const publicPriceService = new PublicPriceService();

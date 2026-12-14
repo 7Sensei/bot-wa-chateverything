@@ -1,3 +1,5 @@
+import { HttpJsonCache } from '../utils/http-cache.js';
+
 const API_BASE_URL = 'https://api.myquran.com/v3';
 const STATIC_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const DYNAMIC_CACHE_TTL_MS = 3 * 60 * 60 * 1000;
@@ -77,11 +79,6 @@ export interface QiblaResult {
   latitude: number;
   longitude: number;
   direction: number;
-}
-
-interface CachedValue {
-  value: unknown;
-  expiresAt: number;
 }
 
 export class IslamServiceError extends Error {
@@ -225,12 +222,11 @@ function parseHusna(value: unknown): HusnaEntry | null {
 }
 
 export class IslamService {
-  private readonly fetcher: typeof fetch;
+  private readonly httpCache: HttpJsonCache;
   private readonly now: () => number;
-  private readonly cache = new Map<string, CachedValue>();
 
   constructor({ fetcher = fetch, now = Date.now }: IslamServiceOptions = {}) {
-    this.fetcher = fetcher;
+    this.httpCache = new HttpJsonCache({ fetcher, now });
     this.now = now;
   }
 
@@ -609,47 +605,43 @@ export class IslamService {
       url.searchParams.set(key, String(value));
     }
     const method = options.method || 'GET';
-    const response = await this.fetcher(url.toString(), {
+    return this.httpCache.request(url.toString(), {
       method,
+      timeoutMs: 10_000,
       headers: {
         Accept: 'application/json',
         ...(options.body ? { 'Content-Type': 'application/json' } : {}),
       },
       ...(options.body ? { body: options.body } : {}),
-      signal: AbortSignal.timeout(10_000),
+    }, async (response) => {
+      if (!response.ok) {
+        const retryAfterValue = response.headers.get('retry-after');
+        const retryAfterSeconds = retryAfterValue && /^\d+$/.test(retryAfterValue)
+          ? Number(retryAfterValue)
+          : undefined;
+        const retrySuffix = retryAfterSeconds
+          ? ` Coba lagi dalam ${retryAfterSeconds} detik.`
+          : '';
+        if (response.status === 400) {
+          throw new IslamServiceError('bad-request', 'Format atau parameter permintaan tidak valid.');
+        }
+        if (response.status === 404) {
+          throw new IslamServiceError('not-found', 'Data yang diminta tidak ditemukan.');
+        }
+        if (response.status === 429) {
+          throw new IslamServiceError('rate-limit', `Batas permintaan MyQuran tercapai.${retrySuffix}`, retryAfterSeconds);
+        }
+        if (response.status >= 500) {
+          throw new IslamServiceError('server-error', 'Server MyQuran sedang bermasalah. Coba lagi nanti.');
+        }
+        throw new IslamServiceError('api-error', `MyQuran API merespons HTTP ${response.status}.`);
+      }
+      return response.json() as Promise<unknown>;
     });
-    if (!response.ok) {
-      const retryAfterValue = response.headers.get('retry-after');
-      const retryAfterSeconds = retryAfterValue && /^\d+$/.test(retryAfterValue)
-        ? Number(retryAfterValue)
-        : undefined;
-      const retrySuffix = retryAfterSeconds
-        ? ` Coba lagi dalam ${retryAfterSeconds} detik.`
-        : '';
-      if (response.status === 400) {
-        throw new IslamServiceError('bad-request', 'Format atau parameter permintaan tidak valid.');
-      }
-      if (response.status === 404) {
-        throw new IslamServiceError('not-found', 'Data yang diminta tidak ditemukan.');
-      }
-      if (response.status === 429) {
-        throw new IslamServiceError('rate-limit', `Batas permintaan MyQuran tercapai.${retrySuffix}`, retryAfterSeconds);
-      }
-      if (response.status >= 500) {
-        throw new IslamServiceError('server-error', 'Server MyQuran sedang bermasalah. Coba lagi nanti.');
-      }
-      throw new IslamServiceError('api-error', `MyQuran API merespons HTTP ${response.status}.`);
-    }
-    return response.json() as Promise<unknown>;
   }
 
   private async cached<T>(key: string, ttl: number, load: () => Promise<T>): Promise<T> {
-    const cached = this.cache.get(key);
-    if (cached && cached.expiresAt > this.now()) return cached.value as T;
-    if (cached) this.cache.delete(key);
-    const value = await load();
-    this.cache.set(key, { value, expiresAt: this.now() + ttl });
-    return value;
+    return this.httpCache.getOrLoad(key, ttl, load);
   }
 }
 

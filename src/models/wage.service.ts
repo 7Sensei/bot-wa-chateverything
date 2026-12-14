@@ -1,3 +1,5 @@
+import { HttpJsonCache } from '../utils/http-cache.js';
+
 const API_BASE_URL = 'https://refnusa.dev/v1';
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -57,11 +59,6 @@ interface Region {
   name: string;
   level: string;
   parentCode?: string;
-}
-
-interface CacheEntry {
-  value: unknown;
-  expiresAt: number;
 }
 
 const PROVINCE_ALIASES: Record<string, string> = {
@@ -269,14 +266,10 @@ export class WageServiceError extends Error {
 }
 
 export class WageService {
-  private readonly fetcher: typeof fetch;
-  private readonly now: () => number;
-  private readonly cache = new Map<string, CacheEntry>();
-  private readonly pending = new Map<string, Promise<unknown>>();
+  private readonly httpCache: HttpJsonCache;
 
   constructor({ fetcher = fetch, now = Date.now }: WageServiceOptions = {}) {
-    this.fetcher = fetcher;
-    this.now = now;
+    this.httpCache = new HttpJsonCache({ fetcher, now });
   }
 
   formatRupiah(amountIdr: number): string {
@@ -572,31 +565,30 @@ export class WageService {
   }
 
   private async getJson(url: string): Promise<unknown> {
-    return this.cached(`request:${url}`, async () => {
-      let response: Response;
-      try {
-        response = await this.fetcher(url, {
-          headers: { Accept: 'application/json' },
-          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-        });
-      } catch (error) {
+    return this.httpCache.getOrLoad(`request:${url}`, CACHE_TTL_MS, () =>
+      this.httpCache.request(url, {
+        timeoutMs: REQUEST_TIMEOUT_MS,
+        headers: { Accept: 'application/json' },
+      }, async (response) => {
+        if (!response.ok) throw this.httpError(response);
+        try {
+          return await response.json() as unknown;
+        } catch (error) {
+          throw new WageServiceError(
+            'invalid-response',
+            'Respons JSON dari Refnusa API tidak dapat dibaca.',
+            { cause: error }
+          );
+        }
+      }).catch((error: unknown) => {
+        if (error instanceof WageServiceError) throw error;
         throw new WageServiceError(
           'network-error',
           'Tidak dapat menghubungi Refnusa API. Periksa koneksi lalu coba lagi.',
           { cause: error }
         );
-      }
-      if (!response.ok) throw this.httpError(response);
-      try {
-        return await response.json() as unknown;
-      } catch (error) {
-        throw new WageServiceError(
-          'invalid-response',
-          'Respons JSON dari Refnusa API tidak dapat dibaca.',
-          { cause: error }
-        );
-      }
-    });
+      })
+    );
   }
 
   private httpError(response: Response): WageServiceError {
@@ -623,19 +615,7 @@ export class WageService {
   }
 
   private async cached<T>(key: string, load: () => Promise<T>): Promise<T> {
-    const cached = this.cache.get(key);
-    if (cached && cached.expiresAt > this.now()) return cached.value as T;
-    if (cached) this.cache.delete(key);
-    const pending = this.pending.get(key);
-    if (pending) return pending as Promise<T>;
-    const promise = load()
-      .then((value) => {
-        this.cache.set(key, { value, expiresAt: this.now() + CACHE_TTL_MS });
-        return value;
-      })
-      .finally(() => this.pending.delete(key));
-    this.pending.set(key, promise);
-    return promise;
+    return this.httpCache.getOrLoad(key, CACHE_TTL_MS, load);
   }
 }
 

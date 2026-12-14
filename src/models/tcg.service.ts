@@ -1,4 +1,5 @@
 import { config } from '../config/index.js';
+import { HttpJsonCache, HttpRequestError } from '../utils/http-cache.js';
 
 const API_BASE_URL = 'https://api.apitcg.com/api';
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
@@ -85,11 +86,6 @@ export interface TcgPriceHistoryEntry {
   printing: string;
   market: number | null;
   mid: number | null;
-}
-
-interface CachedValue<T> {
-  value: T;
-  expiresAt: number;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -212,9 +208,7 @@ export function isKnownTcgAlias(input: string): boolean {
 
 export class TcgService {
   private readonly apiKey: string;
-  private readonly fetcher: typeof fetch;
-  private readonly now: () => number;
-  private readonly cache = new Map<string, CachedValue<unknown>>();
+  private readonly httpCache: HttpJsonCache;
 
   constructor({
     apiKey = config.apitcgApiKey,
@@ -222,8 +216,7 @@ export class TcgService {
     now = Date.now,
   }: TcgServiceOptions = {}) {
     this.apiKey = apiKey.trim();
-    this.fetcher = fetcher;
-    this.now = now;
+    this.httpCache = new HttpJsonCache({ fetcher, now });
   }
 
   async getTcgs(): Promise<TcgSummary[]> {
@@ -325,38 +318,36 @@ export class TcgService {
         'APITCG_API_KEY belum diisi. Daftar gratis di https://apitcg.com/register lalu tambahkan key ke .env.'
       );
     }
-    const response = await this.fetcher(`${API_BASE_URL}${path}`, {
-      headers: {
-        Accept: 'application/json',
-        'x-api-key': this.apiKey,
-      },
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (response.status === 401) {
-      throw new TcgServiceError('unauthorized', 'APITCG_API_KEY tidak valid. Periksa kembali key di .env.');
+    try {
+      return await this.httpCache.getJson(`${API_BASE_URL}${path}`, {
+        timeoutMs: 10_000,
+        headers: {
+          Accept: 'application/json',
+          'x-api-key': this.apiKey,
+        },
+      });
+    } catch (error) {
+      if (error instanceof HttpRequestError && error.status === 401) {
+        throw new TcgServiceError('unauthorized', 'APITCG_API_KEY tidak valid. Periksa kembali key di .env.');
+      }
+      if (error instanceof HttpRequestError && error.status === 404) {
+        throw new TcgServiceError('not-found', `Produk atau set "${resource}" tidak ditemukan.`);
+      }
+      if (error instanceof HttpRequestError && error.status === 429) {
+        throw new TcgServiceError(
+          'rate-limit',
+          'Kuota API TCG (1.000 request/bulan) atau batas request per menit tercapai. Coba lagi nanti.'
+        );
+      }
+      if (error instanceof HttpRequestError && error.status !== undefined) {
+        throw new Error(`API TCG merespons HTTP ${error.status} saat mengambil ${resource}.`, { cause: error });
+      }
+      throw error;
     }
-    if (response.status === 404) {
-      throw new TcgServiceError('not-found', `Produk atau set "${resource}" tidak ditemukan.`);
-    }
-    if (response.status === 429) {
-      throw new TcgServiceError(
-        'rate-limit',
-        'Kuota API TCG (1.000 request/bulan) atau batas request per menit tercapai. Coba lagi nanti.'
-      );
-    }
-    if (!response.ok) {
-      throw new Error(`API TCG merespons HTTP ${response.status} saat mengambil ${resource}.`);
-    }
-    return response.json() as Promise<unknown>;
   }
 
   private async cached<T>(key: string, load: () => Promise<T>): Promise<T> {
-    const cached = this.cache.get(key);
-    if (cached && cached.expiresAt > this.now()) return cached.value as T;
-    if (cached) this.cache.delete(key);
-    const value = await load();
-    this.cache.set(key, { value, expiresAt: this.now() + CACHE_TTL_MS });
-    return value;
+    return this.httpCache.getOrLoad(key, CACHE_TTL_MS, load);
   }
 }
 
