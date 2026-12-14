@@ -5,7 +5,7 @@ import {
   normalizeFishingUserId,
   type FishRarity,
   type FishingPlayerProfile,
-} from '../models/fishing.store.js';
+} from '../stores/fishing.store.js';
 
 interface FishDefinition {
   name: string;

@@ -3,7 +3,7 @@ import {
   adventureStore,
   normalizeAdventureUserId,
   type AdventurePlayerProfile,
-} from '../models/adventure.store.js';
+} from '../stores/adventure.store.js';
 
 interface MonsterEncounter {
   kind: 'monster';

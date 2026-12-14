@@ -1,4 +1,4 @@
-import { autoSholatStore, type AutoSholatStore, type AutoSholatSubscription, type PrayerTimezone } from '../models/auto-sholat.store.js';
+import { autoSholatStore, type AutoSholatStore, type AutoSholatSubscription, type PrayerTimezone } from '../stores/auto-sholat.store.js';
 import { islamService, type IslamService } from '../models/islam.service.js';
 import type { ParsedCommand } from '../utils/message-extractor.js';
 import { logger as defaultLogger } from '../utils/logger.js';

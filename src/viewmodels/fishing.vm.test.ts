@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { FishingStore } from '../models/fishing.store.js';
+import { FishingStore } from '../stores/fishing.store.js';
 import { FishingViewModel } from './fishing.vm.js';
 
 const userId = '6281234567890@s.whatsapp.net';

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -61,13 +61,15 @@ test('serializes concurrent updates without losing group subscriptions', async (
   assert.deepEqual(marks.sort(), [false, true]);
 });
 
-test('rejects malformed or invalid persisted JSON instead of silently discarding it', async (t) => {
+test('backs up malformed JSON and rejects invalid persisted structures', async (t) => {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'auto-sholat-store-'));
   const filePath = path.join(directory, 'autosholat.json');
   t.after(() => rm(directory, { recursive: true, force: true }));
   await writeFile(filePath, '{invalid', 'utf8');
 
-  await assert.rejects(new AutoSholatStore(filePath).listSubscriptions(), /bukan JSON yang valid/);
+  assert.deepEqual(await new AutoSholatStore(filePath).listSubscriptions(), []);
+  const files = await readdir(directory);
+  assert.ok(files.some((name) => name.startsWith('autosholat.json.corrupt-')));
   await writeFile(filePath, JSON.stringify([{ ...subscription, timezone: 'UTC' }]), 'utf8');
   await assert.rejects(new AutoSholatStore(filePath).listSubscriptions(), /Struktur file.*tidak valid/);
 });

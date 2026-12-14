@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { AdventureStore } from '../models/adventure.store.js';
+import { AdventureStore } from '../stores/adventure.store.js';
 import { AdventureViewModel } from './adventure.vm.js';
 
 const userId = '6281234567890@s.whatsapp.net';

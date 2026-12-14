@@ -1,5 +1,5 @@
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { JsonFileStore } from './json-file.store.js';
 
 export interface AdventurePlayerProfile {
   userId: string;
@@ -90,10 +90,12 @@ function createDefaultPlayer(userId: string): AdventurePlayerProfile {
 
 export class AdventureStore {
   private readonly filePath: string;
+  private readonly jsonStore: JsonFileStore<unknown>;
   private writeQueue: Promise<void> = Promise.resolve();
 
   constructor(filePath = path.resolve(process.cwd(), 'data', 'adventure.json')) {
     this.filePath = path.resolve(filePath);
+    this.jsonStore = new JsonFileStore(this.filePath, () => []);
   }
 
   async getPlayer(userId: string): Promise<AdventurePlayerProfile> {
@@ -137,22 +139,7 @@ export class AdventureStore {
   }
 
   private async readAll(): Promise<AdventurePlayerProfile[]> {
-    let content: string;
-    try {
-      content = await readFile(this.filePath, 'utf8');
-    } catch (error) {
-      if (isRecord(error) && error.code === 'ENOENT') return [];
-      throw error;
-    }
-
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(content);
-    } catch (error) {
-      throw new Error(`File data berburu bukan JSON yang valid: ${this.filePath}`, {
-        cause: error,
-      });
-    }
+    const parsed = this.jsonStore.read();
     if (!Array.isArray(parsed) || !parsed.every(isAdventurePlayer)) {
       throw new Error(`Struktur file data berburu tidak valid: ${this.filePath}`);
     }
@@ -163,15 +150,7 @@ export class AdventureStore {
   }
 
   private async writeAll(players: AdventurePlayerProfile[]): Promise<void> {
-    const temporaryPath = `${this.filePath}.tmp`;
-    await mkdir(path.dirname(this.filePath), { recursive: true });
-    try {
-      await writeFile(temporaryPath, `${JSON.stringify(players, null, 2)}\n`, 'utf8');
-      await rename(temporaryPath, this.filePath);
-    } catch (error) {
-      await rm(temporaryPath, { force: true });
-      throw error;
-    }
+    this.jsonStore.write(players);
   }
 
   private async serialize<T>(operation: () => Promise<T>): Promise<T> {

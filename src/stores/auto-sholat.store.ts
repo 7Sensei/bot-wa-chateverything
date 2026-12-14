@@ -1,5 +1,5 @@
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { JsonFileStore } from './json-file.store.js';
 
 export type PrayerTimezone = 'Asia/Jakarta' | 'Asia/Makassar' | 'Asia/Jayapura';
 
@@ -44,10 +44,12 @@ function isSubscription(value: unknown): value is AutoSholatSubscription {
 
 export class AutoSholatStore {
   private readonly filePath: string;
+  private readonly jsonStore: JsonFileStore<unknown>;
   private writeQueue: Promise<void> = Promise.resolve();
 
   constructor(filePath = path.resolve(process.cwd(), 'data', 'autosholat.json')) {
     this.filePath = path.resolve(filePath);
+    this.jsonStore = new JsonFileStore(this.filePath, () => []);
   }
 
   async listSubscriptions(): Promise<AutoSholatSubscription[]> {
@@ -117,22 +119,7 @@ export class AutoSholatStore {
   }
 
   private async readAll(): Promise<AutoSholatSubscription[]> {
-    let content: string;
-    try {
-      content = await readFile(this.filePath, 'utf8');
-    } catch (error) {
-      if (isRecord(error) && error.code === 'ENOENT') return [];
-      throw error;
-    }
-
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(content);
-    } catch (error) {
-      throw new Error(`File pengingat sholat bukan JSON yang valid: ${this.filePath}`, {
-        cause: error,
-      });
-    }
+    const parsed = this.jsonStore.read();
     if (!Array.isArray(parsed) || !parsed.every(isSubscription)) {
       throw new Error(`Struktur file pengingat sholat tidak valid: ${this.filePath}`);
     }
@@ -140,16 +127,7 @@ export class AutoSholatStore {
   }
 
   private async writeAll(subscriptions: AutoSholatSubscription[]): Promise<void> {
-    const directory = path.dirname(this.filePath);
-    const temporaryPath = `${this.filePath}.tmp`;
-    await mkdir(directory, { recursive: true });
-    try {
-      await writeFile(temporaryPath, `${JSON.stringify(subscriptions, null, 2)}\n`, 'utf8');
-      await rename(temporaryPath, this.filePath);
-    } catch (error) {
-      await rm(temporaryPath, { force: true });
-      throw error;
-    }
+    this.jsonStore.write(subscriptions);
   }
 
   private async serialize<T>(operation: () => Promise<T>): Promise<T> {

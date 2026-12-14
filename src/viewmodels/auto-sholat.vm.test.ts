@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { AutoSholatStore, type PrayerTimezone } from '../models/auto-sholat.store.js';
+import { AutoSholatStore, type PrayerTimezone } from '../stores/auto-sholat.store.js';
 import type { IslamService } from '../models/islam.service.js';
 import type { ParsedCommand } from '../utils/message-extractor.js';
 import { AutoSholatViewModel } from './auto-sholat.vm.js';
