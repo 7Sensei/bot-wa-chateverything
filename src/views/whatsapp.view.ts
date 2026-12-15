@@ -707,13 +707,14 @@ export class WhatsAppView {
     chatId: string,
     imageUrl: string,
     caption: string,
-    messageId?: string
+    messageId?: string,
+    mentions?: string[]
   ): Promise<void> {
     if (!this.sock) return;
     try {
       await this.sendMessageWithQuotedFallback(
         chatId,
-        { image: { url: imageUrl }, caption },
+        { image: { url: imageUrl }, caption, ...(mentions?.length ? { mentions } : {}) },
         messageId
       );
     } catch (error) {
@@ -721,7 +722,7 @@ export class WhatsAppView {
         { err: error, chatId, messageId, imageUrl },
         'Gagal mengirim gambar dari URL, mengirim caption sebagai teks'
       );
-      await this.sendMenu(chatId, caption, messageId);
+      await this.sendMenu(chatId, caption, messageId, mentions);
     } finally {
       if (messageId) this.forgetMessage(chatId, messageId);
     }

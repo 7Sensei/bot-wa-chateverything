@@ -40,6 +40,7 @@ import { CommandRegistry } from '../core/command-registry.js';
 import type { PluginContext, PluginServices } from '../plugins/plugin.types.js';
 import type { FootballViewModel } from './football.vm.js';
 import type { TriviaViewModel } from './trivia.vm.js';
+import type { WaifuViewModel } from './waifu.vm.js';
 
 export interface RouteResult {
   handled: boolean;
@@ -89,7 +90,8 @@ export class CommandRouter {
     private readonly adventureVM: AdventureViewModel,
     private readonly funCheckVM: FunCheckViewModel,
     private readonly footballVM: FootballViewModel,
-    private readonly triviaVM: TriviaViewModel
+    private readonly triviaVM: TriviaViewModel,
+    private readonly waifuVM: WaifuViewModel
   ) {
     this.registerCoreCommands();
   }
@@ -126,6 +128,7 @@ export class CommandRouter {
       footballVM: this.footballVM,
       tebakVM: this.tebakVM,
       triviaVM: this.triviaVM,
+      waifuVM: this.waifuVM,
     };
   }
   /**

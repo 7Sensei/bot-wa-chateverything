@@ -28,11 +28,18 @@ const pluginMenuEntries: PluginMenuEntry[] = [
     description: 'Cek profil Free Fire.',
     icon: '🔥',
   },
+  {
+    command: 'cekwaifu',
+    aliases: ['waifu'],
+    category: 'Hiburan & Fun',
+    description: 'Cek kecocokan waifu dari MyAnimeList.',
+    icon: '💖',
+  },
 ];
 
 const pluginCommands = [
   'exif', 'amongus', 'au', 'impostor', 'bola', 'klasemen', 'jadwalbola', 'skorbola',
-  'ff', 'freefire', 'cekff',
+  'ff', 'freefire', 'cekff', 'cekwaifu', 'waifu',
 ];
 
 test('default menu lists core and registered plugin categories without command details', () => {
@@ -65,6 +72,7 @@ test('all menu renders core icons and registered plugin metadata', () => {
   assert.match(result.messages[0]!, /\.bola`\s\/\s`\.klasemen`\s\/\s`\.jadwalbola`\s\/\s`\.skorbola`/);
   assert.match(result.messages[0]!, /\.custom-plugin-command\b/);
   assert.match(result.messages[0]!, /🔥 `\.ff` \/ `\.freefire` \/ `\.cekff`/);
+  assert.match(result.messages[0]!, /💖 `\.cekwaifu` \/ `\.waifu`/);
   assert.doesNotMatch(result.messages[0]!, /Tampilkan pack|Cek klasemen/);
   const itemLines = result.messages[0]!.split('\n').filter((line) => line.startsWith('• '));
   assert.ok(itemLines.length > 0);

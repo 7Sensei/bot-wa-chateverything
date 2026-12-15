@@ -6,6 +6,8 @@ import test from 'node:test';
 import type { ParsedCommand } from '../utils/message-extractor.js';
 import { GitHubProfileViewModel } from '../viewmodels/github-profile.vm.js';
 import { MyAnimeListViewModel } from '../viewmodels/myanimelist.vm.js';
+import { WaifuService } from '../models/waifu.service.js';
+import { WaifuViewModel } from '../viewmodels/waifu.vm.js';
 import { MandiViewModel } from '../viewmodels/mandi.vm.js';
 import { KursViewModel } from '../viewmodels/kurs.vm.js';
 import { CryptoViewModel } from '../viewmodels/crypto.vm.js';
@@ -396,6 +398,7 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
     stickerVM: new StickerViewModel(),
     githubVM: new GitHubProfileViewModel(),
     myAnimeListVM: new MyAnimeListViewModel('test-client-id'),
+    waifuVM: new WaifuViewModel(new WaifuService()),
     mandiVM: new MandiViewModel(),
     kursVM: createKursViewModel(),
     cryptoVM: createCryptoViewModel(),
@@ -853,11 +856,15 @@ test('built-in command plugins register metadata requirements and mandi works in
   for (const command of ['bola', 'klasemen', 'jadwalbola', 'skorbola']) {
     assert.equal(commands.includes(command), true);
   }
+  for (const command of ['cekwaifu', 'waifu']) {
+    assert.equal(commands.includes(command), true);
+  }
 
   const services = {
     stickerVM: new StickerViewModel(),
     githubVM: new GitHubProfileViewModel(),
     myAnimeListVM: new MyAnimeListViewModel('test-client-id'),
+    waifuVM: new WaifuViewModel(new WaifuService()),
     mandiVM: new MandiViewModel(),
     kursVM: createKursViewModel(),
     cryptoVM: createCryptoViewModel(),

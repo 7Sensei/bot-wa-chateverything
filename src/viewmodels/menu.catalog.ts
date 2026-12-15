@@ -65,6 +65,7 @@ const COMMAND_ICON_GROUPS: ReadonlyArray<readonly [string, string]> = [
   ['🌦️', 'bmkg cuaca prakiraancuaca nowcast peringatancuaca'],
   ['🌋', 'gempa infogempa'],
   ['🎲', 'cekgila gila cekkhodam jodoh cekjodoh cekbucin ceksultan ceksabar apakah kapan'],
+  ['💖', 'cekwaifu waifu'],
   ['🛒', 'sembako pangan hargapangan het'],
   ['⛽️', 'bbm'],
   ['🛵', 'ojol tarifojol'],

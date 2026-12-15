@@ -29,6 +29,7 @@ import type { SusunKataViewModel } from '../viewmodels/susun-kata.vm.js';
 import type { FootballViewModel } from '../viewmodels/football.vm.js';
 import type { TriviaViewModel } from '../viewmodels/trivia.vm.js';
 import type { TebakViewModel } from '../viewmodels/tebak.vm.js';
+import type { WaifuViewModel } from '../viewmodels/waifu.vm.js';
 
 export interface PluginServices {
   stickerVM: StickerViewModel;
@@ -61,6 +62,7 @@ export interface PluginServices {
   footballVM: FootballViewModel;
   tebakVM: TebakViewModel;
   triviaVM: TriviaViewModel;
+  waifuVM: WaifuViewModel;
 }
 
 export interface PluginResponse {

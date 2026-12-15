@@ -1,0 +1,73 @@
+import type { WaifuService } from '../models/waifu.service.js';
+
+export interface WaifuCheckContext {
+  targetName?: string;
+  mentionedJids?: readonly string[];
+  senderName?: string;
+}
+
+export interface WaifuCheckResult {
+  text: string;
+  imageUrl: string;
+  mentions?: string[];
+}
+
+const PERSONALITIES = [
+  'Tsundere',
+  'Deredere',
+  'Kuudere',
+  'Genki',
+  'Onee-san',
+  'Yandere',
+] as const;
+
+function randomInteger(maxInclusive: number, randomFn: () => number): number {
+  const value = randomFn();
+  if (!Number.isFinite(value)) throw new Error('Sumber angka acak tidak valid.');
+  const unit = Math.min(0.9999999999999999, Math.max(0, value));
+  return Math.floor(unit * (maxInclusive + 1));
+}
+
+function safeName(name: string | undefined): string {
+  return name?.replace(/@/g, '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 80) || '';
+}
+
+function mentionName(jid: string): string {
+  return `@${jid.split('@')[0]?.replace(/:\d+$/, '') || jid}`;
+}
+
+export class WaifuViewModel {
+  constructor(
+    private readonly waifuService: WaifuService,
+    private readonly randomFn: () => number = Math.random
+  ) {}
+
+  async check(context: WaifuCheckContext): Promise<WaifuCheckResult> {
+    const targetJid = context.mentionedJids?.[0];
+    const targetName = targetJid
+      ? mentionName(targetJid)
+      : safeName(context.targetName) || safeName(context.senderName) || 'Kamu';
+    const waifu = await this.waifuService.getRandomWaifu();
+    const compatibility = randomInteger(100, this.randomFn);
+    const personality = PERSONALITIES[randomInteger(PERSONALITIES.length - 1, this.randomFn)]!;
+    const name = waifu.nameKanji
+      ? `${waifu.name} (${waifu.nameKanji})`
+      : waifu.name;
+    const about = waifu.aboutSnippet || 'Bio karakter belum tersedia.';
+
+    return {
+      text: [
+        `💖 *Cek Waifu: ${targetName}*`,
+        '',
+        `🌸 Waifu MyAnimeList: *${name}*`,
+        `💞 Kecocokan: *${compatibility}%*`,
+        `🎭 Tipe kepribadian: *${personality}*`,
+        `⭐ Favorit MAL: *${waifu.favorites.toLocaleString('id-ID')}*`,
+        `📖 Bio: ${about}`,
+        `🔗 ${waifu.malUrl}`,
+      ].join('\n'),
+      imageUrl: waifu.imageUrl,
+      ...(targetJid ? { mentions: [targetJid] } : {}),
+    };
+  }
+}

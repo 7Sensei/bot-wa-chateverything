@@ -27,6 +27,7 @@ import { SteamService } from '../models/steam.service.js';
 import { TcgService } from '../models/tcg.service.js';
 import { TmdbService } from '../models/tmdb.service.js';
 import { WageService } from '../models/wage.service.js';
+import { WaifuService } from '../models/waifu.service.js';
 import { HttpJsonCache } from '../utils/http-cache.js';
 import { AmongUsViewModel } from '../viewmodels/among-us.vm.js';
 import { AdventureViewModel } from '../viewmodels/adventure.vm.js';
@@ -60,6 +61,7 @@ import { TcgViewModel } from '../viewmodels/tcg.vm.js';
 import { TebakViewModel } from '../viewmodels/tebak.vm.js';
 import { TmdbViewModel } from '../viewmodels/tmdb.vm.js';
 import { WageViewModel } from '../viewmodels/wage.vm.js';
+import { WaifuViewModel } from '../viewmodels/waifu.vm.js';
 import { TriviaViewModel } from '../viewmodels/trivia.vm.js';
 import { commandPluginManager, PluginManager } from '../plugins/plugin-manager.js';
 import { logger as defaultLogger } from '../utils/logger.js';
@@ -98,6 +100,7 @@ export interface BotContainerServices {
   steamService: SteamService;
   tcgService: TcgService;
   tmdbService: TmdbService;
+  waifuService: WaifuService;
 }
 
 export interface BotContainerViewModels {
@@ -134,6 +137,7 @@ export interface BotContainerViewModels {
   tmdbVM: TmdbViewModel;
   wageVM: WageViewModel;
   triviaVM: TriviaViewModel;
+  waifuVM: WaifuViewModel;
 }
 
 export interface BotContainerCallbacks {
@@ -206,6 +210,7 @@ function createDefaultServices(httpCache: HttpJsonCache): BotContainerServices {
     steamService: new SteamService({ httpCache }),
     tcgService: new TcgService({ httpCache }),
     tmdbService: new TmdbService({ httpCache }),
+    waifuService: new WaifuService({ httpCache }),
   };
 }
 
@@ -247,6 +252,7 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
     steamService: options.services?.steamService ?? defaultServices.steamService,
     tcgService: options.services?.tcgService ?? defaultServices.tcgService,
     tmdbService: options.services?.tmdbService ?? defaultServices.tmdbService,
+    waifuService: options.services?.waifuService ?? defaultServices.waifuService,
   };
 
   const getViewModel = <K extends keyof BotContainerViewModels>(
@@ -369,6 +375,8 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
         Date.now,
         log
       )),
+    waifuVM: getViewModel('waifuVM', () =>
+      new WaifuViewModel(services.waifuService)),
   };
 
   const pluginManager = options.pluginManager ?? commandPluginManager;
@@ -407,7 +415,8 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
     viewModels.adventureVM,
     viewModels.funCheckVM,
     viewModels.footballVM,
-    viewModels.triviaVM
+    viewModels.triviaVM,
+    viewModels.waifuVM
   );
 
   let disposed = false;

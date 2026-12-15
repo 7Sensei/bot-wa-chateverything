@@ -21,9 +21,11 @@ test('bot container composes stores, services, view models, plugins and router',
   assert.equal(container.viewModels.tebakVM.timeoutMs, 300_000);
   assert.ok(container.services.footballService);
   assert.ok(container.services.bmkgService);
+  assert.ok(container.services.waifuService);
   assert.ok(container.viewModels.footballVM);
   assert.ok(container.viewModels.autoSholatVM);
   assert.ok(container.viewModels.triviaVM);
+  assert.ok(container.viewModels.waifuVM);
   for (const [name, viewModel] of Object.entries(container.viewModels)) {
     assert.ok(viewModel, `ViewModel ${name} harus dibuat`);
   }
@@ -32,6 +34,8 @@ test('bot container composes stores, services, view models, plugins and router',
   assert.ok((await pluginManager.getCommands()).includes('bola'));
   assert.ok((await pluginManager.getCommands()).includes('trivia'));
   assert.ok((await pluginManager.getCommands()).includes('tebak'));
+  assert.ok((await pluginManager.getCommands()).includes('cekwaifu'));
+  assert.ok((await pluginManager.getCommands()).includes('waifu'));
   const tebakMenu = await container.router.route({
     chatId: 'tebak-container@g.us',
     senderId: 'user@s.whatsapp.net',

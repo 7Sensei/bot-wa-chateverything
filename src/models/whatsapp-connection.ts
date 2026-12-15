@@ -478,7 +478,8 @@ export function createWhatsAppConnection(
             chatId,
             result.imageUrl,
             result.menuText,
-            messageId
+            messageId,
+            result.mentions
           );
         } else if (result.menuMessages?.length) {
           await connectionRuntime.whatsAppView.sendMenuMessages(
