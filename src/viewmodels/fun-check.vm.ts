@@ -161,6 +161,73 @@ const WHEN_ANSWERS = [
   'Rahasia alam semesta; admin sedang mengetik jawabannya.',
 ] as const;
 
+const IMAN_NOTES = [
+  { max: 19, text: 'Malaikat mencatat: alarm subuh sudah berbunyi, negosiasi dengan bantal masih berlangsung.' },
+  { max: 39, text: 'Malaikat mencatat: niat baiknya ada, tinggal dijadwalkan dan jangan di-snooze.' },
+  { max: 59, text: 'Malaikat mencatat: sudah berusaha konsisten, kadang kalender yang perlu diingatkan.' },
+  { max: 79, text: 'Malaikat mencatat: amal baik mulai rutin; semoga tidak cuma saat baterai sosial penuh.' },
+  { max: 100, text: 'Malaikat mencatat: semangatnya tinggi, tetap rendah hati dan jangan lupa istirahat.' },
+] as const;
+
+const FUTURE_PROFESSIONS = [
+  'Konsultan strategi antrean gorengan',
+  'CEO perusahaan penyewaan payung saat cuaca cerah',
+  'Arsitek rumah untuk kucing-kucing komplek',
+  'Direktur utama tim pencari diskon tanggal kembar',
+  'Peneliti hubungan antara rebahan dan produktivitas',
+] as const;
+
+const FUTURE_WEALTH = [
+  'Rp 8.000.000.000, dibayar dalam bentuk koin seribuan',
+  'Rp 42.000 dan satu voucher gratis ongkir yang hampir kedaluwarsa',
+  'satu pulau kecil dari tumpukan struk belanja',
+  'saldo tak terhingga, selama aplikasi bank sedang error',
+  'Rp 203.000.000, sebagian besar berupa uang monopoli',
+] as const;
+
+const FUTURE_TRIALS = [
+  'bangkrut karena membuka usaha es batu di Antartika',
+  'diuji oleh biaya admin yang berkembang biak',
+  'lupa membedakan omzet dengan uang jajan',
+  'investasi pada mesin pembuat mi yang hanya bisa membuat tali sepatu',
+  'terlalu sering mentraktir teman yang bilang "cuma satu lagi"',
+] as const;
+
+const MENTAL_STATUSES = [
+  { max: 19, text: 'Pikiran sedang mode hemat baterai.' },
+  { max: 39, text: 'Masih waras, hanya tab di kepala kebanyakan.' },
+  { max: 59, text: 'Kewarasan stabil, sinyal fokus kadang satu bar.' },
+  { max: 79, text: 'Butuh jeda; kalender juga menyarankan cuti.' },
+  { max: 100, text: 'Alarm istirahat berbunyi dari dalam kepala.' },
+] as const;
+
+const MENTAL_DIAGNOSES = [
+  'Sindrom membuka kulkas lalu lupa tujuan.',
+  'Gangguan konsentrasi akibat notifikasi grup dan godaan camilan.',
+  'Pikiran mengalami terlalu banyak tab, satu di antaranya memutar lagu lama.',
+  'Kelelahan ringan karena memikirkan balasan chat yang cukup dijawab "oke".',
+  'Otak sedang memasang pembaruan; jangan matikan saat proses berlangsung.',
+] as const;
+
+const MENTAL_RECIPES = [
+  'Minum air putih, tarik napas, lalu jauhkan tugas dari tombol snooze.',
+  'Satu porsi tidur cukup dan istirahat dari debat dengan kolom komentar.',
+  'Racikan: 2 gelas air, 1 peregangan, dan 0 notifikasi selama lima menit.',
+  'Kompres dengan playlist santai; jangan diminum, ini resep bercanda.',
+  'Istirahat sebentar, makan teratur, lalu delegasikan satu tab ke hari esok.',
+] as const;
+
+const HOKI_COLORS = ['Hijau daun', 'Biru langit', 'Kuning pisang', 'Ungu terong', 'Oranye senja'] as const;
+const SIAL_COLORS = ['Abu-abu cucian lupa diangkat', 'Cokelat kardus lembap', 'Merah notifikasi tagihan', 'Beige nasi sudah dingin', 'Hitam layar saat baterai 1%'] as const;
+
+const HOKI_WARNINGS = [
+  'Waspada: jangan percaya sandal yang posisinya menghadap pintu.',
+  'Peringatan: kipas angin mungkin mengincar rambut yang belum disisir.',
+  'Hati-hati memilih antrean; kasir sebelah selalu terlihat lebih cepat.',
+  'Jangan menaruh camilan dekat laptop. Rapat bisa berubah jadi waktu ngemil.',
+  'Hari ini hindari berkata "sebentar lagi" pada alarm pagi.',
+] as const;
+
 const COMMANDS = [
   'cekkhodam',
   'khodam',
@@ -171,6 +238,13 @@ const COMMANDS = [
   'ceksabar',
   'apakah',
   'kapan',
+  'cekiman',
+  'cekdosa',
+  'cekmasadepan',
+  'cekkaya',
+  'cekmental',
+  'cekstress',
+  'cekhoki',
 ] as const;
 
 function randomUnit(randomFn: () => number): number {
@@ -255,6 +329,17 @@ export class FunCheckViewModel {
         return this.answerQuestion(input, MAGIC_SHELL_ANSWERS, 'apakah');
       case 'kapan':
         return this.answerQuestion(input, WHEN_ANSWERS, 'kapan');
+      case 'cekiman':
+      case 'cekdosa':
+        return this.checkIman(context, input);
+      case 'cekmasadepan':
+      case 'cekkaya':
+        return this.checkFuture(context, input);
+      case 'cekmental':
+      case 'cekstress':
+        return this.checkMental(context, input);
+      case 'cekhoki':
+        return this.checkHoki(context, input);
       default:
         return { text: 'Perintah hiburan tidak dikenal.' };
     }
@@ -355,10 +440,73 @@ export class FunCheckViewModel {
     };
   }
 
+  private checkIman(context: FunCheckContext, input: string): FunCheckResult {
+    const target = this.resolveNewTarget(context, input);
+    const iman = score(this.randomFn);
+    return {
+      text:
+        `🕌 *Cek Iman ${target.name}*\n\n` +
+        `Iman: *${iman}%* | Dosa: *${100 - iman}%*\n` +
+        `📝 Catatan Malaikat: ${diagnosis(iman, IMAN_NOTES)}`,
+      ...(target.jid ? { mentions: [target.jid] } : {}),
+    };
+  }
+
+  private checkFuture(context: FunCheckContext, input: string): FunCheckResult {
+    const target = this.resolveNewTarget(context, input);
+    return {
+      text:
+        `🔮 *Ramalan Masa Depan ${target.name} — Tahun 2030*\n\n` +
+        `💼 Profesi: *${choose(FUTURE_PROFESSIONS, this.randomFn)}*\n` +
+        `💰 Estimasi kekayaan: *${choose(FUTURE_WEALTH, this.randomFn)}*\n` +
+        `🧾 Ujian hidup: ${choose(FUTURE_TRIALS, this.randomFn)}.`,
+      ...(target.jid ? { mentions: [target.jid] } : {}),
+    };
+  }
+
+  private checkMental(context: FunCheckContext, input: string): FunCheckResult {
+    const target = this.resolveNewTarget(context, input);
+    const stress = score(this.randomFn);
+    return {
+      text:
+        `🧠 *Cek Mental ${target.name}*\n\n` +
+        `Tingkat stres: *${stress}%*\n` +
+        `Status kewarasan: ${diagnosis(stress, MENTAL_STATUSES)}\n` +
+        `Diagnosis ngawur: ${choose(MENTAL_DIAGNOSES, this.randomFn)}\n` +
+        `💊 Resep obat kocak: ${choose(MENTAL_RECIPES, this.randomFn)}\n\n` +
+        '_Ini hiburan, bukan diagnosis atau saran medis._',
+      ...(target.jid ? { mentions: [target.jid] } : {}),
+    };
+  }
+
+  private checkHoki(context: FunCheckContext, input: string): FunCheckResult {
+    const target = this.resolveNewTarget(context, input);
+    const luck = score(this.randomFn);
+    const luckyNumber = 1 + Math.floor(randomUnit(this.randomFn) * 99);
+    return {
+      text:
+        `🍀 *Cek Hoki ${target.name} Hari Ini*\n\n` +
+        `Keberuntungan: *${luck}%*\n` +
+        `Angka hoki: *${luckyNumber}*\n` +
+        `Warna hoki: *${choose(HOKI_COLORS, this.randomFn)}*\n` +
+        `Warna sial: *${choose(SIAL_COLORS, this.randomFn)}*\n` +
+        `⚠️ ${choose(HOKI_WARNINGS, this.randomFn)}`,
+      ...(target.jid ? { mentions: [target.jid] } : {}),
+    };
+  }
+
   private resolveSingleTarget(context: FunCheckContext, input: string): Target {
     const mentionedOrQuoted = context.mentionedJids?.[0] || context.quotedSenderJid;
     if (mentionedOrQuoted) return targetFromJid(mentionedOrQuoted);
     if (input) return { name: safeName(input) || 'Kamu' };
+    return selfTarget(context);
+  }
+
+  private resolveNewTarget(context: FunCheckContext, input: string): Target {
+    const mentionedOrQuoted = context.mentionedJids?.[0] || context.quotedSenderJid;
+    if (mentionedOrQuoted) return targetFromJid(mentionedOrQuoted);
+    if (input) return { name: safeName(input) || 'Kamu' };
+    if (safeName(context.senderName)) return { name: safeName(context.senderName) };
     return selfTarget(context);
   }
 }

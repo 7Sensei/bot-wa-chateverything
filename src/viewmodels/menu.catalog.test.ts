@@ -35,11 +35,29 @@ const pluginMenuEntries: PluginMenuEntry[] = [
     description: 'Cek kecocokan waifu dari MyAnimeList.',
     icon: '💖',
   },
+  {
+    command: 'cekkhodam',
+    aliases: [
+      'cekiman', 'cekdosa', 'cekmasadepan', 'cekkaya', 'cekmental', 'cekstress', 'cekhoki',
+    ],
+    category: 'Hiburan & Fun',
+    description: 'Cek dan ramal dengan hasil acak.',
+    icon: '🎲',
+  },
+  {
+    command: 'ship',
+    category: 'Hiburan & Fun',
+    description: 'Pasangkan dua anggota grup.',
+    icon: '💞',
+    groupOnly: true,
+  },
 ];
 
 const pluginCommands = [
   'exif', 'amongus', 'au', 'impostor', 'bola', 'klasemen', 'jadwalbola', 'skorbola',
   'ff', 'freefire', 'cekff', 'cekwaifu', 'waifu',
+  'cekkhodam', 'cekiman', 'cekdosa', 'cekmasadepan', 'cekkaya', 'cekmental', 'cekstress', 'cekhoki',
+  'ship',
 ];
 
 test('default menu lists core and registered plugin categories without command details', () => {
@@ -73,6 +91,8 @@ test('all menu renders core icons and registered plugin metadata', () => {
   assert.match(result.messages[0]!, /\.custom-plugin-command\b/);
   assert.match(result.messages[0]!, /🔥 `\.ff` \/ `\.freefire` \/ `\.cekff`/);
   assert.match(result.messages[0]!, /💖 `\.cekwaifu` \/ `\.waifu`/);
+  assert.match(result.messages[0]!, /🎲 `\.cekkhodam`/);
+  assert.match(result.messages[0]!, /💞 `\.ship`/);
   assert.doesNotMatch(result.messages[0]!, /Tampilkan pack|Cek klasemen/);
   const itemLines = result.messages[0]!.split('\n').filter((line) => line.startsWith('• '));
   assert.ok(itemLines.length > 0);

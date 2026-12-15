@@ -740,6 +740,7 @@ test('built-in command plugins register metadata requirements and mandi works in
   assert.equal(manager.requiresGroupMetadata('autoadzan'), true);
   assert.equal(manager.requiresGroupMetadata('c4'), false);
   assert.equal(manager.requiresGroupMetadata('siapa'), false);
+  assert.equal(manager.requiresGroupMetadata('ship'), false);
   assert.equal(manager.requiresGroupMetadata('ghstalk'), false);
   assert.equal(manager.requiresGroupMetadata('anime'), false);
   assert.equal(manager.requiresGroupMetadata('animeinfo'), false);
@@ -760,6 +761,7 @@ test('built-in command plugins register metadata requirements and mandi works in
   assert.equal(menuEntries.find((entry) => entry.command === 'ff')?.icon, '🔥');
   assert.equal(menuEntries.find((entry) => entry.command === 'islam')?.icon, '🕌');
   assert.equal(menuEntries.find((entry) => entry.command === 'quran')?.icon, '📖');
+  assert.equal(menuEntries.find((entry) => entry.command === 'ship')?.groupOnly, true);
   assert.equal(commands.some((command) =>
     ['ip', 'iplookup', 'ipbot', 'botip'].includes(command)
   ), false);
@@ -843,11 +845,12 @@ test('built-in command plugins register metadata requirements and mandi works in
   }
   for (const command of [
     'cekkhodam', 'khodam', 'jodoh', 'cekjodoh', 'cekbucin',
-    'ceksultan', 'ceksabar', 'apakah', 'kapan',
+    'ceksultan', 'ceksabar', 'apakah', 'kapan', 'cekiman', 'cekdosa',
+    'cekmasadepan', 'cekkaya', 'cekmental', 'cekstress', 'cekhoki',
   ]) {
     assert.equal(commands.includes(command), true);
   }
-  for (const command of ['hilih', 'mock', 'spongebob', 'roast', 'gombal', 'pantun', 'siapa']) {
+  for (const command of ['hilih', 'mock', 'spongebob', 'roast', 'gombal', 'pantun', 'siapa', 'ship']) {
     assert.equal(commands.includes(command), true);
   }
   for (const command of ['susunkata', 'acakata']) {
@@ -908,6 +911,46 @@ test('built-in command plugins register metadata requirements and mandi works in
     args: [],
   }, services);
   assert.match(privateHint?.menuText || '', /hanya dapat digunakan di dalam grup/i);
+  const privateWho = await manager.dispatch('siapa', {
+    ...context,
+    command: 'siapa',
+    isGroup: false,
+  }, services);
+  assert.match(privateWho?.menuText || '', /hanya dapat digunakan di dalam grup/i);
+  const privateShip = await manager.dispatch('ship', {
+    ...context,
+    command: 'ship',
+    isGroup: false,
+  }, services);
+  assert.match(privateShip?.menuText || '', /hanya dapat digunakan di dalam grup/i);
+  const targetJid = '6282222222222@s.whatsapp.net';
+  const imanResult = await manager.dispatch('cekiman', {
+    ...context,
+    command: 'cekiman',
+    args: [],
+    mentionedJids: [targetJid],
+  }, services);
+  assert.deepEqual(imanResult?.mentions, [targetJid]);
+  const whoResult = await manager.dispatch('siapa', {
+    ...context,
+    command: 'siapa',
+    args: ['yang paling sering utang?'],
+    isGroup: true,
+    groupParticipantJids: [context.senderId, targetJid],
+  }, services);
+  assert.deepEqual(whoResult?.mentions, [context.senderId]);
+  const shipResult = await manager.dispatch('ship', {
+    ...context,
+    command: 'ship',
+    isGroup: true,
+    groupParticipantJids: [
+      context.senderId,
+      targetJid,
+      '6283333333333@s.whatsapp.net',
+    ],
+  }, services);
+  assert.equal(shipResult?.mentions?.length, 2);
+  assert.notEqual(shipResult?.mentions?.[0], shipResult?.mentions?.[1]);
   const footballGuide = await manager.dispatch('bola', {
     ...context,
     command: 'bola',

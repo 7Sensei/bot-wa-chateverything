@@ -138,3 +138,67 @@ test('random scores include both zero and one hundred boundaries', () => {
   assert.match(highest.text, /Skor: \*100%\*/);
   assert.match(highest.text, /\[▓{10}\]/);
 });
+
+test('cekiman and cekdosa report complementary percentages and angel notes', () => {
+  const viewModel = new FunCheckViewModel(() => 0.5);
+  const result = viewModel.handleCommandResult('cekiman', context('Siti'));
+  assert.match(result.text, /Cek Iman Siti/);
+  assert.match(result.text, /Iman: \*50%\* \| Dosa: \*50%\*/);
+  assert.match(result.text, /Catatan Malaikat:/);
+
+  const target = viewModel.handleCommandResult('cekdosa', {
+    ...context(),
+    mentionedJids: [secondJid],
+  });
+  assert.match(target.text, /Cek Iman @6282222222222/);
+  assert.deepEqual(target.mentions, [secondJid]);
+
+  const boundary = new FunCheckViewModel(() => 1)
+    .handleCommandResult('cekdosa', context());
+  assert.match(boundary.text, /Iman: \*100%\* \| Dosa: \*0%\*/);
+});
+
+test('cekmasadepan and cekkaya include profession, absurd wealth and life trial', () => {
+  const viewModel = new FunCheckViewModel(() => 0.5);
+  const result = viewModel.handleCommandResult('cekmasadepan', context('Siti'));
+  assert.match(result.text, /Ramalan Masa Depan Siti — Tahun 2030/);
+  assert.match(result.text, /Profesi:/);
+  assert.match(result.text, /Estimasi kekayaan:/);
+  assert.match(result.text, /Ujian hidup:/);
+
+  const alias = viewModel.handleCommandResult('cekkaya', context());
+  assert.match(alias.text, /Ramalan Masa Depan Budi/);
+});
+
+test('cekmental and cekstress include stress, status, diagnosis and a joke prescription', () => {
+  const viewModel = new FunCheckViewModel(() => 0.5);
+  const result = viewModel.handleCommandResult('cekmental', context());
+  assert.match(result.text, /Cek Mental Budi/);
+  assert.match(result.text, /Tingkat stres: \*50%\*/);
+  assert.match(result.text, /Status kewarasan:/);
+  assert.match(result.text, /Diagnosis ngawur:/);
+  assert.match(result.text, /Resep obat kocak:/);
+  assert.match(result.text, /bukan diagnosis atau saran medis/);
+
+  const target = viewModel.handleCommandResult('cekstress', {
+    ...context(),
+    mentionedJids: [secondJid],
+  });
+  assert.match(target.text, /Cek Mental @6282222222222/);
+  assert.deepEqual(target.mentions, [secondJid]);
+});
+
+test('cekhoki includes bounded luck, a lucky number, colors and a warning', () => {
+  const result = new FunCheckViewModel(() => 0.5)
+    .handleCommandResult('cekhoki', context());
+  assert.match(result.text, /Cek Hoki Budi Hari Ini/);
+  assert.match(result.text, /Keberuntungan: \*50%\*/);
+  assert.match(result.text, /Angka hoki: \*50\*/);
+  assert.match(result.text, /Warna hoki:/);
+  assert.match(result.text, /Warna sial:/);
+  assert.match(result.text, /⚠️ (Waspada:|Peringatan:|Hati-hati|Jangan menaruh|Hari ini hindari)/);
+
+  const boundary = new FunCheckViewModel(() => 0)
+    .handleCommandResult('cekhoki', context());
+  assert.match(boundary.text, /Keberuntungan: \*0%\*/);
+});

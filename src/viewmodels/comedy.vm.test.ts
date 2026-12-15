@@ -71,13 +71,14 @@ test('pantun returns four lines and siapa selects and mentions a group participa
     ...context('yang paling beban pas mabar?'),
     isGroup: true,
     groupParticipantJids: [senderJid, targetJid],
+    botJid: '6289999999999@s.whatsapp.net',
   });
   assert.match(selected.text, /yang paling beban pas mabar\?/);
   assert.match(selected.text, /@6282222222222/);
   assert.deepEqual(selected.mentions, [targetJid]);
 });
 
-test('siapa requires a group and question, and falls back to the sender without metadata', () => {
+test('siapa requires a group and question, and reports missing participant metadata', () => {
   const viewModel = new ComedyViewModel(() => 0);
   assert.match(
     viewModel.handleCommandResult('siapa', context('siapa paling lucu?')).text,
@@ -91,6 +92,38 @@ test('siapa requires a group and question, and falls back to the sender without 
     ...context('siapa paling lucu?'),
     isGroup: true,
   });
-  assert.match(fallback.text, /@6281111111111/);
-  assert.deepEqual(fallback.mentions, [senderJid]);
+  assert.match(fallback.text, /Daftar anggota grup belum tersedia/);
+  assert.equal(fallback.mentions, undefined);
+});
+
+test('ship selects two distinct non-bot group members and mentions both', () => {
+  const botJid = '6280000000000:1@s.whatsapp.net';
+  const viewModel = new ComedyViewModel(() => 0);
+  const result = viewModel.handleCommandResult('ship', {
+    ...context(),
+    isGroup: true,
+    botJid,
+    groupParticipantJids: [botJid, senderJid, targetJid, targetJid],
+  });
+
+  assert.match(result.text, /Ship grup: @6281111111111 × @6282222222222/);
+  assert.match(result.text, /Nama ship:/);
+  assert.match(result.text, /Kecocokan: \*0%\*/);
+  assert.deepEqual(result.mentions, [senderJid, targetJid]);
+});
+
+test('ship rejects private chats and groups with fewer than two valid members', () => {
+  const viewModel = new ComedyViewModel(() => 0);
+  assert.match(
+    viewModel.handleCommandResult('ship', context()).text,
+    /hanya bisa digunakan di grup/
+  );
+  assert.match(
+    viewModel.handleCommandResult('ship', {
+      ...context(),
+      isGroup: true,
+      groupParticipantJids: [senderJid],
+    }).text,
+    /Anggota grup tidak cukup/
+  );
 });

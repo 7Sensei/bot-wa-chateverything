@@ -421,7 +421,7 @@ export function createWhatsAppConnection(
         }
 
         let groupParticipantJids: string[] | undefined;
-        if (isGroup && rawCommand === 'siapa') {
+        if (isGroup && (rawCommand === 'siapa' || rawCommand === 'ship')) {
           try {
             const metadata = await connectionRuntime.whatsAppView.getGroupMetadata(chatId);
             groupParticipantJids = metadata.participants.map(({ id }) => id);
@@ -452,6 +452,7 @@ export function createWhatsAppConnection(
           quotedMessageType,
           mentionedJids,
           groupParticipantJids,
+          botJid: connectionSock.user?.id,
           senderJid: senderId,
           participantJid,
           dmJid,

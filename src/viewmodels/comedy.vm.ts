@@ -7,6 +7,7 @@ export interface ComedyContext {
   senderName?: string;
   isGroup?: boolean;
   groupParticipantJids?: readonly string[];
+  botJid?: string;
 }
 
 export interface ComedyResult {
@@ -98,6 +99,29 @@ const PANTUNS = [
   'Ke warung membeli kecap,\nSekalian membeli roti tawar.\nKalau hidup terasa gelap,\nMungkin lampunya belum dibayar.',
 ] as const;
 
+const WHO_REVELATIONS = [
+  'Bintang-bintang menunjuknya, grup tinggal pura-pura tidak tahu.',
+  'Hasil penerawangan: orang ini punya bakat menghilang saat ditagih patungan.',
+  'Semesta sudah memberi kode; notifikasi grup ikut mengangguk.',
+  'Menurut kartu ramalan, dia paling mungkin bilang "otw" dari rumah.',
+  'Jawabannya muncul dari balik stiker terakhir yang dikirim.',
+] as const;
+
+const SHIP_COMPATIBILITY = [
+  { max: 19, text: 'Chemistry-nya setipis antrean saat hujan; mulai dari berteman dulu.' },
+  { max: 39, text: 'Ada potensi, asal tidak rebutan charger.' },
+  { max: 59, text: 'Cukup cocok; jadwal makan tampaknya perlu disepakati.' },
+  { max: 79, text: 'Serasi! Grup sudah menyiapkan stiker couple.' },
+  { max: 100, text: 'Cocok sekali; semesta sampai minta dibuatkan grup sendiri.' },
+] as const;
+
+const SHIP_FORECASTS = [
+  'Ramalan: hubungan ini akan kuat selama camilan tetap dibagi rata.',
+  'Masa depan cerah, kecuali keduanya bilang "terserah" untuk memilih tempat makan.',
+  'Kalian berpotensi jadi duo legendaris di grup dan tim rebutan remote.',
+  'Semesta menyarankan kencan pertama ditemani Wi-Fi yang stabil.',
+] as const;
+
 function randomUnit(randomFn: () => number): number {
   const value = randomFn();
   if (!Number.isFinite(value)) throw new Error('Sumber angka acak tidak valid.');
@@ -110,6 +134,11 @@ function choose<T>(items: readonly T[], randomFn: () => number): T {
 
 function jidToNumber(jid: string): string {
   return jid.split('@')[0]?.replace(/:\d+$/, '') || jid;
+}
+
+function normalizeJid(jid: string): string {
+  const [user = '', server = ''] = jid.split('@');
+  return `${user.replace(/:\d+$/, '')}@${server.toLowerCase()}`;
 }
 
 function safeName(name: string | undefined): string {
@@ -162,6 +191,8 @@ export class ComedyViewModel {
         return { text: `🎭 *Pantun Receh*\n\n${choose(PANTUNS, this.randomFn)}` };
       case 'siapa':
         return this.whoIs(context, input);
+      case 'ship':
+        return this.ship(context);
       default:
         return { text: 'Perintah hiburan tidak dikenal.' };
     }
@@ -208,17 +239,57 @@ export class ComedyViewModel {
       return { text: 'Sertakan pertanyaan, contoh: *.siapa yang paling beban pas mabar?*' };
     }
 
-    const participants = [...new Set(
-      (context.groupParticipantJids ?? []).filter((jid) => jid.trim().length > 0)
-    )];
-    if (participants.length === 0 && context.senderJid) participants.push(context.senderJid);
+    const participants = this.groupParticipants(context);
     if (participants.length === 0) {
       return { text: 'Daftar anggota grup belum tersedia untuk memilih jawaban.' };
     }
     const selected = choose(participants, this.randomFn);
     return {
-      text: `🎲 *${question}*\n\nPilihan acak jatuh kepada @${jidToNumber(selected)}!`,
+      text: `🎲 *${question}*\n\nHasil penerawangan jatuh kepada @${jidToNumber(selected)}!\n${choose(WHO_REVELATIONS, this.randomFn)}`,
       mentions: [selected],
     };
+  }
+
+  private ship(context: ComedyContext): ComedyResult {
+    if (!context.isGroup) {
+      return { text: 'Perintah *.ship* hanya bisa digunakan di grup.' };
+    }
+
+    const participants = this.groupParticipants(context);
+    if (participants.length < 2) {
+      return { text: 'Anggota grup tidak cukup untuk membuat pasangan ship (minimal 2 anggota).' };
+    }
+
+    const firstIndex = Math.floor(randomUnit(this.randomFn) * participants.length);
+    const first = participants[firstIndex]!;
+    const remaining = participants.filter((_, index) => index !== firstIndex);
+    const second = choose(remaining, this.randomFn);
+    const compatibility = Math.floor(randomUnit(this.randomFn) * 101);
+    const firstNumber = jidToNumber(first);
+    const secondNumber = jidToNumber(second);
+    const shipName = `${firstNumber.slice(0, 3)}${secondNumber.slice(-3)}`;
+    const status = SHIP_COMPATIBILITY.find(({ max }) => compatibility <= max)!.text;
+    const hearts = Math.round(compatibility / 10);
+
+    return {
+      text:
+        `💞 *Ship grup: @${jidToNumber(first)} × @${jidToNumber(second)}*\n\n` +
+        `Nama ship: *${shipName}*\n` +
+        `Kecocokan: *${compatibility}%* ${'❤️'.repeat(hearts)}${'🖤'.repeat(10 - hearts)}\n` +
+        `${status}\n` +
+        choose(SHIP_FORECASTS, this.randomFn),
+      mentions: [first, second],
+    };
+  }
+
+  private groupParticipants(context: ComedyContext): string[] {
+    const botJid = context.botJid ? normalizeJid(context.botJid) : undefined;
+    return [...new Set(
+      (context.groupParticipantJids ?? [])
+        .map((jid) => jid.trim())
+        .filter((jid) =>
+          jid.includes('@') && (!botJid || normalizeJid(jid) !== botJid)
+        )
+    )];
   }
 }

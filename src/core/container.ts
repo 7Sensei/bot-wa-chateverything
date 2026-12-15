@@ -297,7 +297,7 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
     cekGilaVM: getViewModel('cekGilaVM', () =>
       new CekGilaViewModel()),
     comedyVM: getViewModel('comedyVM', () =>
-      new ComedyViewModel()),
+      new ComedyViewModel(Math.random)),
     connect4VM: getViewModel('connect4VM', () => new Connect4ViewModel(
       (groupJid, text, mentions) => callbacks.sendGroupMessage(groupJid, text, mentions)
     )),
@@ -310,7 +310,7 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
     freefireVM: getViewModel('freefireVM', () =>
       new FreeFireViewModel(services.freeFireService)),
     funCheckVM: getViewModel('funCheckVM', () =>
-      new FunCheckViewModel()),
+      new FunCheckViewModel(Math.random)),
     gameVM: getViewModel('gameVM', () =>
       new GameViewModel(repositories.gameRepository)),
     githubVM: getViewModel('githubVM', () =>
