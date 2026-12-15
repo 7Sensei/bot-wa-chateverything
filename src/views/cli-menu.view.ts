@@ -81,7 +81,7 @@ export class CliMenuView {
     while (this.isRunning && this.rl) {
       console.log(renderBanner());
       this.printActiveSummary();
-      console.log('=== MENU UTAMA BOT WHATSAPP ===');
+      console.log('=== MENU UTAMA bot-wa-chateverything ===');
       console.log('  1. Hubungkan perangkat WhatsApp baru');
       console.log('  2. Sesi tersimpan');
       console.log('  3. Keluar');

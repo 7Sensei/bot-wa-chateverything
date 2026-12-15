@@ -83,7 +83,7 @@ export function renderBanner(): string {
   const paint = (s: string, c: string): string => (useColor ? `${c}${s}${RESET}` : s);
 
   const subtitle = cols >= 40
-    ? `  Bot WhatsApp Stiker & Audio${version ? `  v${version}` : ''}`
-    : '  Stiker & Audio';
+    ? `  Bot WhatsApp ChatEverything${version ? `  v${version}` : ''}`
+    : '  ChatEverything';
   return [paint(layout(cols).join('\n'), BOLD + CYAN), paint(subtitle, DIM)].join('\n');
 }

@@ -2,7 +2,7 @@
 set -e
 
 echo "=================================================="
-echo "🚀 Memulai Setup Bot WhatsApp Stiker & Audio di Termux"
+echo "🚀 Memulai Setup bot-wa-chateverything di Termux"
 echo "=================================================="
 
 # 1. Update paket Termux

@@ -1,4 +1,4 @@
-# bot-wa-stickeraudio
+# bot-wa-chateverything
 
 Bot WhatsApp modular berbasis **TypeScript (ESM)** dengan arsitektur **MVVM + Plugin + Composition Root** dan state management **Zustand Vanilla**, dirancang ringan agar berjalan stabil di **Android Termux** maupun **PC (Windows / Linux)**.
 
@@ -42,18 +42,19 @@ Bot WhatsApp modular berbasis **TypeScript (ESM)** dengan arsitektur **MVVM + Pl
 Proyek ini menerapkan pemisahan tanggung jawab **MVVM + Plugin + Composition Root**:
 
 ```text
-src/
-├── config/       # Pembacaan .env & konstanta konfigurasi (properti rahasia non-enumerable)
-├── core/         # Composition Root (container.ts) & CommandRegistry dengan strict DI
-├── data/         # Dataset statis (pertanyaan trivia & matcher jawaban)
-├── models/       # Service bisnis, repository, adapter koneksi Baileys, vault & konversi FFmpeg
-├── plugins/      # Plugin command modular dengan hot-reload & guard (groupOnly, ownerOnly, cooldown)
-├── stores/       # Zustand Vanilla store & persistensi JSON/SQLite
-├── types/        # Deklarasi tipe tambahan
-├── utils/        # Logger sanitasi, FastPathQueue, HttpJsonCache, OutboundThrottle, MediaQueue, helper
-├── viewmodels/   # Logika fitur, validasi, formatting, & CommandRouter (tanpa impor Baileys)
-├── views/        # WhatsAppView (pengiriman socket & quoted cache), CliMenuView, banner & SessionRuntime
-└── main.ts       # Bootstrap startup, cek FFmpeg, migrasi sesi, CLI menu / mode non-interaktif
+bot-wa-chateverything/
+└── src/
+    ├── config/       # Pembacaan .env & konstanta konfigurasi (properti rahasia non-enumerable)
+    ├── core/         # Composition Root (container.ts) & CommandRegistry dengan strict DI
+    ├── data/         # Dataset statis (pertanyaan trivia & matcher jawaban)
+    ├── models/       # Service bisnis, repository, adapter koneksi Baileys, vault & konversi FFmpeg
+    ├── plugins/      # Plugin command modular dengan hot-reload & guard (groupOnly, ownerOnly, cooldown)
+    ├── stores/       # Zustand Vanilla store & persistensi JSON/SQLite
+    ├── types/        # Deklarasi tipe tambahan
+    ├── utils/        # Logger sanitasi, FastPathQueue, HttpJsonCache, OutboundThrottle, MediaQueue, helper
+    ├── viewmodels/   # Logika fitur, validasi, formatting, & CommandRouter (tanpa impor Baileys)
+    ├── views/        # WhatsAppView (pengiriman socket & quoted cache), CliMenuView, banner & SessionRuntime
+    └── main.ts       # Bootstrap startup, cek FFmpeg, migrasi sesi, CLI menu / mode non-interaktif
 ```
 
 **Prinsip Utama Desain:**
@@ -75,8 +76,8 @@ src/
 1. Pastikan `ffmpeg`, `ffprobe`, dan `git` sudah terpasang di `PATH` sistem.
 2. Clone repositori dan pasang dependensi:
    ```bash
-   git clone <URL_REPO_GITHUB_ANDA> bot-wa-stickeraudio
-   cd bot-wa-stickeraudio
+   git clone <URL_REPO_GITHUB_ANDA> bot-wa-chateverything
+   cd bot-wa-chateverything
    npm install
    ```
 3. Salin template konfigurasi lalu edit sesuai kebutuhan:
@@ -98,8 +99,8 @@ src/
 Gunakan skrip otomatis [`setup-termux.sh`](./setup-termux.sh):
 
 ```bash
-git clone <URL_REPO_GITHUB_ANDA> bot-wa-stickeraudio
-cd bot-wa-stickeraudio
+git clone <URL_REPO_GITHUB_ANDA> bot-wa-chateverything
+cd bot-wa-chateverything
 bash setup-termux.sh
 ```
 

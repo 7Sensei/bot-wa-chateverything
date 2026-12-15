@@ -2,7 +2,7 @@ import { config } from '../config/index.js';
 import { HttpJsonCache } from '../utils/http-cache.js';
 
 const API_BASE_URL = 'https://developers.freefirecommunity.com/api/v1';
-const USER_AGENT = 'StickeraudioCompanion/1.0 (+https://github.com/7Sensei)';
+const USER_AGENT = 'ChatEverythingCompanion/1.0 (+https://github.com/7Sensei)';
 const STANDARD_CACHE_TTL_MS = 15 * 60 * 1000;
 const CRAFTLAND_CACHE_TTL_MS = 60 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 10_000;

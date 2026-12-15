@@ -64,7 +64,7 @@ export class GitHubProfileViewModel {
       {
         headers: {
           Accept: 'application/vnd.github+json',
-          'User-Agent': 'bot-wa-stickeraudio',
+          'User-Agent': 'bot-wa-chateverything',
         },
         signal: AbortSignal.timeout(10_000),
       }

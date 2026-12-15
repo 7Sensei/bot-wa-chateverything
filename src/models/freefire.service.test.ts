@@ -94,7 +94,7 @@ test('sends the API key and documented User-Agent, defaults to sg, and maps id t
     assert.equal(request.headers.get('x-api-key'), 'ffc-test-key');
     assert.equal(
       request.headers.get('User-Agent'),
-      'StickeraudioCompanion/1.0 (+https://github.com/7Sensei)'
+      'ChatEverythingCompanion/1.0 (+https://github.com/7Sensei)'
     );
     assert.ok((request.headers.get('User-Agent') || '').length >= 10);
   }

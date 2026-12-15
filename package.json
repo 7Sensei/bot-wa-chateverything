@@ -1,7 +1,7 @@
 {
-  "name": "bot-wa-stickeraudio",
+  "name": "bot-wa-chateverything",
   "version": "1.0.0",
-  "description": "WhatsApp Bot Stiker & Audio (Baileys, MVVM, Zustand vanilla) untuk Termux",
+  "description": "WhatsApp Bot Multi-Fitur (Baileys, MVVM, Zustand vanilla) untuk Termux",
   "type": "module",
   "main": "src/main.ts",
   "engines": {
