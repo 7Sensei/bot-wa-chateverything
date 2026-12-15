@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CommandRouter } from './router.js';
+import { createBotContainer } from '../core/container.js';
 import { SUSUN_KATA_WORDS, SusunKataViewModel } from './susun-kata.vm.js';
 
 const groupJid = 'test-group@g.us';
@@ -96,12 +96,11 @@ test('only allows group games and keeps rounds independent by group', () => {
   assert.equal(viewModel.hasActiveRound('other-group@g.us'), false);
 });
 
-test('router forwards a non-prefix reply guess only while a group round is active', async () => {
+test('router forwards a non-prefix reply guess only while a group round is active', async (t) => {
   const { viewModel } = createFixture();
-  const router = new CommandRouter(
-    undefined, undefined, undefined, undefined, undefined, undefined,
-    undefined, undefined, undefined, undefined, viewModel
-  );
+  const container = createBotContainer({ viewModels: { susunKataVM: viewModel } });
+  const { router } = container;
+  t.after(() => container.dispose());
   viewModel.handleCommand(context());
 
   const result = await router.route({

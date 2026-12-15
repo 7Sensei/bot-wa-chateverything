@@ -7,7 +7,7 @@ import type { TebakItem } from '../models/tebak-manifest.js';
 import { QuestionRepository } from '../models/question.repository.js';
 import { TebakRepository } from '../models/tebak.repository.js';
 import { TebakStore } from '../stores/tebak.store.js';
-import { CommandRouter } from './router.js';
+import { createBotContainer } from '../core/container.js';
 import { TebakViewModel } from './tebak.vm.js';
 
 const GROUP_A = 'group-a@g.us';
@@ -311,8 +311,12 @@ test('active questions and progress remain isolated between groups', async (t) =
 
 test('router avoids duplicate replies after tebak sends the winner text and next image', async (t) => {
   const fixture = createFixture(60_000);
-  t.after(fixture.cleanup);
-  const router = new CommandRouter(undefined, undefined, undefined, fixture.viewModel);
+  const container = createBotContainer({ viewModels: { tebakVM: fixture.viewModel } });
+  const { router } = container;
+  t.after(() => {
+    container.dispose();
+    fixture.cleanup();
+  });
 
   await command(fixture.viewModel, GROUP_A, ['mulai']);
   const result = await router.route({

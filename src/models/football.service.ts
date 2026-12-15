@@ -104,6 +104,7 @@ export interface FootballServiceOptions {
   fetcher?: typeof fetch;
   now?: () => number;
   timeoutMs?: number;
+  httpCache?: HttpJsonCache;
 }
 
 export type FootballServiceErrorCode =
@@ -317,7 +318,7 @@ export class FootballService {
   private readonly timeoutMs: number;
 
   constructor(options: FootballServiceOptions = {}) {
-    this.httpCache = new HttpJsonCache({ fetcher: options.fetcher, now: options.now });
+    this.httpCache = options.httpCache ?? new HttpJsonCache({ fetcher: options.fetcher, now: options.now });
     this.timeoutMs = options.timeoutMs ?? REQUEST_TIMEOUT_MS;
   }
 

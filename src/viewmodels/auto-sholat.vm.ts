@@ -336,5 +336,3 @@ export class AutoSholatViewModel {
     ].join('\n');
   }
 }
-
-export const autoSholatViewModel = new AutoSholatViewModel();

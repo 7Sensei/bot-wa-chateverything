@@ -543,6 +543,7 @@ export function createWhatsAppConnection(
     stop: async () => {
       stopped = true;
       clearTimers();
+      inboundQueue.clear();
       try {
         sock?.end(undefined);
       } catch (err) {

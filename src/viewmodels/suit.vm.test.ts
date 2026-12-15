@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createBotContainer } from '../core/container.js';
 import { SuitViewModel, type SuitContext } from './suit.vm.js';
-import { CommandRouter } from './router.js';
 
 const GROUP_JID = 'suit-test@g.us';
 
@@ -194,12 +194,11 @@ test('times out unfinished rounds and dispose clears active timers', async () =>
   assert.equal(disposed.fakeTimers.timers.size, 0);
 });
 
-test('routes private non-prefix Suit choices and suppresses duplicate group delivery', async () => {
+test('routes private non-prefix Suit choices and suppresses duplicate group delivery', async (t) => {
   const fixture = createFixture();
-  const router = new CommandRouter(
-    undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
-    undefined, fixture.viewModel
-  );
+  const container = createBotContainer({ viewModels: { suitVM: fixture.viewModel } });
+  const { router } = container;
+  t.after(() => container.dispose());
   await startDuel(fixture);
 
   const first = await router.route({

@@ -110,5 +110,3 @@ export class PostalCodeViewModel {
     ].join('\n');
   }
 }
-
-export const postalCodeViewModel = new PostalCodeViewModel();

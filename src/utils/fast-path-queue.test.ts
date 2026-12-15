@@ -42,3 +42,29 @@ test('fast-path queue rejects work explicitly when its pending capacity is full'
   releaseFirst();
   await Promise.all([first, pending]);
 });
+
+test('fast-path queue clear cancels pending jobs without disturbing active ones', async () => {
+  const queue = new FastPathQueue(1, 5);
+  const events: string[] = [];
+  let releaseFirst!: () => void;
+
+  const first = queue.enqueue('chat-a', () => new Promise<void>((resolve) => {
+    events.push('first-start');
+    releaseFirst = () => {
+      events.push('first-end');
+      resolve();
+    };
+  }));
+  const pending = queue.enqueue('chat-b', async () => {
+    events.push('should-not-run');
+  });
+
+  assert.equal(queue.pendingCount, 1);
+  queue.clear();
+  assert.equal(queue.pendingCount, 0);
+  await pending;
+
+  releaseFirst();
+  await first;
+  assert.deepEqual(events, ['first-start', 'first-end']);
+});

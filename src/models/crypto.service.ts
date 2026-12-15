@@ -32,6 +32,7 @@ export interface CryptoTickerPrice {
 export interface CryptoServiceOptions {
   fetcher?: typeof fetch;
   now?: () => number;
+  httpCache?: HttpJsonCache;
 }
 
 export type CryptoServiceErrorCode = 'rate-limit' | 'not-found';
@@ -61,8 +62,8 @@ function normalizeSymbol(input: string): string {
 export class CryptoService {
   private readonly httpCache: HttpJsonCache;
 
-  constructor({ fetcher = fetch, now = Date.now }: CryptoServiceOptions = {}) {
-    this.httpCache = new HttpJsonCache({ fetcher, now });
+  constructor({ fetcher = fetch, now = Date.now, httpCache }: CryptoServiceOptions = {}) {
+    this.httpCache = httpCache ?? new HttpJsonCache({ fetcher, now });
   }
 
   async getTickerPrice(symbolInput: string): Promise<CryptoTickerPrice> {

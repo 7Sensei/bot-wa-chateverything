@@ -361,5 +361,3 @@ export class Connect4ViewModel {
     }
   }
 }
-
-export const connect4ViewModel = new Connect4ViewModel();

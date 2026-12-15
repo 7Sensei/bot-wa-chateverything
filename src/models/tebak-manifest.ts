@@ -60,7 +60,7 @@ export function parseManifest(raw: unknown): { items: TebakItem[]; skipped: numb
       skipped++;
       continue;
     }
-    const base = (String(fileRaw).split('/').pop() ?? '').trim(); // buang folder jika ada
+    const base = (String(fileRaw).split(/[/\\]/).pop() ?? '').trim(); // buang folder (lintas OS) jika ada
     const fileName = base.replace(IMAGE_EXT, ''); // buang ekstensi gambar
     const answerText = answer.trim();
     const idStr = rawId === undefined ? `${level}-${fileName}` : String(rawId);

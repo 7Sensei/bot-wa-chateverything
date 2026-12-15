@@ -144,5 +144,3 @@ export class SteamViewModel {
     ].join('\n');
   }
 }
-
-export const steamViewModel = new SteamViewModel();

@@ -349,5 +349,3 @@ export class StickerViewModel {
     });
   }
 }
-
-export const stickerViewModel = new StickerViewModel();

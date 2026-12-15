@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createBotContainer } from '../core/container.js';
 import {
   AMONG_US_SECRET_WORDS,
   AmongUsViewModel,
   type AmongUsContext,
 } from './among-us.vm.js';
-import { CommandRouter } from './router.js';
 
 const GROUP_JID = 'test-group@g.us';
 
@@ -147,18 +147,11 @@ test('creates rooms only in groups and joins through ikut, join, and the command
   viewModel.dispose();
 });
 
-test('router forwards only non-prefix ikut/join messages from groups with an open lobby', async () => {
+test('router forwards only non-prefix ikut/join messages from groups with an open lobby', async (t) => {
   const fixture = createFixture();
-  const router = new CommandRouter(
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    fixture.viewModel
-  );
+  const container = createBotContainer({ viewModels: { amongUsVM: fixture.viewModel } });
+  const { router } = container;
+  t.after(() => container.dispose());
   await fixture.viewModel.handleCommand(playerContext(1));
 
   const joined = await router.route({

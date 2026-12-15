@@ -69,5 +69,3 @@ export class KursViewModel {
     return lines.join('\n');
   }
 }
-
-export const kursViewModel = new KursViewModel();

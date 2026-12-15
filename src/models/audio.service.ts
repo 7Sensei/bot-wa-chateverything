@@ -26,7 +26,7 @@ function getAudioEffectFilter(effect?: AudioEffect): string | null {
 /**
  * Memeriksa apakah file media memiliki stream audio menggunakan ffprobe
  */
-export async function hasAudioStream(filePath: string): Promise<boolean> {
+async function hasAudioStream(filePath: string): Promise<boolean> {
   return new Promise((resolve) => {
     ffmpeg.ffprobe(filePath, (err, metadata) => {
       if (err || !metadata?.streams) {

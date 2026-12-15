@@ -123,6 +123,7 @@ export interface HetPricesOptions {
 export interface PublicPriceServiceOptions {
   fetcher?: typeof fetch;
   now?: () => number;
+  httpCache?: HttpJsonCache;
 }
 
 export type PublicPriceErrorCode =
@@ -429,7 +430,7 @@ export class PublicPriceService {
   private readonly httpCache: HttpJsonCache;
 
   constructor(options: PublicPriceServiceOptions = {}) {
-    this.httpCache = new HttpJsonCache({ fetcher: options.fetcher, now: options.now });
+    this.httpCache = options.httpCache ?? new HttpJsonCache({ fetcher: options.fetcher, now: options.now });
   }
 
   formatRupiah(amountIdr: number): string {

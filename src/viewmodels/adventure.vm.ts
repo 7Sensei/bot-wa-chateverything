@@ -1,6 +1,5 @@
 import {
   AdventureStore,
-  adventureStore,
   normalizeAdventureUserId,
   type AdventurePlayerProfile,
 } from '../stores/adventure.store.js';
@@ -518,5 +517,3 @@ export class AdventureViewModel {
     }
   }
 }
-
-export const adventureViewModel = new AdventureViewModel(adventureStore);

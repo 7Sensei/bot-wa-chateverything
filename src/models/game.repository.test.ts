@@ -50,3 +50,24 @@ test('hangman starts, accepts guesses, and can be surrendered', () => {
   assert.ok(surrendered);
   assert.match(surrendered, /Jawaban Hangman/);
 });
+
+test('game repository expires abandoned tic-tac-toe, hangman, and bomb games', () => {
+  let now = 1_000;
+  const repo = new GameRepository(() => now);
+
+  repo.startTicTacToe('chat-ttt', 'x@s.whatsapp.net');
+  repo.startHangman('chat-hang');
+  repo.startBomb('chat-bomb', 'player@s.whatsapp.net');
+
+  assert.ok(repo.getTicTacToe('chat-ttt'));
+  assert.equal(repo.hasHangman('chat-hang'), true);
+  assert.equal(repo.hasBomb('chat-bomb', 'player@s.whatsapp.net'), true);
+
+  now += 11 * 60 * 1000;
+  const removed = repo.pruneExpired();
+
+  assert.equal(removed, 3);
+  assert.equal(repo.getTicTacToe('chat-ttt'), undefined);
+  assert.equal(repo.hasHangman('chat-hang'), false);
+  assert.equal(repo.hasBomb('chat-bomb', 'player@s.whatsapp.net'), false);
+});

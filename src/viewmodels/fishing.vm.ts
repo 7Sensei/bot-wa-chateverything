@@ -1,7 +1,6 @@
 import {
   FISH_RARITIES,
   FishingStore,
-  fishingStore,
   normalizeFishingUserId,
   type FishRarity,
   type FishingPlayerProfile,
@@ -300,5 +299,3 @@ export class FishingViewModel {
     );
   }
 }
-
-export const fishingViewModel = new FishingViewModel(fishingStore);

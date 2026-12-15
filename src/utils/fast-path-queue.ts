@@ -36,6 +36,14 @@ export class FastPathQueue {
     return this.jobs.length;
   }
 
+  /** Mengosongkan antrean pekerjaan yang belum dijalankan saat sesi dihentikan. */
+  clear(): void {
+    const cancelled = this.jobs.splice(0, this.jobs.length);
+    for (const job of cancelled) {
+      job.resolve();
+    }
+  }
+
   private drain(): void {
     while (this.activeKeys.size < this.concurrency) {
       const nextIndex = this.jobs.findIndex((job) => !this.activeKeys.has(job.key));

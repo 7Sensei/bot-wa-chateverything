@@ -176,5 +176,3 @@ export class FootballViewModel {
     return `${message}\n\n${SOURCE_NOTE}`;
   }
 }
-
-export const footballViewModel = new FootballViewModel();

@@ -24,6 +24,7 @@ secrets/
 cache/
 data/settings.db*
 data/
+!data/pkg.dat
 
 # Logs
 logs/

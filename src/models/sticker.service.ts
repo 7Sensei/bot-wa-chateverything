@@ -25,7 +25,7 @@ export interface WebpInfo {
 /**
  * Membaca blok RIFF WebP untuk mendapatkan dimensi, frame, dan durasi dalam milidetik
  */
-export function inspectWebp(data: Buffer): WebpInfo {
+function inspectWebp(data: Buffer): WebpInfo {
   if (data.length < 20 || data.toString('ascii', 0, 4) !== 'RIFF' || data.toString('ascii', 8, 12) !== 'WEBP') {
     throw new Error('Bukan file WebP yang valid.');
   }
@@ -71,7 +71,7 @@ export function inspectWebp(data: Buffer): WebpInfo {
 /**
  * Mendapatkan durasi video dalam detik menggunakan ffprobe
  */
-export async function getVideoDuration(filePath: string): Promise<number | null> {
+async function getVideoDuration(filePath: string): Promise<number | null> {
   return new Promise((resolve) => {
     ffmpeg.ffprobe(filePath, (err, metadata) => {
       if (err || !metadata?.format?.duration) {
@@ -166,7 +166,7 @@ export async function readStickerExifMetadata(input: Buffer): Promise<StickerExi
 /**
  * Menyisipkan metadata EXIF (packname & author) ke dalam file WebP murni
  */
-export async function embedStickerExif(
+async function embedStickerExif(
   webpBuffer: Buffer,
   packName: string = config.stickerPackName,
   authorName: string = config.stickerAuthorName,

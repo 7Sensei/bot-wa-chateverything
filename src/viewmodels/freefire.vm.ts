@@ -217,5 +217,3 @@ export class FreeFireViewModel {
     return `${message}\n${SOURCE}`;
   }
 }
-
-export const freeFireViewModel = new FreeFireViewModel();

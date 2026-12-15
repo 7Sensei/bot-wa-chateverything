@@ -313,5 +313,3 @@ export class TmdbViewModel {
     ].join('\n');
   }
 }
-
-export const tmdbViewModel = new TmdbViewModel();

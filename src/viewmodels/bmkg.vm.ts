@@ -268,5 +268,3 @@ export class BmkgViewModel {
     ].join('\n');
   }
 }
-
-export const bmkgViewModel = new BmkgViewModel();

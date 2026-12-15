@@ -251,5 +251,3 @@ export class PublicPriceViewModel {
     return `${message}\n${SOURCE}`;
   }
 }
-
-export const publicPriceViewModel = new PublicPriceViewModel();

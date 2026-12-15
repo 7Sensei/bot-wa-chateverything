@@ -24,7 +24,7 @@ export interface TebakRepositoryDeps {
 /**
  * Menggabungkan daftar angka level berurutan menjadi rentang ringkas, misal "1-3, 5, 7-9".
  */
-export function formatLevelRange(levels: number[]): string {
+function formatLevelRange(levels: number[]): string {
   if (levels.length === 0) return '-';
   const sorted = [...new Set(levels)].sort((a, b) => a - b);
   const ranges: string[] = [];

@@ -60,5 +60,3 @@ export class CekGilaViewModel {
     return this.handleCommandResult({ rawInput }).text;
   }
 }
-
-export const cekGilaViewModel = new CekGilaViewModel();

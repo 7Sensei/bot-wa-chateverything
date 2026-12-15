@@ -189,5 +189,3 @@ export class WageViewModel {
     return `${message}\n${SOURCE}`;
   }
 }
-
-export const wageViewModel = new WageViewModel();

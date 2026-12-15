@@ -1,45 +1,45 @@
 import { config } from '../config/index.js';
 import { sessionStore } from '../stores/session.store.js';
 import { mediaQueue } from '../utils/queue.js';
-import { stickerViewModel, StickerViewModel } from './sticker.vm.js';
-import { audioViewModel, AudioViewModel } from './audio.vm.js';
-import { TebakViewModel } from './tebak.vm.js';
-import { logger as defaultLogger } from '../utils/logger.js';
+import type { StickerViewModel } from './sticker.vm.js';
+import type { AudioViewModel } from './audio.vm.js';
+import type { TebakViewModel } from './tebak.vm.js';
+import type { logger as defaultLogger } from '../utils/logger.js';
 import type { ParsedCommand } from '../utils/message-extractor.js';
-import { GameViewModel } from './game.vm.js';
-import { SettingsViewModel } from './settings.vm.js';
-import { GroupViewModel } from './group.vm.js';
-import { GitHubProfileViewModel } from './github-profile.vm.js';
-import { myAnimeListViewModel, MyAnimeListViewModel } from './myanimelist.vm.js';
-import { MandiViewModel } from './mandi.vm.js';
-import { kursViewModel, KursViewModel } from './kurs.vm.js';
-import { cryptoViewModel, CryptoViewModel } from './crypto.vm.js';
-import { steamViewModel, SteamViewModel } from './steam.vm.js';
-import { tcgViewModel, TcgViewModel } from './tcg.vm.js';
-import { tmdbViewModel, TmdbViewModel } from './tmdb.vm.js';
-import { islamViewModel, IslamViewModel } from './islam.vm.js';
-import { autoSholatViewModel, AutoSholatViewModel } from './auto-sholat.vm.js';
-import { holidayViewModel, HolidayViewModel } from './holiday.vm.js';
-import { bmkgViewModel, BmkgViewModel } from './bmkg.vm.js';
-import { postalCodeViewModel, PostalCodeViewModel } from './postal-code.vm.js';
-import { wageViewModel, WageViewModel } from './wage.vm.js';
-import { freeFireViewModel, FreeFireViewModel } from './freefire.vm.js';
-import { cekGilaViewModel, CekGilaViewModel } from './cek-gila.vm.js';
-import { fishingViewModel, FishingViewModel } from './fishing.vm.js';
-import { amongUsViewModel, AmongUsViewModel } from './among-us.vm.js';
-import { publicPriceViewModel, PublicPriceViewModel } from './public-price.vm.js';
-import { connect4ViewModel, Connect4ViewModel } from './connect4.vm.js';
-import { suitViewModel, SuitViewModel } from './suit.vm.js';
-import { adventureViewModel, AdventureViewModel } from './adventure.vm.js';
-import { funCheckViewModel, FunCheckViewModel } from './fun-check.vm.js';
-import { comedyViewModel, ComedyViewModel } from './comedy.vm.js';
-import { SusunKataViewModel } from './susun-kata.vm.js';
-import { commandPluginManager, PluginManager } from '../plugins/plugin-manager.js';
+import type { GameViewModel } from './game.vm.js';
+import type { SettingsViewModel } from './settings.vm.js';
+import type { GroupViewModel } from './group.vm.js';
+import type { GitHubProfileViewModel } from './github-profile.vm.js';
+import type { MyAnimeListViewModel } from './myanimelist.vm.js';
+import type { MandiViewModel } from './mandi.vm.js';
+import type { KursViewModel } from './kurs.vm.js';
+import type { CryptoViewModel } from './crypto.vm.js';
+import type { SteamViewModel } from './steam.vm.js';
+import type { TcgViewModel } from './tcg.vm.js';
+import type { TmdbViewModel } from './tmdb.vm.js';
+import type { IslamViewModel } from './islam.vm.js';
+import type { AutoSholatViewModel } from './auto-sholat.vm.js';
+import type { HolidayViewModel } from './holiday.vm.js';
+import type { BmkgViewModel } from './bmkg.vm.js';
+import type { PostalCodeViewModel } from './postal-code.vm.js';
+import type { WageViewModel } from './wage.vm.js';
+import type { FreeFireViewModel } from './freefire.vm.js';
+import type { CekGilaViewModel } from './cek-gila.vm.js';
+import type { FishingViewModel } from './fishing.vm.js';
+import type { AmongUsViewModel } from './among-us.vm.js';
+import type { PublicPriceViewModel } from './public-price.vm.js';
+import type { Connect4ViewModel } from './connect4.vm.js';
+import type { SuitViewModel } from './suit.vm.js';
+import type { AdventureViewModel } from './adventure.vm.js';
+import type { FunCheckViewModel } from './fun-check.vm.js';
+import type { ComedyViewModel } from './comedy.vm.js';
+import type { SusunKataViewModel } from './susun-kata.vm.js';
+import type { PluginManager } from '../plugins/plugin-manager.js';
 import { buildMenuMessages } from './menu.catalog.js';
 import { CommandRegistry } from '../core/command-registry.js';
 import type { PluginContext, PluginServices } from '../plugins/plugin.types.js';
-import { footballViewModel, FootballViewModel } from './football.vm.js';
-import { TriviaViewModel } from './trivia.vm.js';
+import type { FootballViewModel } from './football.vm.js';
+import type { TriviaViewModel } from './trivia.vm.js';
 
 export interface RouteResult {
   handled: boolean;
@@ -55,41 +55,41 @@ export class CommandRouter {
   private readonly commandRegistry = new CommandRegistry<ParsedCommand, RouteResult>();
 
   constructor(
-    private readonly stickerVM: StickerViewModel = stickerViewModel,
-    private readonly audioVM: AudioViewModel = audioViewModel,
-    private readonly log = defaultLogger,
-    private readonly tebakVM: TebakViewModel = new TebakViewModel(),
-    private readonly gameVM: GameViewModel = new GameViewModel(),
-    private readonly settingsVM?: SettingsViewModel,
-    private readonly groupVM?: GroupViewModel,
-    private readonly amongUsVM: AmongUsViewModel = amongUsViewModel,
-    private readonly connect4VM: Connect4ViewModel = connect4ViewModel,
-    private readonly suitVM: SuitViewModel = suitViewModel,
-    private readonly susunKataVM: SusunKataViewModel = new SusunKataViewModel(),
-    private readonly comedyVM: ComedyViewModel = comedyViewModel,
-    private readonly githubVM: GitHubProfileViewModel = new GitHubProfileViewModel(),
-    private readonly pluginManager: PluginManager = commandPluginManager,
-    private readonly myAnimeListVM: MyAnimeListViewModel = myAnimeListViewModel,
-    private readonly mandiVM: MandiViewModel = new MandiViewModel(),
-    private readonly kursVM: KursViewModel = kursViewModel,
-    private readonly cryptoVM: CryptoViewModel = cryptoViewModel,
-    private readonly steamVM: SteamViewModel = steamViewModel,
-    private readonly tcgVM: TcgViewModel = tcgViewModel,
-    private readonly tmdbVM: TmdbViewModel = tmdbViewModel,
-    private readonly islamVM: IslamViewModel = islamViewModel,
-    private readonly autoSholatVM: AutoSholatViewModel = autoSholatViewModel,
-    private readonly holidayVM: HolidayViewModel = holidayViewModel,
-    private readonly bmkgVM: BmkgViewModel = bmkgViewModel,
-    private readonly postalCodeVM: PostalCodeViewModel = postalCodeViewModel,
-    private readonly wageVM: WageViewModel = wageViewModel,
-    private readonly freefireVM: FreeFireViewModel = freeFireViewModel,
-    private readonly cekGilaVM: CekGilaViewModel = cekGilaViewModel,
-    private readonly fishingVM: FishingViewModel = fishingViewModel,
-    private readonly publicPriceVM: PublicPriceViewModel = publicPriceViewModel,
-    private readonly adventureVM: AdventureViewModel = adventureViewModel,
-    private readonly funCheckVM: FunCheckViewModel = funCheckViewModel,
-    private readonly footballVM: FootballViewModel = footballViewModel,
-    private readonly triviaVM: TriviaViewModel = new TriviaViewModel()
+    private readonly stickerVM: StickerViewModel,
+    private readonly audioVM: AudioViewModel,
+    private readonly log: typeof defaultLogger,
+    private readonly tebakVM: TebakViewModel,
+    private readonly gameVM: GameViewModel,
+    private readonly settingsVM: SettingsViewModel | undefined,
+    private readonly groupVM: GroupViewModel | undefined,
+    private readonly amongUsVM: AmongUsViewModel,
+    private readonly connect4VM: Connect4ViewModel,
+    private readonly suitVM: SuitViewModel,
+    private readonly susunKataVM: SusunKataViewModel,
+    private readonly comedyVM: ComedyViewModel,
+    private readonly githubVM: GitHubProfileViewModel,
+    private readonly pluginManager: PluginManager,
+    private readonly myAnimeListVM: MyAnimeListViewModel,
+    private readonly mandiVM: MandiViewModel,
+    private readonly kursVM: KursViewModel,
+    private readonly cryptoVM: CryptoViewModel,
+    private readonly steamVM: SteamViewModel,
+    private readonly tcgVM: TcgViewModel,
+    private readonly tmdbVM: TmdbViewModel,
+    private readonly islamVM: IslamViewModel,
+    private readonly autoSholatVM: AutoSholatViewModel,
+    private readonly holidayVM: HolidayViewModel,
+    private readonly bmkgVM: BmkgViewModel,
+    private readonly postalCodeVM: PostalCodeViewModel,
+    private readonly wageVM: WageViewModel,
+    private readonly freefireVM: FreeFireViewModel,
+    private readonly cekGilaVM: CekGilaViewModel,
+    private readonly fishingVM: FishingViewModel,
+    private readonly publicPriceVM: PublicPriceViewModel,
+    private readonly adventureVM: AdventureViewModel,
+    private readonly funCheckVM: FunCheckViewModel,
+    private readonly footballVM: FootballViewModel,
+    private readonly triviaVM: TriviaViewModel
   ) {
     this.registerCoreCommands();
   }
@@ -211,11 +211,16 @@ export class CommandRouter {
     register(['id'], (context) => reply(
       `🆔 *ID chat ini:*\n\`${context.chatId}\`\n\n_Salin ID di atas lalu tambahkan ke variabel ALLOWED_CHATS di file .env._`
     ));
-    register(['jawab'], (context) => reply(this.tebakVM.requestGiveUp({
-      chatId: context.chatId,
-      senderJid: context.senderId,
-      isGroup: context.isGroup,
-    }).text));
+    register(['jawab'], (context) => {
+      if (!context.isGroup) {
+        return reply('Perintah ini hanya dapat digunakan di dalam grup.');
+      }
+      return reply(this.tebakVM.requestGiveUp({
+        chatId: context.chatId,
+        senderJid: context.senderId,
+        isGroup: context.isGroup,
+      }).text);
+    });
     register(['status', 'ping'], () => reply(this.getStatusText()));
     register(['ttt', 'tictactoe'], (context) => reply(this.gameVM.tictactoe({
       chatId: context.chatId,
@@ -412,5 +417,3 @@ export class CommandRouter {
     }
   }
 }
-
-export const commandRouter = new CommandRouter();

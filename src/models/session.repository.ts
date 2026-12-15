@@ -18,7 +18,7 @@ export interface SessionMeta {
 /**
  * Memastikan ID sesi valid dan path-nya aman berada di dalam AUTH_DIR (cegah path traversal)
  */
-export function validateSessionId(id: string): void {
+function validateSessionId(id: string): void {
   if (!SESSION_ID_REGEX.test(id)) {
     throw new Error(
       `ID sesi tidak valid ("${id}"). Gunakan huruf kecil, angka, "-" atau "_" (1–32 karakter).`
@@ -36,13 +36,13 @@ export function resolveSessionDir(id: string): string {
   return resolved;
 }
 
-export async function ensureAuthRoot(): Promise<void> {
+async function ensureAuthRoot(): Promise<void> {
   if (!fsSync.existsSync(config.authDir)) {
     await fs.mkdir(config.authDir, { recursive: true });
   }
 }
 
-export function hasCredentials(id: string): boolean {
+function hasCredentials(id: string): boolean {
   const dir = resolveSessionDir(id);
   return fsSync.existsSync(path.join(dir, 'creds.json'));
 }

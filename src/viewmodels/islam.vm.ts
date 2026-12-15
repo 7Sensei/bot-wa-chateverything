@@ -1,6 +1,4 @@
 import {
-  IslamService,
-  IslamServiceError,
   islamService,
   type CalendarResult,
   type HadisResult,
@@ -706,5 +704,3 @@ export class IslamViewModel {
     ].join('\n');
   }
 }
-
-export const islamViewModel = new IslamViewModel();

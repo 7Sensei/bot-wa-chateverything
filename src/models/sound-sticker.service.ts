@@ -41,7 +41,7 @@ const SIDECAR_CHUNK = 64 * 1024;
  * Menggunakan Symbol agar tetap bertahan saat Baileys melakukan spread `{ ...message }`.
  * protobufjs mengabaikan kunci Symbol, sehingga penanda ini tidak bocor ke pesan lain.
  */
-export const SOUND_STICKER_BYTES = Symbol.for('bot-figurinha-som.wrapper');
+const SOUND_STICKER_BYTES = Symbol.for('bot-figurinha-som.wrapper');
 type MarkedMessage = proto.IMessage & { [SOUND_STICKER_BYTES]?: Uint8Array };
 
 function varint(value: number): Buffer {
@@ -65,7 +65,7 @@ function lengthField(field: number, payload: Uint8Array): Buffer {
 /**
  * Menyusun byte FutureProofMessage yang disematkan pada field 134
  */
-export function buildSoundStickerWrapper(
+function buildSoundStickerWrapper(
   sticker: proto.Message.IStickerMessage,
   audio: proto.Message.IAudioMessage
 ): Buffer {
@@ -84,7 +84,7 @@ let encoderInstalled = false;
  * encoder menyisipkan pembungkus field 134 menggantikan field 26 standar.
  * Pesan lainnya akan tetap diproses menggunakan fungsi encode asli Baileys.
  */
-export function installSoundStickerEncoder(): void {
+function installSoundStickerEncoder(): void {
   if (encoderInstalled) return;
   const original = proto.Message.encode;
   const patched = function encode(message: MarkedMessage, writer?: Parameters<typeof original>[1]) {
@@ -105,7 +105,7 @@ export function installSoundStickerEncoder(): void {
  * Menghasilkan streamingSidecar untuk audio: HMAC-SHA256 yang dipotong 10 byte untuk setiap
  * blok 64 KiB dari file audio terenkripsi, digabungkan dengan 16 byte sebelumnya (IV pada blok pertama).
  */
-export async function createStreamingSidecar(
+async function createStreamingSidecar(
   audio: Buffer,
   mediaKey: Uint8Array,
   fileEncSha256: Uint8Array

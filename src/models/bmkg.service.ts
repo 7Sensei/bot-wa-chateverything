@@ -57,6 +57,7 @@ export interface WeatherWarning {
 export interface BmkgServiceOptions {
   fetcher?: typeof fetch;
   now?: () => number;
+  httpCache?: HttpJsonCache;
 }
 
 interface Region {
@@ -238,8 +239,8 @@ async function forEachLimit<T, R>(
 export class BmkgService {
   private readonly httpCache: HttpJsonCache;
 
-  constructor({ fetcher = fetch, now = Date.now }: BmkgServiceOptions = {}) {
-    this.httpCache = new HttpJsonCache({ fetcher, now });
+  constructor({ fetcher = fetch, now = Date.now, httpCache }: BmkgServiceOptions = {}) {
+    this.httpCache = httpCache ?? new HttpJsonCache({ fetcher, now });
   }
 
   async getLatestEarthquake(): Promise<Earthquake> {

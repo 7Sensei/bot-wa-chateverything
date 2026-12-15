@@ -299,5 +299,3 @@ export class HttpJsonCache {
     );
   }
 }
-
-export const httpJsonCache = new HttpJsonCache();

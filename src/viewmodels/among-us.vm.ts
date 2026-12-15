@@ -618,5 +618,3 @@ export class AmongUsViewModel {
     );
   }
 }
-
-export const amongUsViewModel = new AmongUsViewModel();

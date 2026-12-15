@@ -1,5 +1,3 @@
-import { config } from '../config/index.js';
-
 interface Anime {
   id: number;
   title: string;
@@ -561,5 +559,3 @@ export class MyAnimeListViewModel {
     ].join('\n');
   }
 }
-
-export const myAnimeListViewModel = new MyAnimeListViewModel(config.malClientId);

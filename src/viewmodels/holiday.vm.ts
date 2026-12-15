@@ -258,5 +258,3 @@ export class HolidayViewModel {
     ].join('\n');
   }
 }
-
-export const holidayViewModel = new HolidayViewModel();

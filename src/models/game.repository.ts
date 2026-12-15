@@ -7,6 +7,7 @@ export interface TicTacToeRoom {
   board: Array<TicTacToeSymbol | null>;
   currentTurn: string;
   status: 'waiting' | 'playing';
+  expiresAt: number;
 }
 
 export interface HangmanGame {
@@ -41,27 +42,77 @@ const HANGMAN_WORDS = [
   'komputer',
 ];
 
+const TICTACTOE_TTL_MS = 10 * 60 * 1000;
+const SHORT_GAME_TTL_MS = 3 * 60 * 1000;
+const CLEANUP_INTERVAL_MS = 60 * 1000;
+
 export class GameRepository {
   private ticTacToeByChat = new Map<string, TicTacToeRoom>();
   private hangmanByChat = new Map<string, HangmanGame>();
   private bombByChat = new Map<string, BombGame>();
+  private nextCleanupAt = 0;
 
-  constructor(private readonly now: () => number = () => Date.now()) {}
+  constructor(private readonly now: () => number = () => Date.now()) {
+    this.nextCleanupAt = this.now() + CLEANUP_INTERVAL_MS;
+  }
 
   private expired(expiresAt: number): boolean {
     return this.now() > expiresAt;
   }
 
+  private maybePruneExpired(): void {
+    if (this.now() >= this.nextCleanupAt) {
+      this.pruneExpired();
+    }
+  }
+
+  /** Menghapus seluruh sesi game yang sudah melewati batas waktu dari memori. */
+  pruneExpired(): number {
+    let removed = 0;
+    for (const [chatId, room] of this.ticTacToeByChat) {
+      if (this.expired(room.expiresAt)) {
+        this.ticTacToeByChat.delete(chatId);
+        removed++;
+      }
+    }
+    for (const [chatId, game] of this.hangmanByChat) {
+      if (this.expired(game.expiresAt)) {
+        this.hangmanByChat.delete(chatId);
+        removed++;
+      }
+    }
+    for (const [senderJid, game] of this.bombByChat) {
+      if (this.expired(game.expiresAt)) {
+        this.bombByChat.delete(senderJid);
+        removed++;
+      }
+    }
+    this.nextCleanupAt = this.now() + CLEANUP_INTERVAL_MS;
+    return removed;
+  }
+
+  dispose(): void {
+    this.ticTacToeByChat.clear();
+    this.hangmanByChat.clear();
+    this.bombByChat.clear();
+  }
+
   startTicTacToe(chatId: string, senderJid: string): { text: string; joined: boolean } {
+    this.maybePruneExpired();
     const existing = this.ticTacToeByChat.get(chatId);
-    if (existing?.status === 'waiting') {
-      if (existing.playerX === senderJid) {
+    if (existing && this.expired(existing.expiresAt)) {
+      this.ticTacToeByChat.delete(chatId);
+    }
+    const active = this.ticTacToeByChat.get(chatId);
+    if (active?.status === 'waiting') {
+      if (active.playerX === senderJid) {
         return { text: 'Anda sudah membuat room Tic-Tac-Toe. Kirim .ttt atau .ttt <ruang> dari pemain lain untuk bergabung.', joined: false };
       }
-      existing.playerO = senderJid;
-      existing.currentTurn = existing.playerX;
-      existing.status = 'playing';
-      return { text: this.renderTicTacToe(existing), joined: true };
+      active.playerO = senderJid;
+      active.currentTurn = active.playerX;
+      active.status = 'playing';
+      active.expiresAt = this.now() + TICTACTOE_TTL_MS;
+      return { text: this.renderTicTacToe(active), joined: true };
     }
 
     const room: TicTacToeRoom = {
@@ -70,17 +121,24 @@ export class GameRepository {
       board: Array(9).fill(null),
       currentTurn: senderJid,
       status: 'waiting',
+      expiresAt: this.now() + TICTACTOE_TTL_MS,
     };
     this.ticTacToeByChat.set(chatId, room);
     return { text: '🎮 *TIC-TAC-TOE*\n\nRoom dibuat. Pemain lain ketik *.ttt* untuk bergabung.\nKetik *.ttt keluar* untuk membatalkan.', joined: false };
   }
 
   getTicTacToe(chatId: string): TicTacToeRoom | undefined {
-    return this.ticTacToeByChat.get(chatId);
+    this.maybePruneExpired();
+    const room = this.ticTacToeByChat.get(chatId);
+    if (room && this.expired(room.expiresAt)) {
+      this.ticTacToeByChat.delete(chatId);
+      return undefined;
+    }
+    return room;
   }
 
   moveTicTacToe(chatId: string, senderJid: string, position: number): { text: string; finished: boolean } | null {
-    const room = this.ticTacToeByChat.get(chatId);
+    const room = this.getTicTacToe(chatId);
     if (!room || room.status !== 'playing') return null;
     if (senderJid !== room.currentTurn) {
       return { text: 'Sekarang giliran lawan Anda.', finished: false };
@@ -109,11 +167,12 @@ export class GameRepository {
     }
 
     room.currentTurn = senderJid === room.playerX ? room.playerO! : room.playerX;
+    room.expiresAt = this.now() + TICTACTOE_TTL_MS;
     return { text: this.renderTicTacToe(room), finished: false };
   }
 
   surrenderTicTacToe(chatId: string, senderJid: string): { text: string; finished: boolean } | null {
-    const room = this.ticTacToeByChat.get(chatId);
+    const room = this.getTicTacToe(chatId);
     if (!room) return null;
     if (room.status === 'waiting') {
       if (room.playerX === senderJid) {
@@ -152,6 +211,7 @@ export class GameRepository {
   }
 
   startHangman(chatId: string): string {
+    this.maybePruneExpired();
     const word = HANGMAN_WORDS[Math.floor(Math.random() * HANGMAN_WORDS.length)]!;
     const game: HangmanGame = {
       chatId,
@@ -159,7 +219,7 @@ export class GameRepository {
       guessedLetters: [],
       wrongGuesses: 0,
       maxWrongGuesses: 6,
-      expiresAt: this.now() + 3 * 60 * 1000,
+      expiresAt: this.now() + SHORT_GAME_TTL_MS,
     };
     this.hangmanByChat.set(chatId, game);
     return `🎮 *HANGMAN*\n\nKata: ${this.maskHangman(game)}\nTebak satu huruf langsung di chat.\nKesempatan salah: ${game.maxWrongGuesses}.`;
@@ -211,6 +271,7 @@ export class GameRepository {
   }
 
   startBomb(chatId: string, senderJid: string): { text: string; bombPosition: number } {
+    this.maybePruneExpired();
     const bombPosition = Math.floor(Math.random() * 9) + 1;
     const opened = new Set<number>();
     this.bombByChat.set(senderJid, {
@@ -218,7 +279,7 @@ export class GameRepository {
       senderJid,
       bombPosition,
       opened,
-      expiresAt: this.now() + 3 * 60 * 1000,
+      expiresAt: this.now() + SHORT_GAME_TTL_MS,
     });
     return {
       text: `💣 *BOMB*\n\nPilih kotak 1-9 tanpa menyentuh bom.\n${this.renderBomb(opened)}\n\nMenyerah dengan ketik *menyerah* atau *suren*.`,
@@ -270,11 +331,24 @@ export class GameRepository {
   }
 
   hasHangman(chatId: string): boolean {
-    return this.hangmanByChat.has(chatId);
+    this.maybePruneExpired();
+    const game = this.hangmanByChat.get(chatId);
+    if (!game) return false;
+    if (this.expired(game.expiresAt)) {
+      this.hangmanByChat.delete(chatId);
+      return false;
+    }
+    return true;
   }
 
   hasBomb(chatId: string, senderJid: string): boolean {
+    this.maybePruneExpired();
     const game = this.bombByChat.get(senderJid);
-    return Boolean(game && game.chatId === chatId);
+    if (!game || game.chatId !== chatId) return false;
+    if (this.expired(game.expiresAt)) {
+      this.bombByChat.delete(senderJid);
+      return false;
+    }
+    return true;
   }
 }

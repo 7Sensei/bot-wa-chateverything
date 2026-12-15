@@ -65,6 +65,21 @@ test('bot container composes stores, services, view models, plugins and router',
   assert.equal(result.handled, true);
   assert.match(result.menuText || '', /Info Sepak Bola/);
 
+  const secondContainer = createBotContainer({ pluginManager });
+  assert.equal(secondContainer.repositories.tebakRepository, container.repositories.tebakRepository);
+  assert.equal(secondContainer.services.footballService, container.services.footballService);
+  const dmJawab = await container.router.route({
+    chatId: 'private@s.whatsapp.net',
+    senderId: 'user@s.whatsapp.net',
+    messageId: 'container-jawab-dm',
+    command: '',
+    args: [],
+    rawText: '.jawab',
+    isGroup: false,
+  });
+  assert.match(dmJawab.menuText || '', /hanya dapat digunakan di dalam grup/i);
+  secondContainer.dispose();
+
   container.dispose();
   await pluginManager.stop();
 });

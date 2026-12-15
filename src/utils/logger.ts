@@ -1,5 +1,24 @@
+import { createRequire } from 'node:module';
 import pino from 'pino';
 import { config } from '../config/index.js';
+
+const require = createRequire(import.meta.url);
+
+function resolvePrettyTransport(): pino.LoggerOptions['transport'] | undefined {
+  try {
+    require.resolve('pino-pretty');
+    return {
+      target: 'pino-pretty',
+      options: {
+        colorize: true,
+        translateTime: 'yyyy-mm-dd HH:MM:ss',
+        ignore: 'pid,hostname',
+      },
+    };
+  } catch {
+    return undefined;
+  }
+}
 
 const sensitiveKeyPattern = /^(?:api[_-]?key|x-api-key|access[_-]?token|refresh[_-]?token|authorization|token|secret|password)$/i;
 
@@ -77,6 +96,8 @@ export function createSanitizingLogger(
   }, destination);
 }
 
+const prettyTransport = resolvePrettyTransport();
+
 export const logger = createSanitizingLogger({
   level: config.logLevel,
   serializers: {
@@ -85,12 +106,5 @@ export const logger = createSanitizingLogger({
     soundError: pino.stdSerializers.err,
     reason: pino.stdSerializers.err,
   },
-  transport: {
-    target: 'pino-pretty',
-    options: {
-      colorize: true,
-      translateTime: 'yyyy-mm-dd HH:MM:ss',
-      ignore: 'pid,hostname',
-    },
-  },
+  ...(prettyTransport ? { transport: prettyTransport } : {}),
 });

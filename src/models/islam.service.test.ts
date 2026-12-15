@@ -105,7 +105,7 @@ test('starts a new daily prayer-cache entry after midnight in the requested time
 });
 
 test('uses documented HTTP methods and parses division and search results', async () => {
-  const { service, requests } = serviceWith((url, init) => {
+  const { service, requests } = serviceWith((url, _init) => {
     if (url.pathname === '/v3/quran/search') {
       return response({ status: true, data: { ayahs: [ayah(2)], total: 1 } });
     }
@@ -187,7 +187,7 @@ test('ranks prayer city candidates by explicit region prefix and prefers an exac
 });
 
 test('geocodes a location and resolves qibla direction', async () => {
-  const { service, requests } = serviceWith((url, init) => {
+  const { service, requests } = serviceWith((url, _init) => {
     if (url.pathname === '/v3/tools/geocode') {
       return response({
         status: true,

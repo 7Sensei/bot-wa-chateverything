@@ -52,6 +52,7 @@ export interface RegencyUmkResult {
 export interface WageServiceOptions {
   fetcher?: typeof fetch;
   now?: () => number;
+  httpCache?: HttpJsonCache;
 }
 
 interface Region {
@@ -268,8 +269,8 @@ export class WageServiceError extends Error {
 export class WageService {
   private readonly httpCache: HttpJsonCache;
 
-  constructor({ fetcher = fetch, now = Date.now }: WageServiceOptions = {}) {
-    this.httpCache = new HttpJsonCache({ fetcher, now });
+  constructor({ fetcher = fetch, now = Date.now, httpCache }: WageServiceOptions = {}) {
+    this.httpCache = httpCache ?? new HttpJsonCache({ fetcher, now });
   }
 
   formatRupiah(amountIdr: number): string {

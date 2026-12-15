@@ -276,5 +276,3 @@ export class TcgViewModel {
     ].join('\n');
   }
 }
-
-export const tcgViewModel = new TcgViewModel();

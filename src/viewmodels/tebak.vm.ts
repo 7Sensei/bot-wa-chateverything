@@ -114,24 +114,6 @@ export class TebakViewModel {
     };
   }
 
-  async ask(params: {
-    chatId: string;
-    levelArg?: string;
-    isGroup?: boolean;
-  }): Promise<TebakAskResult> {
-    const levelArg = params.levelArg?.trim();
-    const args = levelArg ? levelArg.split(/\s+/) : [];
-    if (args[0]?.toLowerCase() === 'list') args.splice(0, 1, 'level');
-    else if (args.length === 1 && /^\d+$/.test(args[0]!)) {
-      args.unshift('level');
-    }
-    return this.handleCommand({
-      chatId: params.chatId,
-      args,
-      isGroup: params.isGroup,
-    });
-  }
-
   hint(params: { chatId: string; isGroup?: boolean }): { text: string } {
     if (!params.isGroup) {
       return { text: 'Tebak gambar hanya dapat dimainkan di dalam grup.' };

@@ -222,5 +222,3 @@ export class ComedyViewModel {
     };
   }
 }
-
-export const comedyViewModel = new ComedyViewModel();

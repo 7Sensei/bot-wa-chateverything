@@ -308,5 +308,3 @@ export class SuitViewModel {
     }
   }
 }
-
-export const suitViewModel = new SuitViewModel();

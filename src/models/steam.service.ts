@@ -47,6 +47,7 @@ export interface SteamFeaturedSpecial {
 export interface SteamServiceOptions {
   fetcher?: typeof fetch;
   now?: () => number;
+  httpCache?: HttpJsonCache;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -61,8 +62,8 @@ function toIdrPrice(value: unknown): number | null {
 export class SteamService {
   private readonly httpCache: HttpJsonCache;
 
-  constructor({ fetcher = fetch, now = Date.now }: SteamServiceOptions = {}) {
-    this.httpCache = new HttpJsonCache({ fetcher, now });
+  constructor({ fetcher = fetch, now = Date.now, httpCache }: SteamServiceOptions = {}) {
+    this.httpCache = httpCache ?? new HttpJsonCache({ fetcher, now });
   }
 
   async searchGames(query: string): Promise<SteamSearchGame[]> {

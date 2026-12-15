@@ -362,5 +362,3 @@ export class FunCheckViewModel {
     return selfTarget(context);
   }
 }
-
-export const funCheckViewModel = new FunCheckViewModel();

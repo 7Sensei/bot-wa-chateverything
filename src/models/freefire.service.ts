@@ -41,6 +41,7 @@ export interface FreeFireServiceOptions {
   apiKey?: string;
   fetcher?: typeof fetch;
   now?: () => number;
+  httpCache?: HttpJsonCache;
 }
 
 export interface FreeFireBasicInfo {
@@ -367,9 +368,10 @@ export class FreeFireService {
     apiKey = config.freefireApiKey,
     fetcher = fetch,
     now = Date.now,
+    httpCache,
   }: FreeFireServiceOptions = {}) {
     this.apiKey = apiKey.trim();
-    this.httpCache = new HttpJsonCache({ fetcher, now });
+    this.httpCache = httpCache ?? new HttpJsonCache({ fetcher, now });
   }
 
   async getPlayerInfo(

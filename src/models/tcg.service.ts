@@ -43,6 +43,7 @@ export interface TcgServiceOptions {
   apiKey?: string;
   fetcher?: typeof fetch;
   now?: () => number;
+  httpCache?: HttpJsonCache;
 }
 
 export interface TcgSummary {
@@ -214,9 +215,10 @@ export class TcgService {
     apiKey = config.apitcgApiKey,
     fetcher = fetch,
     now = Date.now,
+    httpCache,
   }: TcgServiceOptions = {}) {
     this.apiKey = apiKey.trim();
-    this.httpCache = new HttpJsonCache({ fetcher, now });
+    this.httpCache = httpCache ?? new HttpJsonCache({ fetcher, now });
   }
 
   async getTcgs(): Promise<TcgSummary[]> {

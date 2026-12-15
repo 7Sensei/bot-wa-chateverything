@@ -84,7 +84,7 @@ test('searches a village by name and filters comma-separated regency and provinc
     { name: 'Kalirejo', postal_code: '59311', district: 'Undaan', regency: 'Kabupaten Kudus', province: 'Jawa Tengah' },
     { name: 'Kalirejo', postal_code: '59111', district: 'Sukolilo', regency: 'Kabupaten Pati', province: 'Jawa Tengah' },
   ];
-  const { service, requests } = serviceWith((url) => response({ data: entries }));
+  const { service, requests } = serviceWith((_url) => response({ data: entries }));
 
   assert.equal((await service.searchByArea('Kalirejo'))[0]?.postalCode, '59311');
   const filtered = await service.searchByArea('Kalirejo, Kudus, Jawa Tengah');
@@ -178,7 +178,7 @@ test('reports HTTP 404 and 429 errors, including Retry-After from the response h
     [404, undefined, 'not-found', 'HTTP 404'],
     [429, '45', 'source-unavailable', 'setelah 45 detik'],
   ] as const) {
-    const { service } = serviceWith((url) =>
+    const { service } = serviceWith((_url) =>
       response({}, status, retryAfter ? { 'Retry-After': retryAfter } : {})
     );
     await assert.rejects(service.lookupByPostalCode('10110'), (error: unknown) =>

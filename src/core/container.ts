@@ -14,19 +14,20 @@ import { fishingStore, FishingStore } from '../stores/fishing.store.js';
 import { sessionStore } from '../stores/session.store.js';
 import { createStickerStore, type StickerStore } from '../stores/sticker.store.js';
 import { TebakStore } from '../stores/tebak.store.js';
-import { BmkgService, bmkgService } from '../models/bmkg.service.js';
-import { CryptoService, cryptoService } from '../models/crypto.service.js';
-import { ExchangeRateService, exchangeRateService } from '../models/exchange-rate.service.js';
-import { FootballService, footballService } from '../models/football.service.js';
-import { FreeFireService, freeFireService } from '../models/freefire.service.js';
-import { HolidayService, holidayService } from '../models/holiday.service.js';
-import { IslamService, islamService } from '../models/islam.service.js';
-import { PostalCodeService, postalCodeService } from '../models/postal-code.service.js';
-import { PublicPriceService, publicPriceService } from '../models/public-price.service.js';
-import { SteamService, steamService } from '../models/steam.service.js';
-import { TcgService, tcgService } from '../models/tcg.service.js';
-import { TmdbService, tmdbService } from '../models/tmdb.service.js';
-import { WageService, wageService } from '../models/wage.service.js';
+import { BmkgService } from '../models/bmkg.service.js';
+import { CryptoService } from '../models/crypto.service.js';
+import { ExchangeRateService } from '../models/exchange-rate.service.js';
+import { FootballService } from '../models/football.service.js';
+import { FreeFireService } from '../models/freefire.service.js';
+import { HolidayService } from '../models/holiday.service.js';
+import { IslamService } from '../models/islam.service.js';
+import { PostalCodeService } from '../models/postal-code.service.js';
+import { PublicPriceService } from '../models/public-price.service.js';
+import { SteamService } from '../models/steam.service.js';
+import { TcgService } from '../models/tcg.service.js';
+import { TmdbService } from '../models/tmdb.service.js';
+import { WageService } from '../models/wage.service.js';
+import { HttpJsonCache } from '../utils/http-cache.js';
 import { AmongUsViewModel } from '../viewmodels/among-us.vm.js';
 import { AdventureViewModel } from '../viewmodels/adventure.vm.js';
 import { AudioViewModel } from '../viewmodels/audio.vm.js';
@@ -158,6 +159,7 @@ export interface BotContainerOptions {
   myAnimeListClientId?: string;
   pluginManager?: PluginManager;
   whatsAppView?: WhatsAppView;
+  httpCache?: HttpJsonCache;
   stores?: Partial<BotContainerStores>;
   repositories?: Partial<BotContainerRepositories>;
   services?: Partial<BotContainerServices>;
@@ -177,6 +179,41 @@ export interface BotContainer {
   dispose(): void;
 }
 
+let sharedTebakRepository: TebakRepository | null = null;
+let sharedHttpCache: HttpJsonCache | null = null;
+let sharedServices: BotContainerServices | null = null;
+
+function getSharedTebakRepository(): TebakRepository {
+  return (sharedTebakRepository ??= new TebakRepository());
+}
+
+function getSharedHttpCache(): HttpJsonCache {
+  return (sharedHttpCache ??= new HttpJsonCache());
+}
+
+function createDefaultServices(httpCache: HttpJsonCache): BotContainerServices {
+  return {
+    footballService: new FootballService({ httpCache }),
+    bmkgService: new BmkgService({ httpCache }),
+    islamService: new IslamService({ httpCache }),
+    publicPriceService: new PublicPriceService({ httpCache }),
+    wageService: new WageService({ httpCache }),
+    postalCodeService: new PostalCodeService({ httpCache }),
+    holidayService: new HolidayService({ httpCache }),
+    cryptoService: new CryptoService({ httpCache }),
+    exchangeRateService: new ExchangeRateService({ httpCache }),
+    freeFireService: new FreeFireService({ httpCache }),
+    steamService: new SteamService({ httpCache }),
+    tcgService: new TcgService({ httpCache }),
+    tmdbService: new TmdbService({ httpCache }),
+  };
+}
+
+function getDefaultServices(httpCache?: HttpJsonCache): BotContainerServices {
+  if (httpCache) return createDefaultServices(httpCache);
+  return (sharedServices ??= createDefaultServices(getSharedHttpCache()));
+}
+
 export function createBotContainer(options: BotContainerOptions = {}): BotContainer {
   const log = options.logger ?? defaultLogger;
   const stores: BotContainerStores = {
@@ -191,24 +228,25 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
   const repositories: BotContainerRepositories = {
     settingsRepository: options.repositories?.settingsRepository ?? settingsRepository,
     questionRepository: options.repositories?.questionRepository ?? new QuestionRepository(),
-    tebakRepository: options.repositories?.tebakRepository ?? new TebakRepository(),
+    tebakRepository: options.repositories?.tebakRepository ?? getSharedTebakRepository(),
     gameRepository: options.repositories?.gameRepository ?? new GameRepository(),
     mandiRepository: options.repositories?.mandiRepository ?? new MandiRepository(),
   };
+  const defaultServices = getDefaultServices(options.httpCache);
   const services: BotContainerServices = {
-    footballService: options.services?.footballService ?? footballService,
-    bmkgService: options.services?.bmkgService ?? bmkgService,
-    islamService: options.services?.islamService ?? islamService,
-    publicPriceService: options.services?.publicPriceService ?? publicPriceService,
-    wageService: options.services?.wageService ?? wageService,
-    postalCodeService: options.services?.postalCodeService ?? postalCodeService,
-    holidayService: options.services?.holidayService ?? holidayService,
-    cryptoService: options.services?.cryptoService ?? cryptoService,
-    exchangeRateService: options.services?.exchangeRateService ?? exchangeRateService,
-    freeFireService: options.services?.freeFireService ?? freeFireService,
-    steamService: options.services?.steamService ?? steamService,
-    tcgService: options.services?.tcgService ?? tcgService,
-    tmdbService: options.services?.tmdbService ?? tmdbService,
+    footballService: options.services?.footballService ?? defaultServices.footballService,
+    bmkgService: options.services?.bmkgService ?? defaultServices.bmkgService,
+    islamService: options.services?.islamService ?? defaultServices.islamService,
+    publicPriceService: options.services?.publicPriceService ?? defaultServices.publicPriceService,
+    wageService: options.services?.wageService ?? defaultServices.wageService,
+    postalCodeService: options.services?.postalCodeService ?? defaultServices.postalCodeService,
+    holidayService: options.services?.holidayService ?? defaultServices.holidayService,
+    cryptoService: options.services?.cryptoService ?? defaultServices.cryptoService,
+    exchangeRateService: options.services?.exchangeRateService ?? defaultServices.exchangeRateService,
+    freeFireService: options.services?.freeFireService ?? defaultServices.freeFireService,
+    steamService: options.services?.steamService ?? defaultServices.steamService,
+    tcgService: options.services?.tcgService ?? defaultServices.tcgService,
+    tmdbService: options.services?.tmdbService ?? defaultServices.tmdbService,
   };
 
   const getViewModel = <K extends keyof BotContainerViewModels>(
@@ -372,14 +410,6 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
     viewModels.triviaVM
   );
 
-  repositories.questionRepository.setExpirationHandler(({ chatId, kind }) => {
-    if (kind === 'trivia' || kind === 'tebak') return;
-    const text = 'Tebak gambar ini sudah ditutup';
-    void callbacks.sendMenu(chatId, text).catch((error: unknown) => {
-      log.error({ err: error, chatId }, 'Gagal mengirim pemberitahuan pertanyaan kedaluwarsa');
-    });
-  });
-
   let disposed = false;
   return {
     stores,
@@ -399,6 +429,7 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
       viewModels.susunKataVM.dispose();
       viewModels.tebakVM.dispose();
       viewModels.triviaVM.dispose();
+      repositories.gameRepository.dispose();
       repositories.questionRepository.dispose();
       whatsAppView.dispose();
     },

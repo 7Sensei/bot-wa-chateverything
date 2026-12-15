@@ -16,6 +16,7 @@ export interface PostalCodeEntry {
 export interface PostalCodeServiceOptions {
   fetcher?: typeof fetch;
   now?: () => number;
+  httpCache?: HttpJsonCache;
 }
 
 export class PostalCodeServiceError extends Error {
@@ -100,8 +101,8 @@ function areaMatches(actual: string, query: string): boolean {
 export class PostalCodeService {
   private readonly httpCache: HttpJsonCache;
 
-  constructor({ fetcher = fetch, now = Date.now }: PostalCodeServiceOptions = {}) {
-    this.httpCache = new HttpJsonCache({ fetcher, now });
+  constructor({ fetcher = fetch, now = Date.now, httpCache }: PostalCodeServiceOptions = {}) {
+    this.httpCache = httpCache ?? new HttpJsonCache({ fetcher, now });
   }
 
   async lookupByPostalCode(code: string): Promise<PostalCodeEntry[]> {

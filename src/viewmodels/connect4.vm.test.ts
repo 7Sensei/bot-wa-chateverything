@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createBotContainer } from '../core/container.js';
 import { Connect4ViewModel, type Connect4Context } from './connect4.vm.js';
-import { CommandRouter } from './router.js';
 
 const GROUP_JID = 'connect4-test@g.us';
 
@@ -189,12 +189,11 @@ test('handles full columns, non-player messages, turn timeout, and dispose clean
   assert.equal(disposed.fakeTimers.timers.size, 0);
 });
 
-test('routes non-prefix column moves only to the active Connect 4 turn', async () => {
+test('routes non-prefix column moves only to the active Connect 4 turn', async (t) => {
   const fixture = createFixture();
-  const router = new CommandRouter(
-    undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined,
-    fixture.viewModel
-  );
+  const container = createBotContainer({ viewModels: { connect4VM: fixture.viewModel } });
+  const { router } = container;
+  t.after(() => container.dispose());
   await startGame(fixture);
   const move = await router.route({
     ...playerContext(1),

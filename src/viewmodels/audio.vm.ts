@@ -121,5 +121,3 @@ export class AudioViewModel {
     });
   }
 }
-
-export const audioViewModel = new AudioViewModel();

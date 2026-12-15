@@ -9,6 +9,7 @@ export type QuranDivision = 'juz' | 'page' | 'manzil' | 'ruku' | 'hizb';
 export interface IslamServiceOptions {
   fetcher?: typeof fetch;
   now?: () => number;
+  httpCache?: HttpJsonCache;
 }
 
 export interface SholatCity {
@@ -107,10 +108,6 @@ function asNumber(value: unknown): number | null {
 
 function asRecord(value: unknown): Record<string, unknown> {
   return isRecord(value) ? value : {};
-}
-
-function asArray(value: unknown): unknown[] {
-  return Array.isArray(value) ? value : [];
 }
 
 function unwrapData(payload: unknown): unknown {
@@ -287,8 +284,8 @@ export class IslamService {
   private readonly httpCache: HttpJsonCache;
   private readonly now: () => number;
 
-  constructor({ fetcher = fetch, now = Date.now }: IslamServiceOptions = {}) {
-    this.httpCache = new HttpJsonCache({ fetcher, now });
+  constructor({ fetcher = fetch, now = Date.now, httpCache }: IslamServiceOptions = {}) {
+    this.httpCache = httpCache ?? new HttpJsonCache({ fetcher, now });
     this.now = now;
   }
 

@@ -35,6 +35,7 @@ export interface NationalObservance {
 export interface HolidayServiceOptions {
   fetcher?: typeof fetch;
   now?: () => number;
+  httpCache?: HttpJsonCache;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -153,8 +154,8 @@ export class HolidayService {
   private readonly httpCache: HttpJsonCache;
   private readonly now: () => number;
 
-  constructor({ fetcher = fetch, now = Date.now }: HolidayServiceOptions = {}) {
-    this.httpCache = new HttpJsonCache({ fetcher, now });
+  constructor({ fetcher = fetch, now = Date.now, httpCache }: HolidayServiceOptions = {}) {
+    this.httpCache = httpCache ?? new HttpJsonCache({ fetcher, now });
     this.now = now;
   }
 

@@ -12,6 +12,7 @@ export interface ExchangeRate {
 export interface ExchangeRateServiceOptions {
   fetcher?: typeof fetch;
   now?: () => number;
+  httpCache?: HttpJsonCache;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -53,8 +54,8 @@ function parseRate(payload: unknown, currency: string): ExchangeRate {
 export class ExchangeRateService {
   private readonly httpCache: HttpJsonCache;
 
-  constructor({ fetcher = fetch, now = Date.now }: ExchangeRateServiceOptions = {}) {
-    this.httpCache = new HttpJsonCache({ fetcher, now });
+  constructor({ fetcher = fetch, now = Date.now, httpCache }: ExchangeRateServiceOptions = {}) {
+    this.httpCache = httpCache ?? new HttpJsonCache({ fetcher, now });
   }
 
   async getRate(currencyInput: string): Promise<ExchangeRate> {

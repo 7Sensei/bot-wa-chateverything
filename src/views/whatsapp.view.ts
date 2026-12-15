@@ -9,7 +9,7 @@ import {
 import { normalizeSettingsJid } from '../models/settings.repository.js';
 import { logger as defaultLogger } from '../utils/logger.js';
 import { OutboundThrottle } from '../utils/outbound-throttle.js';
-import { autoSholatViewModel, type AutoSholatViewModel } from '../viewmodels/auto-sholat.vm.js';
+import type { AutoSholatViewModel } from '../viewmodels/auto-sholat.vm.js';
 
 export type WASocket = ReturnType<typeof makeWASocket>;
 
@@ -25,7 +25,7 @@ export class WhatsAppView {
     private readonly stStore: StickerStore = stickerStore,
     private readonly auStore: AudioStore = audioStore,
     private readonly log = defaultLogger,
-    private readonly autoSholatVM: AutoSholatViewModel = autoSholatViewModel
+    private readonly autoSholatVM?: AutoSholatViewModel
   ) {}
 
   /**
@@ -65,7 +65,7 @@ export class WhatsAppView {
     if (this.autoSholatTickRunning || this.sock !== sock || !this.autoSholatInterval) return;
     this.autoSholatTickRunning = true;
     try {
-      const notifications = await this.autoSholatVM.checkDueNotifications();
+      const notifications = (await this.autoSholatVM?.checkDueNotifications()) ?? [];
       for (const notification of notifications) {
         if (this.sock !== sock || !this.autoSholatInterval) break;
         try {
@@ -727,5 +727,3 @@ export class WhatsAppView {
     }
   }
 }
-
-export const whatsAppView = new WhatsAppView();

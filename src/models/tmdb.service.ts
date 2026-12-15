@@ -14,6 +14,7 @@ export interface TmdbServiceOptions {
   apiKey?: string;
   fetcher?: typeof fetch;
   now?: () => number;
+  httpCache?: HttpJsonCache;
 }
 
 export interface TmdbMediaSummary {
@@ -249,9 +250,10 @@ export class TmdbService {
     apiKey = config.tmdbApiKey,
     fetcher = fetch,
     now = Date.now,
+    httpCache,
   }: TmdbServiceOptions = {}) {
     this.apiKey = apiKey.trim();
-    this.httpCache = new HttpJsonCache({ fetcher, now });
+    this.httpCache = httpCache ?? new HttpJsonCache({ fetcher, now });
   }
 
   async searchMulti(query: string): Promise<TmdbMediaSummary[]> {

@@ -125,5 +125,3 @@ export class CryptoViewModel {
     ].join('\n');
   }
 }
-
-export const cryptoViewModel = new CryptoViewModel();
