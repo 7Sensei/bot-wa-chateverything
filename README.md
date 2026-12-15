@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/banner.pnj" alt="bot-wa-chateverything banner" width="100%" />
+</p>
+
 # bot-wa-chateverything
 
 Bot WhatsApp modular berbasis **TypeScript (ESM)** dengan arsitektur **MVVM + Plugin + Composition Root** dan state management **Zustand Vanilla**, dirancang ringan agar berjalan stabil di **Android Termux** maupun **PC (Windows / Linux)**.
