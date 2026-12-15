@@ -50,21 +50,22 @@ export class WaifuViewModel {
     const waifu = await this.waifuService.getRandomWaifu();
     const compatibility = randomInteger(100, this.randomFn);
     const personality = PERSONALITIES[randomInteger(PERSONALITIES.length - 1, this.randomFn)]!;
-    const name = waifu.nameKanji
-      ? `${waifu.name} (${waifu.nameKanji})`
+    const name = waifu.nativeName
+      ? `${waifu.name} (${waifu.nativeName})`
       : waifu.name;
-    const about = waifu.aboutSnippet || 'Bio karakter belum tersedia.';
 
     return {
       text: [
         `💖 *Cek Waifu: ${targetName}*`,
         '',
-        `🌸 Waifu MyAnimeList: *${name}*`,
+        `🌸 Waifu: *${name}*`,
+        ...(waifu.animeTitle ? [`📺 Asal Anime: *${waifu.animeTitle}*`] : []),
         `💞 Kecocokan: *${compatibility}%*`,
         `🎭 Tipe kepribadian: *${personality}*`,
-        `⭐ Favorit MAL: *${waifu.favorites.toLocaleString('id-ID')}*`,
-        `📖 Bio: ${about}`,
-        `🔗 ${waifu.malUrl}`,
+        ...(waifu.favorites === null
+          ? []
+          : [`⭐ Favorit AniList: *${waifu.favorites.toLocaleString('id-ID')}*`]),
+        `🔗 ${waifu.sourceUrl}`,
       ].join('\n'),
       imageUrl: waifu.imageUrl,
       ...(targetJid ? { mentions: [targetJid] } : {}),

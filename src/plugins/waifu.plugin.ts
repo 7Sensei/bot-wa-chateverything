@@ -8,21 +8,28 @@ const plugin: CommandPlugin = {
     aliases: ['waifu'],
     category: 'Hiburan & Fun',
     icon: '💖',
-    description: 'Cek kecocokan waifu acak dari MyAnimeList (.cekwaifu @tag atau .cekwaifu nama).',
+    description: 'Cek kecocokan waifu acak dari AniList (.cekwaifu @tag atau .cekwaifu nama).',
   }],
   commands: ['cekwaifu', 'waifu'],
   async handle(context, services) {
-    const result = await services.waifuVM.check({
-      targetName: context.args.join(' '),
-      mentionedJids: context.mentionedJids,
-      senderName: context.senderName,
-    });
-    return {
-      isMenu: true,
-      menuText: result.text,
-      imageUrl: result.imageUrl,
-      mentions: result.mentions,
-    };
+    try {
+      const result = await services.waifuVM.check({
+        targetName: context.args.join(' '),
+        mentionedJids: context.mentionedJids,
+        senderName: context.senderName,
+      });
+      return {
+        isMenu: true,
+        menuText: result.text,
+        imageUrl: result.imageUrl,
+        mentions: result.mentions,
+      };
+    } catch {
+      return {
+        isMenu: true,
+        menuText: 'Maaf, data waifu sedang tidak bisa diambil. Coba lagi beberapa saat ya.',
+      };
+    }
   },
 };
 

@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { HttpJsonCache } from '../utils/http-cache.js';
 import { WaifuService } from './waifu.service.js';
 
 function response(payload: unknown, status = 200): Response {
@@ -11,156 +10,166 @@ function response(payload: unknown, status = 200): Response {
 }
 
 function character(
-  malId: number,
-  about: string,
-  imageUrl = `https://images.example/${malId}.jpg`,
-  largeImageUrl = `https://images.example/large-${malId}.jpg`
+  id: number,
+  gender: string,
+  image = `https://images.example/${id}.jpg`,
+  overrides: Record<string, unknown> = {}
 ) {
   return {
-    mal_id: malId,
-    name: `Character ${malId}`,
-    name_kanji: `漢字${malId}`,
-    url: `https://myanimelist.net/character/${malId}`,
-    images: {
-      jpg: {
-        image_url: imageUrl,
-        large_image_url: largeImageUrl,
-      },
+    id,
+    name: { full: `Character ${id}`, native: `Native ${id}` },
+    gender,
+    favourites: id * 10,
+    siteUrl: `https://anilist.co/character/${id}`,
+    image: { large: image, medium: `https://images.example/${id}-medium.jpg` },
+    media: {
+      nodes: [{ title: { romaji: `Anime ${id}`, english: `Anime English ${id}` } }],
     },
-    about,
-    favorites: malId * 10,
+    ...overrides,
   };
 }
 
-test('parses top characters, skips placeholders and male-dominated bios', async () => {
-  const service = new WaifuService({
-    fetchImpl: async () => response({
-      data: [
-        character(
-          1,
-          'She is a princess.',
-          'https://images.example/questionmark.jpg',
-          'https://images.example/questionmark.jpg'
-        ),
-        character(2, 'He is a prince and brother.'),
-        character(3, 'She is a girl and a talented idol.'),
-      ],
-    }),
-    randomFn: () => 0,
-  });
+function anilistPayload(characters: unknown[]) {
+  return { data: { Page: { characters } } };
+}
 
-  assert.deepEqual(await service.getRandomWaifu(), {
-    malId: 3,
-    name: 'Character 3',
-    nameKanji: '漢字3',
-    imageUrl: 'https://images.example/large-3.jpg',
-    malUrl: 'https://myanimelist.net/character/3',
-    favorites: 30,
-    aboutSnippet: 'She is a girl and a talented idol.',
-  });
-});
+function nekosPayload(overrides: Record<string, unknown> = {}) {
+  return {
+    results: [{
+      artist_name: 'Artist Waifu',
+      url: 'https://nekos.best/image/waifu.jpg',
+      source_url: 'https://example.com/source',
+      ...overrides,
+    }],
+  };
+}
 
-test('caches the top-character page for repeated requests', async () => {
-  let requests = 0;
-  let now = 0;
-  const httpCache = new HttpJsonCache({
-    fetcher: async () => {
-      requests++;
-      return response({ data: [character(8, 'She is a princess.')] });
-    },
-    now: () => now,
-  });
-  const service = new WaifuService({
-    httpCache,
-    randomFn: () => 0,
-  });
-
-  await service.getRandomWaifu();
-  now += 24 * 60 * 60 * 1000 - 1;
-  await service.getRandomWaifu();
-  assert.equal(requests, 1);
-  now += 1;
-  await service.getRandomWaifu();
-  assert.equal(requests, 2);
-});
-
-test('requests a random top-character page within the 1-12 range', async () => {
+test('posts the random AniList page, filters non-female and placeholder images, and parses anime data', async () => {
   let requestedUrl = '';
+  let requestInit: RequestInit | undefined;
+  const randomValues = [0.5, 0];
   const service = new WaifuService({
-    fetchImpl: async (input) => {
+    fetchImpl: async (input, init) => {
       requestedUrl = String(input);
-      return response({ data: [character(9, 'She is a lady.')] });
+      requestInit = init;
+      return response(anilistPayload([
+        character(1, 'Male'),
+        character(2, 'Female', 'https://images.example/default.jpg', {
+          image: {
+            large: 'https://images.example/default.jpg',
+            medium: 'https://images.example/default.jpg',
+          },
+        }),
+        character(3, 'Female', 'https://images.example/sakura.jpg'),
+      ]));
+    },
+    randomFn: () => randomValues.shift() ?? 0,
+  });
+
+  const result = await service.getRandomWaifu();
+
+  assert.equal(requestedUrl, 'https://graphql.anilist.co');
+  assert.equal(requestInit?.method, 'POST');
+  const body = JSON.parse(String(requestInit?.body)) as {
+    query: string;
+    variables: { page: number; perPage: number };
+  };
+  assert.deepEqual(body.variables, { page: 8, perPage: 25 });
+  assert.match(body.query, /characters\(sort: FAVOURITES_DESC\)/);
+  assert.match(body.query, /media\(sort: POPULARITY_DESC, perPage: 1\)/);
+  assert.deepEqual(result, {
+    name: 'Character 3',
+    nativeName: 'Native 3',
+    animeTitle: 'Anime English 3',
+    imageUrl: 'https://images.example/sakura.jpg',
+    sourceUrl: 'https://anilist.co/character/3',
+    favorites: 30,
+    isFallback: false,
+  });
+});
+
+test('chooses a random page from 1 through 15', async () => {
+  let body: Record<string, unknown> = {};
+  const service = new WaifuService({
+    fetchImpl: async (_input, init) => {
+      body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      return response(anilistPayload([character(5, 'Female')]));
     },
     randomFn: () => 0.999999,
   });
 
   await service.getRandomWaifu();
-  assert.match(requestedUrl, /\/top\/characters\?page=12&limit=25$/);
+  assert.deepEqual(body.variables, { page: 15, perPage: 25 });
 });
 
-test('uses random-character fallback and skips placeholder images', async () => {
-  const urls: string[] = [];
+test('falls back to Nekos.best when AniList returns an HTTP error', async () => {
+  const requests: string[] = [];
   const service = new WaifuService({
-    fetchImpl: async (input) => {
-      const url = String(input);
-      urls.push(url);
-      if (url.includes('/top/characters')) {
-        return response({ data: [character(1, 'He is a prince.')] });
-      }
-      if (urls.length === 2) {
-        return response({ data: character(2, 'He is a prince.') });
-      }
-      if (urls.length === 3) {
-        return response({
-          data: character(
-            3,
-            'She is a princess.',
-            'https://img.example/apple-touch-icon.png',
-            'https://img.example/apple-touch-icon.png'
-          ),
-        });
-      }
-      return response({ data: character(4, 'She is a heroine.') });
+    fetchImpl: async (input, init) => {
+      requests.push(`${init?.method ?? 'GET'} ${String(input)}`);
+      if (init?.method === 'POST') return response({ message: 'unavailable' }, 503);
+      return response(nekosPayload());
     },
-    randomFn: () => 0,
+  });
+
+  assert.deepEqual(await service.getRandomWaifu(), {
+    name: 'Artist Waifu',
+    nativeName: null,
+    animeTitle: null,
+    imageUrl: 'https://nekos.best/image/waifu.jpg',
+    sourceUrl: 'https://example.com/source',
+    favorites: null,
+    isFallback: true,
+  });
+  assert.deepEqual(requests, [
+    'POST https://graphql.anilist.co',
+    'GET https://nekos.best/api/v2/waifu',
+  ]);
+});
+
+test('falls back to Nekos.best when AniList times out', async () => {
+  const service = new WaifuService({
+    fetchImpl: async (_input, init) => {
+      if (init?.method === 'POST') {
+        throw Object.assign(new Error('request aborted'), { name: 'AbortError' });
+      }
+      return response(nekosPayload({ artist_name: '', source_url: '' }));
+    },
   });
 
   const result = await service.getRandomWaifu();
-  assert.equal(result.malId, 4);
-  assert.equal(urls.length, 4);
-  assert.ok(urls[0]?.includes('/top/characters?page=1&limit=25'));
-  assert.ok(urls.slice(1).every((url) => url.endsWith('/random/characters')));
+  assert.equal(result.name, 'Waifu Misterius');
+  assert.equal(result.sourceUrl, result.imageUrl);
+  assert.equal(result.isFallback, true);
 });
 
-test('surfaces Jikan HTTP errors', async () => {
+test('falls back when AniList has no valid female characters', async () => {
   const service = new WaifuService({
-    fetchImpl: async () => response({ message: 'rate limited' }, 429),
-    randomFn: () => 0,
+    fetchImpl: async (_input, init) => init?.method === 'POST'
+      ? response(anilistPayload([
+        character(1, 'Male'),
+        character(2, 'Female', 'https://images.example/default.jpg', {
+          image: {
+            large: 'https://images.example/default.jpg',
+            medium: 'https://images.example/default.jpg',
+          },
+        }),
+      ]))
+      : response(nekosPayload()),
   });
 
-  await assert.rejects(service.getRandomWaifu(), /HTTP 429/);
+  assert.equal((await service.getRandomWaifu()).isFallback, true);
 });
 
-test('limits random-character fallback to three attempts', async () => {
+test('rejects if both AniList and Nekos.best fail', async () => {
   let requests = 0;
   const service = new WaifuService({
-    fetchImpl: async (input) => {
+    fetchImpl: async () => {
       requests++;
-      if (String(input).includes('/top/characters')) {
-        return response({ data: [character(1, 'He is a prince.')] });
-      }
-      return response({
-        data: character(
-          2,
-          'She is a princess.',
-          'https://img.example/questionmark.jpg',
-          'https://img.example/questionmark.jpg'
-        ),
-      });
+      return response({ message: 'unavailable' }, 503);
     },
-    randomFn: () => 0,
   });
 
-  await assert.rejects(service.getRandomWaifu(), /3 percobaan/);
-  assert.equal(requests, 4);
+  await assert.rejects(service.getRandomWaifu(), /HTTP 503/);
+  assert.equal(requests, 2);
 });

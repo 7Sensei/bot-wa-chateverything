@@ -867,7 +867,9 @@ test('built-in command plugins register metadata requirements and mandi works in
     stickerVM: new StickerViewModel(),
     githubVM: new GitHubProfileViewModel(),
     myAnimeListVM: new MyAnimeListViewModel('test-client-id'),
-    waifuVM: new WaifuViewModel(new WaifuService()),
+    waifuVM: new WaifuViewModel(new WaifuService({
+      fetchImpl: async () => new Response('{}', { status: 503 }),
+    })),
     mandiVM: new MandiViewModel(),
     kursVM: createKursViewModel(),
     cryptoVM: createCryptoViewModel(),
@@ -923,6 +925,13 @@ test('built-in command plugins register metadata requirements and mandi works in
     isGroup: false,
   }, services);
   assert.match(privateShip?.menuText || '', /hanya dapat digunakan di dalam grup/i);
+  const unavailableWaifu = await manager.dispatch('cekwaifu', {
+    ...context,
+    command: 'cekwaifu',
+    args: [],
+  }, services);
+  assert.match(unavailableWaifu?.menuText || '', /data waifu sedang tidak bisa diambil/i);
+  assert.equal(unavailableWaifu?.imageUrl, undefined);
   const targetJid = '6282222222222@s.whatsapp.net';
   const imanResult = await manager.dispatch('cekiman', {
     ...context,
