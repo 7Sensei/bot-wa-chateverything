@@ -2,7 +2,6 @@ import { config } from '../config/index.js';
 import {
   isCorrect,
   isNearMatch,
-  parseConfirm,
   wordCount,
 } from '../models/answer-matcher.js';
 import { buildHint } from '../models/hint.js';
@@ -131,22 +130,6 @@ export class TebakViewModel {
     };
   }
 
-  requestGiveUp(params: {
-    chatId: string;
-    senderJid: string;
-    isGroup?: boolean;
-  }): { text: string } {
-    if (!params.isGroup) {
-      return { text: 'Tebak gambar hanya dapat dimainkan di dalam grup.' };
-    }
-    const session = this.activeSessions.get(params.chatId);
-    if (!session) return { text: 'Belum ada tebak gambar aktif. Ketik .tebak mulai.' };
-    this.questionRepository.setPendingGiveUp(params.chatId, params.senderJid);
-    return {
-      text: '🏳️ Yakin mau menyerah?\n\nKetik y untuk melihat jawaban.\nKetik n atau t untuk lanjut menjawab.\n(berlaku 30 detik)',
-    };
-  }
-
   async handleIncomingMessage(params: {
     chatId: string;
     senderJid: string;
@@ -165,20 +148,6 @@ export class TebakViewModel {
 
     const active = this.questionRepository.getActive(chatId);
     if (!active || active.kind !== 'tebak' || active.id !== session.item.id) return null;
-
-    const pending = this.questionRepository.getPendingGiveUp(chatId);
-    if (pending?.senderJid === senderJid) {
-      const confirmation = parseConfirm(text);
-      if (confirmation === 'yes') {
-        this.closeSession(chatId, session);
-        return { text: `💡 Jawabannya: ${session.item.answer}` };
-      }
-      if (confirmation === 'no') {
-        this.questionRepository.clearPendingGiveUp(chatId);
-        return { text: '👍 Oke, silakan lanjut menjawab.' };
-      }
-      this.questionRepository.clearPendingGiveUp(chatId);
-    }
 
     const maxWords = Math.max(8, wordCount(session.item.answer) + 4);
     const words = wordCount(text);

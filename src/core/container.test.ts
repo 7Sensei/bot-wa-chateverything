@@ -68,7 +68,7 @@ test('bot container composes stores, services, view models, plugins and router',
   const secondContainer = createBotContainer({ pluginManager });
   assert.equal(secondContainer.repositories.tebakRepository, container.repositories.tebakRepository);
   assert.equal(secondContainer.services.footballService, container.services.footballService);
-  const dmJawab = await container.router.route({
+  const jawabCommand = await container.router.route({
     chatId: 'private@s.whatsapp.net',
     senderId: 'user@s.whatsapp.net',
     messageId: 'container-jawab-dm',
@@ -77,7 +77,7 @@ test('bot container composes stores, services, view models, plugins and router',
     rawText: '.jawab',
     isGroup: false,
   });
-  assert.match(dmJawab.menuText || '', /hanya dapat digunakan di dalam grup/i);
+  assert.equal(jawabCommand.handled, false);
   secondContainer.dispose();
 
   container.dispose();

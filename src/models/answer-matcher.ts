@@ -33,17 +33,6 @@ export function isCorrect(userText: string, spec: AnswerSpec): boolean {
   });
 }
 
-const YES = new Set(['y', 'ya']);
-const NO = new Set(['n', 't', 'tidak']);
-
-/** Membaca balasan konfirmasi menyerah. Hanya cocok jika seluruh pesan berupa satu kata itu. */
-export function parseConfirm(text: string): 'yes' | 'no' | null {
-  const n = normalize(text);
-  if (YES.has(n)) return 'yes';
-  if (NO.has(n)) return 'no';
-  return null;
-}
-
 /** Jarak edit (Levenshtein) antar dua teks pendek. */
 function editDistance(a: string, b: string): number {
   if (a === b) return 0;

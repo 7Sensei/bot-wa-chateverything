@@ -3,7 +3,7 @@ import test from 'node:test';
 import { QuestionRepository } from './question.repository.js';
 
 test('notifies when a tebak prompt expires and cancels notification on close', async () => {
-  const repo = new QuestionRepository([], Date.now, 15);
+  const repo = new QuestionRepository([]);
   const expirations: string[] = [];
   repo.setExpirationHandler(({ chatId, kind }) => {
     expirations.push(`${chatId}:${kind}`);

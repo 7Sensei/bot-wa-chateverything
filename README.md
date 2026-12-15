@@ -35,7 +35,7 @@ Bot WhatsApp modular berbasis **TypeScript (ESM)** dengan arsitektur **MVVM + Pl
 |---|---|---|
 | **Stiker & Konversi Media** | `.s` / `.stiker` / `.sticker`, `.scrop`, `.toimg`, `.som` / `.ss`, `.audio` / `.mp3` / `.potong` / `.trim`, `.vn`, `.exif` | Konversi gambar, video, GIF, WebM, dan WebP menjadi stiker statis/animasi 512×512 (`< 1 MB`), **sound sticker** (`< 500 KB` WebP + `< 256 KB` Ogg Opus), ekstraksi/potong MP3, Voice Note PTT, efek audio (`bass`, `chipmunk`, `lambat`, `robot`), serta edit/inspeksi metadata pack & author. Semua proses `ffmpeg` berjalan lewat antrean `1` job pada satu waktu agar aman bagi RAM Termux. |
 | **Islami & Pengingat Otomatis** | `.islam` / `.muslim` / `.islami`, `.sholat`, `.quran`, `.hadis`, `.arbain`, `.husna`, `.hijriah`, `.kiblat`, `.autosholat` | Panduan ibadah terstruktur via MyQuran API v3 tanpa API key: jadwal sholat & imsakiyah, Al-Qur’an & tafsir, hadis & Arbain Nawawi, Asmaul Husna, kalender Hijriah, arah kiblat, serta pengingat jadwal sholat otomatis grup (`.autosholat`, khusus owner dari `BOT_OWNER_JIDS` di `.env`). |
-| **Game Grup & Trivia** | `.tebak`, `.petunjuk`, `.jawab`, `.trivia`, `.amongus`, `.c4`, `.suit`, `.susunkata`, `.ttt`, `.hangman`, `.bomb`, `.guess`, `.berburu`, `.mancing`, `.tcg` | **Tebak Gambar (`.tebak`)** dengan progres grup **20 gambar per level**, *disk pre-caching* otomatis (`data/cache/tebak/`), batas waktu **5 menit** + *auto-reveal*, `.petunjuk`, `.tebak skip`, dan klasemen `.tebak top`. Ditambah `.trivia` (timer **3 menit** + *auto-reveal*) serta berbagai mini-game grup & RPG persisten. |
+| **Game Grup & Trivia** | `.tebak`, `.petunjuk`, `.trivia`, `.amongus`, `.c4`, `.suit`, `.susunkata`, `.ttt`, `.hangman`, `.bomb`, `.guess`, `.berburu`, `.mancing`, `.tcg` | **Tebak Gambar (`.tebak`)** dengan progres grup **20 gambar per level**, *disk pre-caching* otomatis (`data/cache/tebak/`), batas waktu **5 menit** + *auto-reveal*, `.petunjuk`, `.tebak skip`, dan klasemen `.tebak top`. Ditambah `.trivia` (timer **3 menit** + *auto-reveal*) serta berbagai mini-game grup & RPG persisten. |
 | **Informasi, Hiburan & Utilitas** | `.bola`, `.gempa`, `.cuaca`, `.nowcast`, `.sembako`, `.het`, `.bbm`, `.ojol`, `.ump` / `.umk`, `.kodepos`, `.libur`, `.kurs`, `.crypto`, `.ghstalk`, `.tmdb`, `.anime` / `.manga`, `.ff`, `.steam` | Data publik real-time dan ber-cache: klasemen & jadwal bola ESPN, gempa & cuaca BMKG, harga pangan PIHPS/HET/BBM/ojol, UMP/UMK, kode pos, hari libur nasional, kurs valas & kripto, profil GitHub, film/serial TMDB, MyAnimeList, Free Fire, Steam, serta hiburan lokal (`.mandi`, `.cekgila`, `.cekkhodam`, `.jodoh`, `.roast`, `.pantun`, `.siapa`, dll.). |
 | **Manajemen Grup & Multi-Sesi** | `.gc-info`, `.gc-link`, `.gc-reset`, `.gc-close`/`.gc-open`, `.gc-lock`/`.gc-unlock`, `.gc-add`/`.gc-kick`, `.gc-promote`/`.gc-demote`, `.del`, `.join`, `.ban`/`.unban`, `.mod`, `.mode`, `.welcome` | Pengelolaan grup & moderasi persisten berbasis SQLite (`data/settings.db`), antrean pesan masuk *fast-path* (terurut per chat dengan concurrency terbatas), *outbound throttle*, serta manajemen multi-akun WhatsApp melalui menu CLI interaktif atau mode headless (`--session`, `--all`). |
 
@@ -148,7 +148,6 @@ Seluruh variabel tersedia di [`.env.example`](./.env.example). Variabel penting 
 | `MAX_STICKER_VIDEO_DURATION_SEC` | `10` | Durasi maksimal video/GIF untuk stiker animasi (detik) |
 | `STICKER_PACK_NAME` / `STICKER_AUTHOR_NAME` | `Bot Stiker Termux` / `Antigravity` | Metadata default pack & pembuat stiker |
 | `TRIVIA_TIMEOUT_SEC` | `180` | Batas waktu menjawab `.trivia` (detik; default 3 menit) |
-| `GIVEUP_CONFIRM_WINDOW_SEC` | `30` | Batas waktu konfirmasi menyerah (`y`/`n`/`t`) pada `.jawab` (detik) |
 | `TEBAK_VAULT_FILE` | `data/pkg.dat` | Path file vault soal Tebak Gambar terenkripsi |
 | `TEBAK_VAULT_PASSWORD` | *(kosong)* | Password pembuka vault soal Tebak Gambar |
 | `TEBAK_IMAGE_URL_TEMPLATE` | `https://<akun>.github.io/<repo>/level/{level}/{file}.webp` | Template URL gambar soal (wajib diawali `https://` dan memuat `{file}`) |
@@ -253,7 +252,6 @@ Gunakan `.menu` di WhatsApp untuk melihat daftar kategori, `.menu all` untuk sem
 |---|---|
 | `.tebak` | Menu & progres Tebak Gambar grup (`mulai`, `level [n]`, `skip`, `nyerah`/`stop`, `reset [all]`, `status`, `top`) |
 | `.petunjuk` / `.tebak hint` | Tampilkan petunjuk kata (maksimal 2 kali per soal) |
-| `.jawab` | Menyerah pada sesi tebak gambar aktif di grup dengan konfirmasi `y` / `n` / `t` |
 | `.trivia` | Trivia acak berbatas 3 menit dengan auto-reveal (`.trivia stop` / `.trivia nyerah` untuk berhenti) |
 | `.amongus` / `.au` / `.impostor` | Deduksi sosial grup (`ikut`, `mulai`, `.vote`, `.tuduh`) |
 | `.c4` / `.connect4` / `.empatsebaris` | Duel Connect 4 grup (kolom `1–7` langsung di chat atau `.c4 menyerah`) |

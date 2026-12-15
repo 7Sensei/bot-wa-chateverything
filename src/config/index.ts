@@ -31,7 +31,6 @@ export interface BotConfig {
   allowedChats: string[];
   pairingTimeoutSec: number;
   triviaTimeoutSec: number;
-  giveUpConfirmWindowSec: number;
   tebakVaultFile: string;
   readonly tebakVaultPassword: string;
   tebakImageUrlTemplate: string;
@@ -69,7 +68,6 @@ export const config: BotConfig = {
     .filter(Boolean),
   pairingTimeoutSec: Number(process.env.PAIRING_TIMEOUT_SEC) || 180,
   triviaTimeoutSec: positiveSeconds(process.env.TRIVIA_TIMEOUT_SEC, 180),
-  giveUpConfirmWindowSec: positiveSeconds(process.env.GIVEUP_CONFIRM_WINDOW_SEC, 30),
   tebakVaultFile: path.resolve(process.cwd(), process.env.TEBAK_VAULT_FILE || 'data/pkg.dat'),
   tebakVaultPassword: '',
   tebakImageUrlTemplate: (process.env.TEBAK_IMAGE_URL_TEMPLATE || '').trim(),

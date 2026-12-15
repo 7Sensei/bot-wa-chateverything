@@ -31,7 +31,6 @@ const CORE_MENU_GROUPS: readonly MenuGroup[] = [
   {
     title: 'Game dan trivia',
     entries: [
-      { commands: ['jawab'], icon: '🏳️', summary: 'Menyerah pada sesi tebak gambar.' },
       { commands: ['ttt', 'tictactoe'], icon: '⭕', summary: 'Main Tic-Tac-Toe.' },
       { commands: ['hangman'], icon: '🪢', summary: 'Mulai permainan Hangman.' },
       { commands: ['guess', 'tebak-huruf'], icon: '🎯', summary: 'Tebak huruf dalam Hangman.' },

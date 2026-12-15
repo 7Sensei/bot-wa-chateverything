@@ -211,16 +211,6 @@ export class CommandRouter {
     register(['id'], (context) => reply(
       `🆔 *ID chat ini:*\n\`${context.chatId}\`\n\n_Salin ID di atas lalu tambahkan ke variabel ALLOWED_CHATS di file .env._`
     ));
-    register(['jawab'], (context) => {
-      if (!context.isGroup) {
-        return reply('Perintah ini hanya dapat digunakan di dalam grup.');
-      }
-      return reply(this.tebakVM.requestGiveUp({
-        chatId: context.chatId,
-        senderJid: context.senderId,
-        isGroup: context.isGroup,
-      }).text);
-    });
     register(['status', 'ping'], () => reply(this.getStatusText()));
     register(['ttt', 'tictactoe'], (context) => reply(this.gameVM.tictactoe({
       chatId: context.chatId,

@@ -1,4 +1,3 @@
-import { config } from '../config/index.js';
 import { TRIVIA_QUESTIONS, type TriviaQuestion } from '../data/trivia-questions.js';
 import type { AnswerSpec } from './answer-matcher.js';
 
@@ -16,11 +15,6 @@ export interface ActivePrompt {
   hintsUsed: 0 | 1 | 2;
 }
 
-export interface PendingGiveUp {
-  senderJid: string;
-  expiresAt: number;
-}
-
 export interface PromptExpiration {
   chatId: string;
   kind: QuestionKind;
@@ -30,19 +24,16 @@ export interface PromptExpiration {
  * Repositori state pertanyaan aktif per chatId (mendukung .trivia dan tebak gambar .tebak).
  * - Mengacak deck pertanyaan trivia tanpa pengulangan per chatId.
  * - Menyimpan satu pertanyaan aktif per chatId beserta batas waktu dan hitungan salah per pengirim.
- * - Menyimpan status konfirmasi menyerah (.jawab) per chatId.
  */
 export class QuestionRepository {
   private decks = new Map<string, TriviaQuestion[]>();
   private activeByChat = new Map<string, ActivePrompt>();
-  private pendingGiveUpByChat = new Map<string, PendingGiveUp>();
   private expirationTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private onPromptExpired?: (event: PromptExpiration) => void;
 
   constructor(
     private readonly questions: TriviaQuestion[] = TRIVIA_QUESTIONS,
-    private readonly now: () => number = () => Date.now(),
-    private readonly confirmWindowMs = config.giveUpConfirmWindowSec * 1000
+    private readonly now: () => number = () => Date.now()
   ) {}
 
   setExpirationHandler(handler: (event: PromptExpiration) => void): void {
@@ -58,7 +49,6 @@ export class QuestionRepository {
     }
     this.expirationTimers.clear();
     this.activeByChat.clear();
-    this.pendingGiveUpByChat.clear();
     this.onPromptExpired = undefined;
   }
 
@@ -82,7 +72,6 @@ export class QuestionRepository {
     if (this.activeByChat.get(chatId) !== expected) return;
     this.activeByChat.delete(chatId);
     this.clearExpirationTimer(chatId);
-    this.clearPendingGiveUp(chatId);
     this.onPromptExpired?.({ chatId, kind: expected.kind });
   }
 
@@ -126,7 +115,6 @@ export class QuestionRepository {
       targetJid?: string;
     }
   ): void {
-    this.clearPendingGiveUp(chatId);
     this.clearExpirationTimer(chatId);
     const startedAt = this.now();
     const active: ActivePrompt = {
@@ -171,52 +159,11 @@ export class QuestionRepository {
     return next;
   }
 
-  /**
-   * Menyimpan konfirmasi menyerah yang menunggu untuk chatId
-   */
-  setPendingGiveUp(
-    chatId: string,
-    senderJid: string,
-    currentTime = this.now()
-  ): void {
-    this.pendingGiveUpByChat.set(chatId, {
-      senderJid,
-      expiresAt: currentTime + this.confirmWindowMs,
-    });
-  }
-
-  /**
-   * Mengambil konfirmasi menyerah yang masih berlaku (null jika belum ada atau kedaluwarsa)
-   */
-  getPendingGiveUp(
-    chatId: string,
-    currentTime = this.now()
-  ): PendingGiveUp | null {
-    const pending = this.pendingGiveUpByChat.get(chatId);
-    if (!pending) return null;
-
-    if (currentTime > pending.expiresAt) {
-      this.pendingGiveUpByChat.delete(chatId);
-      return null;
-    }
-    return pending;
-  }
-
-  /**
-   * Menghapus status konfirmasi menyerah untuk chatId
-   */
-  clearPendingGiveUp(chatId: string): void {
-    this.pendingGiveUpByChat.delete(chatId);
-  }
-
-  /**
-   * Menutup pertanyaan aktif di chatId (sekaligus menghapus konfirmasi yang menunggu)
-   */
+  /** Menutup pertanyaan aktif di chatId */
   close(chatId: string): ActivePrompt | null {
     const active = this.getActive(chatId);
     this.activeByChat.delete(chatId);
     this.clearExpirationTimer(chatId);
-    this.clearPendingGiveUp(chatId);
     return active;
   }
 
