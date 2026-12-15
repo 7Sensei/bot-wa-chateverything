@@ -16,6 +16,7 @@ const plugin: CommandPlugin = {
       const result = await services.waifuVM.check({
         targetName: context.args.join(' '),
         mentionedJids: context.mentionedJids,
+        quotedSenderJid: context.quotedSenderJid ?? context.quotedParticipant,
         senderName: context.senderName,
       });
       return {

@@ -49,7 +49,8 @@ test('formats AniList details and mention metadata for a tagged target', async (
 
   assert.match(result.text, /Cek Waifu: @6281234567890/);
   assert.match(result.text, /Sakura \(桜\)/);
-  assert.match(result.text, /Asal Anime: \*Sakura Series\*/);
+  assert.match(result.text, /📺 Anime: \*Sakura Series\*/);
+  assert.doesNotMatch(result.text, /Asal Anime:/);
   assert.match(result.text, /Kecocokan: \*35%\*/);
   assert.match(result.text, /Tipe kepribadian: \*Onee-san\*/);
   assert.match(result.text, /Favorit AniList: \*1\.234\*/);
@@ -70,6 +71,32 @@ test('uses a supplied name or sender name when no mention is present', async () 
   assert.match(sender.text, /Cek Waifu: Budi/);
 });
 
+test('uses a quoted sender as a tagged target only when there is no explicit target', async () => {
+  const quotedSenderJid = '6289988776655:7@s.whatsapp.net';
+  const quoted = await createViewModel([0, 0]).check({
+    quotedSenderJid,
+    senderName: 'Budi',
+  });
+  assert.match(quoted.text, /Cek Waifu: @6289988776655/);
+  assert.deepEqual(quoted.mentions, [quotedSenderJid]);
+
+  const named = await createViewModel([0, 0]).check({
+    targetName: 'Siti',
+    quotedSenderJid,
+  });
+  assert.match(named.text, /Cek Waifu: Siti/);
+  assert.equal(named.mentions, undefined);
+
+  const mentionedJid = '6281112223333@s.whatsapp.net';
+  const mentioned = await createViewModel([0, 0]).check({
+    mentionedJids: [mentionedJid],
+    targetName: 'Rina',
+    quotedSenderJid,
+  });
+  assert.match(mentioned.text, /Cek Waifu: @6281112223333/);
+  assert.deepEqual(mentioned.mentions, [mentionedJid]);
+});
+
 test('shows Nekos.best fallback source without AniList-only details', async () => {
   const result = await createViewModel([0, 0], async (_input, init) => init?.method === 'POST'
     ? response({ message: 'unavailable' }, 503)
@@ -83,7 +110,7 @@ test('shows Nekos.best fallback source without AniList-only details', async () =
 
   assert.match(result.text, /Cek Waifu: Dewi/);
   assert.match(result.text, /Fallback Waifu/);
-  assert.doesNotMatch(result.text, /Asal Anime|Favorit AniList/);
+  assert.doesNotMatch(result.text, /Anime:|Favorit AniList/);
   assert.match(result.text, /https:\/\/example\.com\/fallback-source/);
   assert.equal(result.imageUrl, 'https://nekos.best/fallback.jpg');
 });

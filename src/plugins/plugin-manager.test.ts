@@ -863,12 +863,32 @@ test('built-in command plugins register metadata requirements and mandi works in
     assert.equal(commands.includes(command), true);
   }
 
+  let waifuApiAvailable = false;
   const services = {
     stickerVM: new StickerViewModel(),
     githubVM: new GitHubProfileViewModel(),
     myAnimeListVM: new MyAnimeListViewModel('test-client-id'),
     waifuVM: new WaifuViewModel(new WaifuService({
-      fetchImpl: async () => new Response('{}', { status: 503 }),
+      fetchImpl: async (_input, init) => {
+        if (!waifuApiAvailable || init?.method !== 'POST') {
+          return new Response('{}', { status: 503 });
+        }
+        return new Response(JSON.stringify({
+          data: {
+            Page: {
+              characters: [{
+                id: 17,
+                name: { full: 'Sakura', native: '桜' },
+                gender: 'Female',
+                favourites: 123,
+                siteUrl: 'https://anilist.co/character/17',
+                image: { large: 'https://images.example/sakura.jpg' },
+                media: { nodes: [] },
+              }],
+            },
+          },
+        }), { headers: { 'content-type': 'application/json' } });
+      },
     })),
     mandiVM: new MandiViewModel(),
     kursVM: createKursViewModel(),
@@ -932,6 +952,16 @@ test('built-in command plugins register metadata requirements and mandi works in
   }, services);
   assert.match(unavailableWaifu?.menuText || '', /data waifu sedang tidak bisa diambil/i);
   assert.equal(unavailableWaifu?.imageUrl, undefined);
+  waifuApiAvailable = true;
+  const quotedWaifuJid = '6289988776655:7@s.whatsapp.net';
+  const quotedWaifu = await manager.dispatch('cekwaifu', {
+    ...context,
+    command: 'cekwaifu',
+    args: [],
+    quotedSenderJid: quotedWaifuJid,
+  }, services);
+  assert.match(quotedWaifu?.menuText || '', /Cek Waifu: @6289988776655/);
+  assert.deepEqual(quotedWaifu?.mentions, [quotedWaifuJid]);
   const targetJid = '6282222222222@s.whatsapp.net';
   const imanResult = await manager.dispatch('cekiman', {
     ...context,

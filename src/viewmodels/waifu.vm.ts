@@ -3,6 +3,7 @@ import type { WaifuService } from '../models/waifu.service.js';
 export interface WaifuCheckContext {
   targetName?: string;
   mentionedJids?: readonly string[];
+  quotedSenderJid?: string;
   senderName?: string;
 }
 
@@ -32,8 +33,8 @@ function safeName(name: string | undefined): string {
   return name?.replace(/@/g, '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 80) || '';
 }
 
-function mentionName(jid: string): string {
-  return `@${jid.split('@')[0]?.replace(/:\d+$/, '') || jid}`;
+function jidToNumber(jid: string): string {
+  return jid.split('@')[0]?.replace(/:\d+$/, '') || jid;
 }
 
 export class WaifuViewModel {
@@ -43,10 +44,15 @@ export class WaifuViewModel {
   ) {}
 
   async check(context: WaifuCheckContext): Promise<WaifuCheckResult> {
-    const targetJid = context.mentionedJids?.[0];
+    const mentionedJid = context.mentionedJids?.[0];
+    const explicitName = safeName(context.targetName);
+    const quotedSenderJid = !mentionedJid && !explicitName
+      ? context.quotedSenderJid
+      : undefined;
+    const targetJid = mentionedJid ?? quotedSenderJid;
     const targetName = targetJid
-      ? mentionName(targetJid)
-      : safeName(context.targetName) || safeName(context.senderName) || 'Kamu';
+      ? `@${jidToNumber(targetJid)}`
+      : explicitName || safeName(context.senderName) || 'Kamu';
     const waifu = await this.waifuService.getRandomWaifu();
     const compatibility = randomInteger(100, this.randomFn);
     const personality = PERSONALITIES[randomInteger(PERSONALITIES.length - 1, this.randomFn)]!;
@@ -59,7 +65,7 @@ export class WaifuViewModel {
         `💖 *Cek Waifu: ${targetName}*`,
         '',
         `🌸 Waifu: *${name}*`,
-        ...(waifu.animeTitle ? [`📺 Asal Anime: *${waifu.animeTitle}*`] : []),
+        ...(waifu.animeTitle ? [`📺 Anime: *${waifu.animeTitle}*`] : []),
         `💞 Kecocokan: *${compatibility}%*`,
         `🎭 Tipe kepribadian: *${personality}*`,
         ...(waifu.favorites === null
