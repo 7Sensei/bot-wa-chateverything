@@ -154,6 +154,10 @@ export class AutoSholatViewModel {
     return notifications;
   }
 
+  disableSubscription(groupJid: string): Promise<boolean> {
+    return this.store.removeOrDisableSubscription(groupJid);
+  }
+
   private async enable(context: ParsedCommand, args: string[]): Promise<string> {
     const groupJid = this.requireGroup(context);
     if (!this.isOwner(context)) return OWNER_ONLY_MESSAGE;

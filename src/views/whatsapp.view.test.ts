@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { WAMessage } from '@whiskeysockets/baileys';
+import type { AutoSholatViewModel } from '../viewmodels/auto-sholat.vm.js';
 import type { WASocket } from './whatsapp.view.js';
 import { WhatsAppView } from './whatsapp.view.js';
 
@@ -12,6 +13,7 @@ type SentCall = {
 function createView(options: {
   sendMessage: (content: Record<string, unknown>, hasQuoted: boolean) => Promise<void>;
   refreshMediaConn?: (force: boolean) => Promise<void>;
+  autoSholatVM?: AutoSholatViewModel;
 }) {
   const calls: SentCall[] = [];
   let refreshCount = 0;
@@ -35,7 +37,7 @@ function createView(options: {
       return {};
     },
   } as unknown as WASocket;
-  const view = new WhatsAppView();
+  const view = new WhatsAppView(undefined, undefined, undefined, options.autoSholatVM);
   view.bindSocket(socket);
   view.rememberMessage({
     key: { remoteJid: 'chat@g.us', id: 'quoted-message' },
@@ -50,6 +52,38 @@ function createView(options: {
     },
   };
 }
+
+test('disables auto-sholat reminders for groups that reject access with 403', async (t) => {
+  const groupJid = '120363400144997914@g.us';
+  let disabledGroup = '';
+  let finishDisable!: () => void;
+  const disabled = new Promise<void>((resolve) => {
+    finishDisable = resolve;
+  });
+  const autoSholatVM = {
+    checkDueNotifications: async () => [{ jid: groupJid, text: 'Waktunya sholat' }],
+    disableSubscription: async (jid: string) => {
+      disabledGroup = jid;
+      finishDisable();
+      return true;
+    },
+  } as unknown as AutoSholatViewModel;
+  const fixture = createView({
+    sendMessage: async () => {
+      throw Object.assign(new Error('forbidden'), {
+        data: 403,
+        isBoom: true,
+        output: { statusCode: 500 },
+      });
+    },
+    autoSholatVM,
+  });
+  t.after(() => fixture.view.dispose());
+
+  fixture.view.startAutoSholatScheduler();
+  await disabled;
+  assert.equal(disabledGroup, groupJid);
+});
 
 test('media upload failure refreshes media connection and retries once with quoted intact', async (t) => {
   let imageAttempts = 0;

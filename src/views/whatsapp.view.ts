@@ -13,6 +13,19 @@ import type { AutoSholatViewModel } from '../viewmodels/auto-sholat.vm.js';
 
 export type WASocket = ReturnType<typeof makeWASocket>;
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isForbiddenGroupError(error: unknown): boolean {
+  if (!isRecord(error)) return false;
+  const output = isRecord(error.output) ? error.output : undefined;
+  return error.data === 403 ||
+    error.statusCode === 403 ||
+    output?.statusCode === 403 ||
+    (typeof error.message === 'string' && error.message.trim().toLowerCase() === 'forbidden');
+}
+
 export class WhatsAppView {
   private sock: WASocket | null = null;
   private isSubscribed = false;
@@ -71,6 +84,21 @@ export class WhatsAppView {
         try {
           await sock.sendMessage(notification.jid, { text: notification.text });
         } catch (error) {
+          if (isForbiddenGroupError(error)) {
+            try {
+              const disabled = await this.autoSholatVM?.disableSubscription(notification.jid);
+              this.log.warn(
+                { err: error, groupJid: notification.jid, disabled: disabled === true },
+                'Akses grup ditolak; pengingat sholat otomatis dinonaktifkan untuk mencegah percobaan ulang'
+              );
+            } catch (disableError) {
+              this.log.error(
+                { err: disableError, sendError: error, groupJid: notification.jid },
+                'Gagal menonaktifkan pengingat sholat setelah akses grup ditolak'
+              );
+            }
+            continue;
+          }
           this.log.error(
             { err: error, groupJid: notification.jid },
             'Gagal mengirim pengingat sholat otomatis ke grup'

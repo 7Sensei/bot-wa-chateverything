@@ -226,6 +226,15 @@ test('keeps status public while only owners can test and disable the group subsc
   assert.equal((await store.getSubscription(groupJid))?.enabled, false);
 });
 
+test('disables a subscription when the group becomes inaccessible', async (t) => {
+  const { store } = await createFixture(t);
+  await store.upsertSubscription(subscription(groupJid, 'Asia/Jakarta'));
+  const vm = createVM(createService(), store);
+
+  assert.equal(await vm.disableSubscription(groupJid), true);
+  assert.equal((await store.getSubscription(groupJid))?.enabled, false);
+});
+
 test('requires a group for status and limits private subscription listing to owners', async (t) => {
   const { store } = await createFixture(t);
   await store.upsertSubscription(subscription(groupJid, 'Asia/Jakarta'));
