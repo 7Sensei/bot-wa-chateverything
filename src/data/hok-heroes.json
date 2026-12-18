@@ -1,14 +1,16 @@
 {
   "Agudo": {
     "cnName": "阿古朵",
-    "role": "Marksman",
-    "lanes": ["Jungling", "Farm Lane"],
-    "focus": "Tank Marksman",
-    "specialty": "Ranged Harass/Team Buffs",
+    "role": "Tank / Marksman",
+    "lanes": [
+      "Jungling"
+    ],
+    "focus": "Bruiser Tank",
+    "specialty": "Crowd Control/Flexible",
     "region": "Three Kingdoms",
     "location": "Ferali Village In the Southwest of Shu",
     "faction": "Shu",
-    "identity": "Forest Child",
+    "identity": "Protector of the Mountain",
     "species": "Human",
     "height": "145 cm",
     "heroId": 533
@@ -16,21 +18,51 @@
   "Angela": {
     "cnName": "安琪拉",
     "role": "Mage",
+    "lanes": [
+      "Mid Lane"
+    ],
     "focus": "Artillery Mage",
-    "specialty": "Burst/Shield",
-    "lanes": ["Mid Lane"],
+    "specialty": "Burst/Crowd Control",
     "region": "Sunset",
     "location": "Eventide Cathedral",
-    "faction": "Knights of the Round Table",
-    "identity": "Enigmatic Mage",
+    "faction": "Eventide Cathedral",
+    "identity": "Young Mage",
     "species": "Human",
     "height": "153 cm",
     "heroId": 142
   },
+  "Aoi": {
+    "role": "Assassin",
+    "lanes": [
+      "Jungling"
+    ],
+    "location": "Mist Island",
+    "faction": "Mist Island",
+    "identity": "Mist Island Ninja",
+    "height": "155 cm"
+  },
+  "Arke": {
+    "cnName": "阿轲",
+    "role": "Assassin",
+    "lanes": [
+      "Jungling"
+    ],
+    "focus": "Burst Assassin",
+    "specialty": "Gap-Close/Cleanup",
+    "region": "Zhulu Plateau",
+    "location": "Southlands",
+    "faction": "Jing Clan",
+    "identity": "Avenging Assassin",
+    "species": "Human",
+    "height": "171 cm",
+    "heroId": 116
+  },
   "Arli": {
     "cnName": "公孙离",
     "role": "Marksman",
-    "lanes": ["Farm Lane"],
+    "lanes": [
+      "Farm Lane"
+    ],
     "focus": "Nimble Marksman",
     "specialty": "Gap-Close/Cleanup",
     "region": "Central Plains",
@@ -44,20 +76,22 @@
   "Athena": {
     "cnName": "雅典娜",
     "role": "Fighter / Assassin",
-    "lanes": ["Jungling"],
-    "focus": "Assassin Fighter",
-    "specialty": "Gap-Close",
+    "lanes": [
+      "Jungling"
+    ],
     "region": "Sunset",
     "location": "Eventide Cathedral",
-    "faction": "Knights of the Round Table",
-    "identity": "Deity Reincarnation",
+    "faction": "Eventide Cathedral",
+    "identity": "Successor of the Gods",
     "species": "Human",
     "height": "178 cm",
     "heroId": 183
   },
   "Butterfly": {
     "role": "Fighter",
-    "lanes": ["Jungling"],
+    "lanes": [
+      "Jungling"
+    ],
     "focus": "Assassin Fighter",
     "specialty": "Cleanup",
     "region": "Sunset",
@@ -70,7 +104,9 @@
   "Cai Yan": {
     "cnName": "蔡文姬",
     "role": "Support",
-    "lanes": ["Roaming"],
+    "lanes": [
+      "Roaming"
+    ],
     "focus": "Buff Support",
     "specialty": "Team Buffs/Recovery",
     "region": "Three Kingdoms",
@@ -82,17 +118,35 @@
     "heroId": 184
   },
   "Capheny": {
-    "cnName": "卡芬妮",
-    "heroId": 633
+    "role": "Marksman",
+    "lanes": [
+      "Farm Lane"
+    ],
+    "location": "Free Federation",
+    "identity": "Machinist",
+    "height": "165 cm"
   },
   "Chang'e": {
     "cnName": "嫦娥",
+    "role": "Mage / Fighter",
+    "lanes": [
+      "Mid Lane"
+    ],
+    "region": "Northlands",
+    "location": "Sun Tower",
+    "faction": "Sun Tower",
+    "identity": "Sorcery Clan Princess",
+    "species": "Human",
+    "height": "171 cm",
     "heroId": 515
   },
   "Charlotte": {
     "cnName": "夏洛特",
     "role": "Fighter",
-    "lanes": ["Clash Lane", "Jungling"],
+    "lanes": [
+      "Clash Lane",
+      "Jungling"
+    ],
     "focus": "Charger",
     "specialty": "Gap-Close/Cleanup",
     "region": "Sunset",
@@ -105,7 +159,10 @@
   "Chicha": {
     "cnName": "蚩奼",
     "role": "Fighter",
-    "lanes": ["Clash Lane", "Jungling", "Farm Lane"],
+    "lanes": [
+      "Clash Lane",
+      "Jungling"
+    ],
     "focus": "Charger",
     "specialty": "Maximum Attack Speed/Cleanup",
     "region": "The First Lands",
@@ -119,7 +176,9 @@
   "Consort Yu": {
     "cnName": "虞姬",
     "role": "Marksman",
-    "lanes": ["Farm Lane"],
+    "lanes": [
+      "Farm Lane"
+    ],
     "focus": "DPS Marksman",
     "specialty": "Gap-Close/Ranged Harass",
     "region": "Riverlands",
@@ -133,7 +192,10 @@
   "Da Qiao": {
     "cnName": "大乔",
     "role": "Support / Mage",
-    "lanes": ["Roaming", "Mid Lane"],
+    "lanes": [
+      "Roaming",
+      "Mid Lane"
+    ],
     "focus": "Tactical Support",
     "specialty": "Team Buffs",
     "region": "Three Kingdoms",
@@ -143,5 +205,515 @@
     "species": "Human",
     "height": "168 cm",
     "heroId": 191
+  },
+  "Daji": {
+    "cnName": "妲己",
+    "role": "Mage",
+    "lanes": [
+      "Mid Lane"
+    ],
+    "focus": "Artillery Mage",
+    "specialty": "Burst/Initiate",
+    "region": "The First Lands",
+    "location": "Celestia",
+    "faction": "Celestia",
+    "identity": "Jiang Ziya's Creation",
+    "species": "Artificial",
+    "height": "165 cm",
+    "heroId": 109
+  },
+  "Diaochan": {
+    "cnName": "貂蝉",
+    "role": "Mage",
+    "lanes": [
+      "Mid Lane",
+      "Clash Lane"
+    ],
+    "focus": "Formation Mage",
+    "specialty": "Sustained Damage/True Damage",
+    "region": "Three Kingdoms",
+    "location": "Wei Capital",
+    "faction": "Dragon Mercenaries",
+    "identity": "Renowned Dancer",
+    "species": "Human",
+    "height": "172 cm",
+    "heroId": 141
+  },
+  "Dolia": {
+    "cnName": "朵莉亚",
+    "role": "Support",
+    "lanes": [
+      "Roaming"
+    ],
+    "focus": "Buff Support",
+    "specialty": "Team Buffs",
+    "region": "Sunset",
+    "location": "Navenia",
+    "faction": "The Merfolk of the Deep Sea",
+    "identity": "Merfolk Princess",
+    "species": "Merfolk",
+    "height": "162 cm",
+    "heroId": 159
+  },
+  "Dyadia": {
+    "cnName": "少司缘",
+    "role": "Support / Mage",
+    "lanes": [
+      "Roaming"
+    ],
+    "focus": "Buff Support",
+    "specialty": "Team Buffs/Recovery",
+    "region": "Riverlands",
+    "location": "Misty Marshes",
+    "faction": "Order of the Seers",
+    "identity": "Mystic Responsible for Weaving the Strings of Fate",
+    "species": "Ferali",
+    "height": "167 cm",
+    "heroId": 577
+  },
+  "Erin": {
+    "cnName": "艾琳",
+    "role": "Marksman",
+    "lanes": [
+      "Farm Lane"
+    ],
+    "focus": "Deft Marksman",
+    "specialty": "Sustained Damage",
+    "region": "Sunset",
+    "location": "Eventide Cathedral",
+    "faction": "The Luminescent Forest",
+    "identity": "Elf Princess",
+    "species": "Sprite",
+    "height": "165 cm",
+    "heroId": 155
+  },
+  "Flowborn": {
+    "cnName": "元流之子",
+    "role": "All Class",
+    "lanes": [
+      "All Lane"
+    ],
+    "focus": "All Focus",
+    "specialty": "All Specialty",
+    "region": "Zhulu Plateau",
+    "location": "Jixia",
+    "faction": "Jixia",
+    "identity": "Jixia Academy Student",
+    "species": "Human",
+    "height": "176/163 cm",
+    "heroId": 581
+  },
+  "Garo": {
+    "cnName": "伽罗",
+    "role": "Marksman",
+    "lanes": [
+      "Farm Lane"
+    ],
+    "focus": "DPS Marksman",
+    "specialty": "Ranged Harass/Team Buffs",
+    "region": "Alsahraa",
+    "location": "Madinat Erudit",
+    "faction": "Madinat Erudit",
+    "identity": "Heir to Madinat Erudit",
+    "species": "Human",
+    "height": "172 cm",
+    "heroId": 508
+  },
+  "Geya": {
+    "cnName": "戈娅",
+    "role": "Marksman",
+    "lanes": [
+      "Farm Lane"
+    ],
+    "region": "Alsahraa",
+    "location": "Sandy Wastes",
+    "faction": "Sandy Wastes",
+    "identity": "Leader of Hanhai Turan",
+    "species": "Human",
+    "height": "170 cm",
+    "heroId": 548
+  },
+  "Hai Yue": {
+    "cnName": "海月",
+    "role": "Mage",
+    "lanes": [
+      "Mid Lane"
+    ],
+    "focus": "Artillery Mage",
+    "specialty": "Ranged Harass",
+    "region": "Alsahraa",
+    "location": "Sandy Wastes",
+    "faction": "Evernight Inn",
+    "identity": "Moonling Enforcer",
+    "species": "Human",
+    "height": "170 cm",
+    "heroId": 521
+  },
+  "Jing": {
+    "cnName": "镜",
+    "role": "Assassin",
+    "lanes": [
+      "Jungling"
+    ],
+    "region": "Zhulu Plateau",
+    "location": "Yong City",
+    "faction": "Yong",
+    "identity": "Yinqu Intelligence Specialist",
+    "species": "Human",
+    "height": "170 cm",
+    "heroId": 531
+  },
+  "Lady Sun": {
+    "cnName": "孙尚香",
+    "role": "Marksman",
+    "lanes": [
+      "Farm Lane"
+    ],
+    "focus": "Artillery Marksman",
+    "specialty": "Gap-Close/Cleanup",
+    "region": "Three Kingdoms",
+    "location": "Jiang County",
+    "faction": "Wu",
+    "identity": "Princess of Wu",
+    "species": "Human",
+    "height": "166 cm",
+    "heroId": 111
+  },
+  "Lady Zhen": {
+    "cnName": "甄姬",
+    "role": "Mage",
+    "lanes": [
+      "Mid Lane"
+    ],
+    "focus": "Control Mage",
+    "specialty": "Crowd Control/Frozen",
+    "region": "Three Kingdoms",
+    "location": "Wei Capital",
+    "faction": "Wei",
+    "identity": "Descendant of the Anomalic",
+    "species": "Human",
+    "height": "171 cm",
+    "heroId": 127
+  },
+  "Liliana": {
+    "role": "Mage / Assassin",
+    "identity": "Carano Magic Academy Faculty Member",
+    "height": "172 cm"
+  },
+  "Luara": {
+    "cnName": "卢雅那",
+    "role": "Marksman",
+    "lanes": [
+      "Farm Lane"
+    ],
+    "focus": "DPS Marksman",
+    "specialty": "Carry/Traverse Terrain",
+    "location": "Rainbow Bay",
+    "faction": "The Fire Serpent",
+    "identity": "Fire Serpent Follower",
+    "species": "Human",
+    "height": "174 cm"
+  },
+  "Luna": {
+    "cnName": "露娜",
+    "role": "Fighter / Mage",
+    "lanes": [
+      "Jungling"
+    ],
+    "focus": "Charger",
+    "specialty": "Gap-Close/Cleanup",
+    "region": "Sunset",
+    "location": "Navenia",
+    "faction": "Lunari Clan",
+    "identity": "Leader of the Lunari Clan",
+    "species": "Human",
+    "height": "173 cm",
+    "heroId": 146
+  },
+  "Mai Shiranui": {
+    "cnName": "不知火舞",
+    "role": "Assassin / Mage",
+    "lanes": [
+      "Mid Lane"
+    ],
+    "focus": "Ambush Mage",
+    "specialty": "Burst/Gap-Close",
+    "region": "Tonpuu Shore",
+    "location": "Kyokutou",
+    "faction": "Shiranui School",
+    "identity": "Shiranui Fighting Style Master",
+    "species": "Human",
+    "height": "165 cm",
+    "heroId": 157
+  },
+  "Mayene": {
+    "cnName": "姬小满",
+    "role": "Fighter",
+    "lanes": [
+      "Clash Lane",
+      "Jungling"
+    ],
+    "focus": "Charger",
+    "specialty": "Gap-Close/Crowd Control",
+    "region": "Sunset",
+    "location": "Navenia",
+    "faction": "Jixia Academy",
+    "identity": "Jixia Academy Student",
+    "species": "Human",
+    "height": "163 cm",
+    "heroId": 564
+  },
+  "Mi Yue": {
+    "cnName": "芈月",
+    "role": "Mage / Fighter",
+    "lanes": [
+      "Clash Lane",
+      "Jungling"
+    ],
+    "focus": "Formation Mage",
+    "specialty": "Sustained Damage/Recovery",
+    "region": "Zhulu Plateau",
+    "location": "Yong City",
+    "faction": "Yong",
+    "identity": "Yong's Empress Dowager",
+    "species": "Human",
+    "height": "175 cm",
+    "heroId": 121
+  },
+  "Milady": {
+    "cnName": "米莱狄",
+    "role": "Mage",
+    "lanes": [
+      "Mid Lane"
+    ],
+    "focus": "Formation Mage",
+    "specialty": "Sustained Damage/Pushing",
+    "region": "Sunset",
+    "location": "Navenia",
+    "faction": "Navenian Clans",
+    "identity": "Ruler of Navenia",
+    "species": "Human",
+    "height": "169 cm",
+    "heroId": 504
+  },
+  "Mulan": {
+    "cnName": "花木兰",
+    "role": "Fighter / Assassin",
+    "lanes": [
+      "Clash Lane"
+    ],
+    "focus": "Assassin Fighter",
+    "specialty": "Gap-Close/Cleanup",
+    "region": "Central Plains",
+    "location": "Great Wall",
+    "faction": "Great Wall Guardians",
+    "identity": "Great Wall Guard Commander",
+    "species": "Human",
+    "height": "174 cm",
+    "heroId": 154
+  },
+  "Nakoruru": {
+    "cnName": "娜可露露",
+    "role": "Assassin",
+    "lanes": [
+      "Jungling"
+    ],
+    "focus": "Burst Assassin",
+    "specialty": "Gap-Close",
+    "region": "Tonpuu Shore",
+    "location": "Kyokutou",
+    "faction": "Kyokutou Shrine",
+    "identity": "Kyokutou Shrine Maiden",
+    "species": "Human",
+    "height": "154 cm",
+    "heroId": 162
+  },
+  "Nuwa": {
+    "cnName": "女娲",
+    "role": "Mage",
+    "lanes": [
+      "Mid Lane"
+    ],
+    "focus": "Artillery Mage",
+    "specialty": "Poke/Teleport",
+    "region": "The First Lands",
+    "location": "Celestia",
+    "faction": "The Gods",
+    "identity": "Superbeing",
+    "species": "Superbeing",
+    "height": "180 cm",
+    "heroId": 179
+  },
+  "Princess Frost": {
+    "cnName": "王昭君",
+    "role": "Mage",
+    "lanes": [
+      "Mid Lane"
+    ],
+    "focus": "Crowd Control Mage",
+    "specialty": "Crowd Control/Frozen",
+    "region": "Northlands",
+    "location": "Chonokh",
+    "faction": "Chonokh Tribe",
+    "identity": "Princess in a Political Marriage",
+    "species": "Human",
+    "height": "170 cm",
+    "heroId": 152
+  },
+  "Shangguan": {
+    "cnName": "上官婉儿",
+    "role": "Mage / Assassin",
+    "lanes": [
+      "Mid Lane"
+    ],
+    "focus": "Ambush Mage",
+    "specialty": "Burst/Gap-Close",
+    "region": "Central Plains",
+    "location": "Chang'an City",
+    "faction": "Empress Royal Guard",
+    "identity": "Empress' Spy",
+    "species": "Human",
+    "height": "170 cm",
+    "heroId": 513
+  },
+  "Shi": {
+    "cnName": "西施",
+    "role": "Mage",
+    "lanes": [
+      "Mid Lane"
+    ],
+    "focus": "Control Mage",
+    "specialty": "Crowd Control/Distance Increases Damage",
+    "region": "Zhulu Plateau",
+    "location": "Jixia",
+    "faction": "Jixia Academy",
+    "identity": "Jixia Academy Student",
+    "species": "Human",
+    "height": "163 cm",
+    "heroId": 523
+  },
+  "Umbrosa": {
+    "cnName": "影",
+    "role": "Fighter",
+    "lanes": [
+      "Clash Lane",
+      "Jungling"
+    ],
+    "focus": "Charger",
+    "specialty": "Sustained Damage/Resurrect",
+    "region": "Riverlands",
+    "location": "Misty Marshes",
+    "faction": "The Omniscient",
+    "identity": "Previous seer of the Misty Marshes, ally of the Omniscient",
+    "species": "Ferali",
+    "height": "170 cm",
+    "heroId": 558
+  },
+  "Veres": {
+    "role": "Fighter",
+    "lanes": [
+      "Jungling"
+    ],
+    "location": "Free Federation",
+    "faction": "Shadow Hand",
+    "identity": "Shadow Hand Member",
+    "height": "170 cm"
+  },
+  "Wu Zetian": {
+    "cnName": "武则天",
+    "role": "Mage",
+    "lanes": [
+      "Mid Lane"
+    ],
+    "specialty": "Crowd Control/Global Support",
+    "region": "Central Plains",
+    "location": "Chang'an City",
+    "faction": "Chang'an",
+    "identity": "Empress of Chang'an",
+    "species": "Human",
+    "height": "171 cm",
+    "heroId": 136
+  },
+  "Wuyan": {
+    "cnName": "钟无艳",
+    "role": "Fighter / Tank",
+    "lanes": [
+      "Clash Lane",
+      "Jungling"
+    ],
+    "focus": "Heavy Fighter",
+    "specialty": "Crowd Control/Gap-Close",
+    "region": "Zhulu Plateau",
+    "location": "Jixia",
+    "faction": "Jixia Academy",
+    "identity": "Jixia Academy Student",
+    "species": "Hybrid",
+    "height": "177 cm",
+    "heroId": 117
+  },
+  "Xiao Qiao": {
+    "cnName": "小乔",
+    "role": "Mage",
+    "lanes": [
+      "Mid Lane"
+    ],
+    "focus": "Artillery Mage",
+    "specialty": "Poke/Group Damage",
+    "region": "Three Kingdoms",
+    "location": "Jiang County",
+    "faction": "Wu",
+    "identity": "Descendant of a Famed Anomalic Clan",
+    "species": "Human",
+    "height": "157 cm",
+    "heroId": 106
+  },
+  "Yaria": {
+    "cnName": "瑶",
+    "role": "Support",
+    "lanes": [
+      "Roaming"
+    ],
+    "focus": "Buff Support",
+    "specialty": "Team Buffs",
+    "region": "Riverlands",
+    "location": "Misty Marshes",
+    "faction": "Misty Marshes",
+    "identity": "Reincarnated Doe Spirit",
+    "species": "Human",
+    "height": "162 cm",
+    "heroId": 505
+  },
+  "Ying": {
+    "cnName": "云缨",
+    "role": "Fighter / Assassin",
+    "lanes": [
+      "Jungling"
+    ],
+    "focus": "Assassin Fighter",
+    "specialty": "Gap-Close/Flexible",
+    "region": "Central Plains",
+    "location": "Chang'an City",
+    "faction": "Chang'an Government",
+    "identity": "Descendant of Famous General",
+    "species": "Human",
+    "height": "165 cm",
+    "heroId": 538
+  },
+  "Yuhuan": {
+    "cnName": "杨玉环",
+    "role": "Mage",
+    "lanes": [
+      "Mid Lane",
+      "Roaming"
+    ],
+    "focus": "Formation Mage",
+    "specialty": "Sustained Damage/Heal",
+    "region": "Central Plains",
+    "location": "Chang'an City",
+    "faction": "Yaotian Society",
+    "identity": "Musician at Changle District",
+    "species": "Artificial",
+    "height": "169 cm",
+    "heroId": 176
   }
 }
