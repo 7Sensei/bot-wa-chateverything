@@ -36,7 +36,7 @@ Bot WhatsApp modular berbasis **TypeScript (ESM)** dengan arsitektur **MVVM + Pl
 | **Stiker & Konversi Media** | `.s` / `.stiker` / `.sticker`, `.scrop`, `.toimg`, `.som` / `.ss`, `.audio` / `.mp3` / `.potong` / `.trim`, `.vn`, `.exif` | Konversi gambar, video, GIF, WebM, dan WebP menjadi stiker statis/animasi 512×512 (`< 1 MB`), **sound sticker** (`< 500 KB` WebP + `< 256 KB` Ogg Opus), ekstraksi/potong MP3, Voice Note PTT, efek audio (`bass`, `chipmunk`, `lambat`, `robot`), serta edit/inspeksi metadata pack & author. Semua proses `ffmpeg` berjalan lewat antrean `1` job pada satu waktu agar aman bagi RAM Termux. |
 | **Islami & Pengingat Otomatis** | `.islam` / `.muslim` / `.islami`, `.sholat`, `.quran`, `.hadis`, `.arbain`, `.husna`, `.hijriah`, `.kiblat`, `.autosholat` | Panduan ibadah terstruktur via MyQuran API v3 tanpa API key: jadwal sholat & imsakiyah, Al-Qur’an & tafsir, hadis & Arbain Nawawi, Asmaul Husna, kalender Hijriah, arah kiblat, serta pengingat jadwal sholat otomatis grup (`.autosholat`, khusus owner dari `BOT_OWNER_JIDS` di `.env`). |
 | **Game Grup & Trivia** | `.tebak`, `.petunjuk`, `.trivia`, `.amongus`, `.c4`, `.suit`, `.susunkata`, `.ttt`, `.hangman`, `.bomb`, `.guess`, `.berburu`, `.mancing`, `.tcg` | **Tebak Gambar (`.tebak`)** dengan progres grup **20 gambar per level**, *disk pre-caching* otomatis (`data/cache/tebak/`), batas waktu **5 menit** + *auto-reveal*, `.petunjuk`, `.tebak skip`, dan klasemen `.tebak top`. Ditambah `.trivia` (timer **3 menit** + *auto-reveal*) serta berbagai mini-game grup & RPG persisten. |
-| **Informasi, Hiburan & Utilitas** | `.bola`, `.gempa`, `.cuaca`, `.nowcast`, `.sembako`, `.het`, `.bbm`, `.ojol`, `.ump` / `.umk`, `.kodepos`, `.libur`, `.kurs`, `.crypto`, `.ghstalk`, `.tmdb`, `.anime` / `.manga`, `.cekwaifu` / `.waifu`, `.ff`, `.steam` | Data publik real-time dan ber-cache: klasemen & jadwal bola ESPN, gempa & cuaca BMKG, harga pangan PIHPS/HET/BBM/ojol, UMP/UMK, kode pos, hari libur nasional, kurs valas & kripto, profil GitHub, film/serial TMDB, MyAnimeList, waifu karakter dari Jikan API, Free Fire, Steam, serta hiburan lokal (`.mandi`, `.cekiman`, `.cekmasadepan`, `.cekmental`, `.cekhoki`, `.cekkhodam`, `.jodoh`, `.roast`, `.pantun`, `.siapa`, `.ship`, dll.). |
+| **Informasi, Hiburan & Utilitas** | `.bola`, `.gempa`, `.cuaca`, `.nowcast`, `.sembako`, `.het`, `.bbm`, `.ojol`, `.ump` / `.umk`, `.kodepos`, `.libur`, `.kurs`, `.crypto`, `.ghstalk`, `.tmdb`, `.anime` / `.manga`, `.cekwaifu` / `.waifu`, `.steam` | Data publik real-time dan ber-cache: klasemen & jadwal bola ESPN, gempa & cuaca BMKG, harga pangan PIHPS/HET/BBM/ojol, UMP/UMK, kode pos, hari libur nasional, kurs valas & kripto, profil GitHub, film/serial TMDB, MyAnimeList, waifu karakter dari AniList, Steam, serta hiburan lokal (`.mandi`, `.cekiman`, `.cekmasadepan`, `.cekmental`, `.cekhoki`, `.cekkhodam`, `.cekjodoh`, `.roast`, `.pantun`, `.siapa`, `.ship`, dll.). |
 | **Manajemen Grup & Multi-Sesi** | `.gc-info`, `.gc-link`, `.gc-reset`, `.gc-close`/`.gc-open`, `.gc-lock`/`.gc-unlock`, `.gc-add`/`.gc-kick`, `.gc-promote`/`.gc-demote`, `.del`, `.join`, `.ban`/`.unban`, `.mod`, `.mode`, `.welcome` | Pengelolaan grup & moderasi persisten berbasis SQLite (`data/settings.db`), antrean pesan masuk *fast-path* (terurut per chat dengan concurrency terbatas), *outbound throttle*, serta manajemen multi-akun WhatsApp melalui menu CLI interaktif atau mode headless (`--session`, `--all`). |
 
 ---
@@ -153,7 +153,7 @@ Seluruh variabel tersedia di [`.env.example`](./.env.example). Variabel penting 
 | `TEBAK_IMAGE_URL_TEMPLATE` | `https://<akun>.github.io/<repo>/level/{level}/{file}.webp` | Template URL gambar soal (wajib diawali `https://` dan memuat `{file}`) |
 | `TEBAK_IMAGE_CACHE_MB` | `50` | Batas cache gambar `.tebak` (RAM LRU & cache disk `data/cache/tebak/`) |
 | `TEBAK_ANSWER_WINDOW_SEC` | `300` | Batas waktu menjawab soal `.tebak` (detik; default 5 menit) |
-| `MAL_CLIENT_ID`, `APITCG_API_KEY`, `TMDB_API_KEY`, `FREEFIRE_API_KEY` | *(kosong)* | API key opsional untuk MyAnimeList, API TCG, TMDB, dan Free Fire Community |
+| `MAL_CLIENT_ID`, `APITCG_API_KEY`, `TMDB_API_KEY` | *(kosong)* | API key opsional untuk MyAnimeList, API TCG, dan TMDB |
 
 ---
 
@@ -223,7 +223,7 @@ Gunakan `.menu` di WhatsApp untuk melihat daftar kategori, `.menu all` untuk sem
 | `.audio` / `.mp3` / `.potong` / `.trim` | Ekstrak MP3 atau potong audio (`<mulai> <durasi>` dan efek opsional) |
 | `.vn` / `.voicenote` / `.ptt` | Konversi audio/video ke Voice Note PTT (`bass`, `chipmunk`, `lambat`, `robot`) |
 | `.menu` / `.help` / `.bantuan` | Tampilkan kategori fitur, semua command (`.menu all`), atau detail lengkap (`.menu alldetail`) |
-| `.status` / `.ping` | Cek uptime, pemakaian RAM, status antrean FFmpeg, dan sesi aktif |
+| `.status` | Cek uptime, pemakaian RAM, status antrean FFmpeg, dan sesi aktif |
 | `.id` | Tampilkan JID chat saat ini untuk konfigurasi `ALLOWED_CHATS` |
 
 </details>
@@ -260,8 +260,8 @@ Gunakan `.menu` di WhatsApp untuk melihat daftar kategori, `.menu all` untuk sem
 | `.ttt` / `.tictactoe` | Tic-Tac-Toe 3×3 di chat |
 | `.hangman` / `.guess` / `.tebak-huruf` | Tebak kata Hangman per huruf |
 | `.bomb` / `.bom` | Permainan tebak kotak aman 3×3 tanpa mengenai bom |
-| `.berburu` / `.adventure` / `.hunt` | Mini-RPG persisten (`.berburu profil`, `heal`, `upgrade`, `.duel`, `.topberburu`) |
-| `.mancing` / `.pancing` / `.fishing` | Mini-game memancing (`.mancing tas`, `upgrade`, `.topmancing`, `.tasikan`) |
+| `.berburu` | Mini-RPG persisten (`.berburu profil`, `heal`, `upgrade`, `.duel`, `.topberburu`) |
+| `.mancing` | Mini-game memancing (`.mancing tas`, `upgrade`, `.topmancing`, `.tasikan`) |
 | `.tcg` / `.card` / `.kartu` | Cari kartu, set, detail, dan riwayat harga TCGplayer (`APITCG_API_KEY`) |
 
 </details>
@@ -281,9 +281,9 @@ Gunakan `.menu` di WhatsApp untuk melihat daftar kategori, `.menu all` untuk sem
 | `.ghstalk` / `.stalkgithub` / `.githubstalk` / `.cekgh` | Profil publik GitHub |
 | `.tmdb` / `.film` / `.movie` / `.series` | Pencarian film, serial, aktor, trending, & jadwal tayang (`TMDB_API_KEY`) |
 | `.anime` / `.mal` / `.animeinfo` / `.animedetail` / `.topanime` / `.seasonal` / `.manga` / `.mangainfo` / `.mangadetail` / `.topmanga` | Katalog, detail, & ranking MyAnimeList (`MAL_CLIENT_ID`) |
-| `.cekwaifu` / `.waifu` | Cek kecocokan waifu acak dari karakter MyAnimeList, dapat memakai nama atau mention |
-| `.ff` / `.freefire` / `.cekff` & `.steam` | Profil pemain Free Fire (`FREEFIRE_API_KEY`) & info/diskon Steam Indonesia |
-| `.mandi`, `.cekgila` / `.gila`, `.cekkhodam` / `.khodam`, `.jodoh` / `.cekjodoh`, `.cekbucin`, `.ceksultan`, `.ceksabar`, `.cekiman` / `.cekdosa`, `.cekmasadepan` / `.cekkaya`, `.cekmental` / `.cekstress`, `.cekhoki`, `.apakah`, `.kapan`, `.hilih`, `.mock` / `.spongebob`, `.roast`, `.gombal`, `.pantun` | Kumpulan perintah hiburan ringan |
+| `.cekwaifu` / `.waifu` | Cek kecocokan waifu karakter dari AniList, dapat memakai nama, mention, atau reply |
+| `.steam` | Info, harga, dan diskon Steam Indonesia |
+| `.mandi`, `.cekgila` / `.gila`, `.cekkhodam`, `.cekjodoh`, `.cekbucin`, `.ceksultan`, `.ceksabar`, `.cekiman`, `.cekmasadepan` / `.cekkaya`, `.cekmental` / `.cekstress`, `.cekhoki`, `.apakah`, `.kapan`, `.hilih`, `.mock` / `.spongebob`, `.roast`, `.gombal`, `.pantun` | Kumpulan perintah hiburan ringan |
 | `.siapa <pertanyaan>` / `.ship` | Pilih anggota grup atau pasangkan dua anggota secara acak (khusus grup) |
 | `.groupinfo` / `.gc-info`, `.getlink` / `.gc-link` / `.grouplink`, `.resetlink` / `.gc-reset`, `.close` / `.gc-close` / `.groupclose`, `.open` / `.gc-open` / `.groupopen`, `.lock` / `.gc-lock`, `.unlock` / `.gc-unlock`, `.setdesc` / `.gc-desc`, `.setname` / `.gc-rename`, `.add` / `.gc-add`, `.kick` / `.gc-kick` / `.tendang`, `.promote` / `.gc-promote`, `.demote` / `.gc-demote`, `.delete` / `.del`, `.join` | Manajemen grup WhatsApp (admin grup + bot admin; `.join` khusus owner lewat DM) |
 | `.ban` / `.unban`, `.mod`, `.mode`, `.welcome` | Moderasi pengguna, mode akses bot (`public`/`private`/`self`), dan sapaan grup |

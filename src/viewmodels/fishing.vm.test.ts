@@ -80,7 +80,7 @@ test('rare catch results and level progression are reproducible with randomFn', 
       () => 200_000,
       sequenceRandom([0.999, 0, 0, 0])
     );
-    const result = await viewModel.handleCommand('fishing', [], userId, 'Dimas');
+    const result = await viewModel.handleCommand('mancing', [], userId, 'Dimas');
     assert.match(result, /Hiu Megalodon/);
     assert.match(result, /🌊 Mitos/);
     assert.match(result, /\+400 XP/);
@@ -130,7 +130,7 @@ test('rod upgrades deduct the listed price and report insufficient balance', asy
     const poorId = '6289999999999@s.whatsapp.net';
     const poorPlayer = await store.getPlayer(poorId);
     await store.upsertPlayer({ ...poorPlayer, coins: 20 });
-    const insufficient = await viewModel.handleCommand('pancing', ['joran'], poorId);
+    const insufficient = await viewModel.handleCommand('mancing', ['joran'], poorId);
     assert.match(insufficient, /membutuhkan \*250 koin\*/);
     assert.equal((await store.getPlayer(poorId)).rodLevel, 1);
   });

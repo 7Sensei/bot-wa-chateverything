@@ -20,7 +20,6 @@ import { HolidayViewModel } from '../viewmodels/holiday.vm.js';
 import { BmkgViewModel } from '../viewmodels/bmkg.vm.js';
 import { PostalCodeViewModel } from '../viewmodels/postal-code.vm.js';
 import { WageViewModel } from '../viewmodels/wage.vm.js';
-import { FreeFireViewModel } from '../viewmodels/freefire.vm.js';
 import { CekGilaViewModel } from '../viewmodels/cek-gila.vm.js';
 import { FishingViewModel } from '../viewmodels/fishing.vm.js';
 import { StickerViewModel } from '../viewmodels/sticker.vm.js';
@@ -303,52 +302,6 @@ function createWageViewModel(): WageViewModel {
   });
 }
 
-function createFreeFireViewModel(): FreeFireViewModel {
-  const info = {
-    basicInfo: {
-      accountId: '10000001',
-      nickname: 'Player One',
-      level: 72,
-      rank: 306,
-      maxRank: 320,
-      csRank: 18,
-      csMaxRank: 20,
-      rankingPoints: 4500,
-      region: 'SG',
-      liked: 1234,
-      title: 'Champion',
-      badgeId: 'badge-1',
-      bannerId: 'banner-1',
-    },
-    clanBasicInfo: null,
-    petInfo: null,
-    creditScoreInfo: { creditScore: 100 },
-    socialInfo: { signature: 'Ready to play' },
-  };
-  const modeStats = {
-    gamesPlayed: 10,
-    wins: 3,
-    kills: 24,
-    deaths: 8,
-    headshots: 12,
-    top3: 4,
-    top5: 7,
-    top10: 9,
-    kdRatio: 3,
-  };
-  return new FreeFireViewModel({
-    getPlayerInfo: async () => info,
-    getPlayerStats: async () => ({
-      brCareer_solo: modeStats,
-      brCareer_duo: modeStats,
-      brCareer_squad: modeStats,
-    }),
-    checkBanStatus: async () => ({ isBanned: false, period: 0, status: 'ok' }),
-    getPlayerWishlist: async () => [],
-    getCraftlandMap: async () => ({ mapName: 'Arena' }),
-  });
-}
-
 function createPublicPriceViewModel(): PublicPriceViewModel {
   return new PublicPriceViewModel({
     getFoodCommodities: async () => [{
@@ -411,7 +364,6 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
     bmkgVM: createBmkgViewModel(),
     postalCodeVM: createPostalCodeViewModel(),
     wageVM: createWageViewModel(),
-    freefireVM: createFreeFireViewModel(),
     cekGilaVM: new CekGilaViewModel(() => 0.5),
     fishingVM: new FishingViewModel(
       new FishingStore(path.join(directory, 'data', 'fishing.json')),
@@ -758,7 +710,6 @@ test('built-in command plugins register metadata requirements and mandi works in
     commands.filter((command) => !menuCommands.includes(command)),
     []
   );
-  assert.equal(menuEntries.find((entry) => entry.command === 'ff')?.icon, '🔥');
   assert.equal(menuEntries.find((entry) => entry.command === 'islam')?.icon, '🕌');
   assert.equal(menuEntries.find((entry) => entry.command === 'quran')?.icon, '📖');
   assert.equal(menuEntries.find((entry) => entry.command === 'ship')?.groupOnly, true);
@@ -817,13 +768,10 @@ test('built-in command plugins register metadata requirements and mandi works in
   for (const command of ['ump', 'umk', 'umr', 'upah']) {
     assert.equal(commands.includes(command), true);
   }
-  for (const command of ['ff', 'freefire', 'cekff']) {
-    assert.equal(commands.includes(command), true);
-  }
   for (const command of ['cekgila', 'gila']) {
     assert.equal(commands.includes(command), true);
   }
-  for (const command of ['mancing', 'pancing', 'fishing', 'topmancing', 'tasikan']) {
+  for (const command of ['mancing', 'topmancing', 'tasikan']) {
     assert.equal(commands.includes(command), true);
   }
   for (const command of ['amongus', 'au', 'impostor', 'vote', 'tuduh']) {
@@ -840,15 +788,21 @@ test('built-in command plugins register metadata requirements and mandi works in
   for (const command of ['suit', 'rps', 'janken']) {
     assert.equal(commands.includes(command), true);
   }
-  for (const command of ['berburu', 'adventure', 'hunt', 'duel', 'topberburu']) {
+  for (const command of ['berburu', 'duel', 'topberburu']) {
     assert.equal(commands.includes(command), true);
   }
   for (const command of [
-    'cekkhodam', 'khodam', 'jodoh', 'cekjodoh', 'cekbucin',
-    'ceksultan', 'ceksabar', 'apakah', 'kapan', 'cekiman', 'cekdosa',
+    'cekkhodam', 'cekjodoh', 'cekbucin',
+    'ceksultan', 'ceksabar', 'apakah', 'kapan', 'cekiman',
     'cekmasadepan', 'cekkaya', 'cekmental', 'cekstress', 'cekhoki',
   ]) {
     assert.equal(commands.includes(command), true);
+  }
+  for (const removedCommand of [
+    'ff', 'freefire', 'cekff', 'adventure', 'hunt',
+    'pancing', 'fishing', 'khodam', 'jodoh', 'cekdosa',
+  ]) {
+    assert.equal(commands.includes(removedCommand), false);
   }
   for (const command of ['hilih', 'mock', 'spongebob', 'roast', 'gombal', 'pantun', 'siapa', 'ship']) {
     assert.equal(commands.includes(command), true);
@@ -902,7 +856,6 @@ test('built-in command plugins register metadata requirements and mandi works in
     bmkgVM: createBmkgViewModel(),
     postalCodeVM: createPostalCodeViewModel(),
     wageVM: createWageViewModel(),
-    freefireVM: createFreeFireViewModel(),
     cekGilaVM: new CekGilaViewModel(() => 0.5),
     fishingVM: new FishingViewModel(
       new FishingStore(path.join(fishingDirectory, 'fishing.json')),
@@ -921,6 +874,14 @@ test('built-in command plugins register metadata requirements and mandi works in
     footballVM: new FootballViewModel(),
     tebakVM: new TebakViewModel(),
   };
+  for (const removedCommand of [
+    'adventure', 'hunt', 'pancing', 'fishing', 'khodam', 'jodoh', 'cekdosa',
+  ]) {
+    assert.equal(await manager.dispatch(removedCommand, {
+      ...context,
+      command: removedCommand,
+    }, services), null);
+  }
   const privateTebak = await manager.dispatch('tebak', {
     ...context,
     command: 'tebak',
@@ -1036,18 +997,18 @@ test('built-in command plugins register metadata requirements and mandi works in
   }, services);
   assert.match(cekGilaReply?.menuText || '', /Target: @6281111111111/);
   assert.deepEqual(cekGilaReply?.mentions, ['6281111111111@s.whatsapp.net']);
-  const khodamReply = await manager.dispatch('khodam', {
+  const khodamReply = await manager.dispatch('cekkhodam', {
     ...context,
-    command: 'khodam',
+    command: 'cekkhodam',
     args: [],
     mentionedJids: ['6281111111111@s.whatsapp.net'],
     senderJid: context.senderId,
   }, services);
   assert.match(khodamReply?.menuText || '', /Khodam @6281111111111/);
   assert.deepEqual(khodamReply?.mentions, ['6281111111111@s.whatsapp.net']);
-  const jodohReply = await manager.dispatch('jodoh', {
+  const jodohReply = await manager.dispatch('cekjodoh', {
     ...context,
-    command: 'jodoh',
+    command: 'cekjodoh',
     args: ['Budi', '&', 'Siti'],
   }, services);
   assert.match(jodohReply?.menuText || '', /Budi 💘 Siti/);
@@ -1181,19 +1142,6 @@ test('built-in command plugins register metadata requirements and mandi works in
     args: [],
   }, services);
   assert.match(adventureTop?.menuText || '', /Belum ada petualang/);
-  const freeFireHelpReply = await manager.dispatch('ff', {
-    ...context,
-    command: 'ff',
-    args: ['help'],
-  }, services);
-  assert.match(freeFireHelpReply?.menuText || '', /Panduan Free Fire/);
-  const freeFireProfileReply = await manager.dispatch('freefire', {
-    ...context,
-    command: 'freefire',
-    args: ['10000001'],
-  }, services);
-  assert.match(freeFireProfileReply?.menuText || '', /Player One/);
-  assert.match(freeFireProfileReply?.menuText || '', /Sumber: Free Fire Community API/);
   const kursReply = await manager.dispatch('kurs', {
     ...context,
     command: 'kurs',

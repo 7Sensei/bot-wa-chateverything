@@ -26,7 +26,7 @@ test('khodam returns a funny name, element, power, side effect and target mentio
   assert.match(result.text, /Efek samping:/);
   assert.deepEqual(result.mentions, [secondJid]);
 
-  const byName = viewModel.handleCommandResult('khodam', {
+  const byName = viewModel.handleCommandResult('cekkhodam', {
     ...context('Budi'),
   });
   assert.match(byName.text, /Khodam Budi/);
@@ -35,7 +35,7 @@ test('khodam returns a funny name, element, power, side effect and target mentio
 
 test('jodoh pairs two mentions and returns both mention JIDs', () => {
   const result = new FunCheckViewModel(() => 0.5).handleCommandResult(
-    'jodoh',
+    'cekjodoh',
     { ...context(), mentionedJids: [firstJid, secondJid] }
   );
   assert.match(result.text, /@6281111111111 💘 @6282222222222/);
@@ -55,7 +55,7 @@ test('jodoh pairs the sender with one mention or a replied-to sender', () => {
   assert.match(mentioned.text, /@6281111111111 💘 @6282222222222/);
   assert.deepEqual(mentioned.mentions, [firstJid, secondJid]);
 
-  const replied = viewModel.handleCommandResult('jodoh', {
+  const replied = viewModel.handleCommandResult('cekjodoh', {
     ...context(),
     quotedSenderJid: secondJid,
   });
@@ -65,20 +65,20 @@ test('jodoh pairs the sender with one mention or a replied-to sender', () => {
 
 test('jodoh parses two manual names and pairs one name with the sender', () => {
   const viewModel = new FunCheckViewModel(() => 0.8);
-  const twoNames = viewModel.handleCommandResult('jodoh', {
+  const twoNames = viewModel.handleCommandResult('cekjodoh', {
     ...context('Budi & Siti'),
   });
   assert.match(twoNames.text, /Budi 💘 Siti/);
   assert.equal(twoNames.mentions, undefined);
 
-  const oneName = viewModel.handleCommandResult('jodoh', {
+  const oneName = viewModel.handleCommandResult('cekjodoh', {
     ...context('Siti'),
   });
   assert.match(oneName.text, /@6281111111111 💘 Siti/);
   assert.deepEqual(oneName.mentions, [firstJid]);
 
   for (const names of ['Budi dan Siti', 'Budi, Siti']) {
-    const result = viewModel.handleCommandResult('jodoh', {
+    const result = viewModel.handleCommandResult('cekjodoh', {
       ...context(names),
     });
     assert.match(result.text, /Budi 💘 Siti/);
@@ -139,14 +139,14 @@ test('random scores include both zero and one hundred boundaries', () => {
   assert.match(highest.text, /\[▓{10}\]/);
 });
 
-test('cekiman and cekdosa report complementary percentages and angel notes', () => {
+test('cekiman reports complementary percentages and angel notes', () => {
   const viewModel = new FunCheckViewModel(() => 0.5);
   const result = viewModel.handleCommandResult('cekiman', context('Siti'));
   assert.match(result.text, /Cek Iman Siti/);
   assert.match(result.text, /Iman: \*50%\* \| Dosa: \*50%\*/);
   assert.match(result.text, /Catatan Malaikat:/);
 
-  const target = viewModel.handleCommandResult('cekdosa', {
+  const target = viewModel.handleCommandResult('cekiman', {
     ...context(),
     mentionedJids: [secondJid],
   });
@@ -154,8 +154,17 @@ test('cekiman and cekdosa report complementary percentages and angel notes', () 
   assert.deepEqual(target.mentions, [secondJid]);
 
   const boundary = new FunCheckViewModel(() => 1)
-    .handleCommandResult('cekdosa', context());
+    .handleCommandResult('cekiman', context());
   assert.match(boundary.text, /Iman: \*100%\* \| Dosa: \*0%\*/);
+});
+
+test('removed duplicate command names are no longer recognized', () => {
+  const viewModel = new FunCheckViewModel(() => 0.5);
+  for (const command of ['khodam', 'jodoh', 'cekdosa']) {
+    assert.deepEqual(viewModel.handleCommandResult(command, context()), {
+      text: 'Perintah hiburan tidak dikenal.',
+    });
+  }
 });
 
 test('cekmasadepan and cekkaya include profession, absurd wealth and life trial', () => {

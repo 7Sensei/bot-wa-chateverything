@@ -230,8 +230,6 @@ const HOKI_WARNINGS = [
 
 const COMMANDS = [
   'cekkhodam',
-  'khodam',
-  'jodoh',
   'cekjodoh',
   'cekbucin',
   'ceksultan',
@@ -239,7 +237,6 @@ const COMMANDS = [
   'apakah',
   'kapan',
   'cekiman',
-  'cekdosa',
   'cekmasadepan',
   'cekkaya',
   'cekmental',
@@ -314,9 +311,7 @@ export class FunCheckViewModel {
 
     switch (normalizedCommand) {
       case 'cekkhodam':
-      case 'khodam':
         return this.checkKhodam(context, input);
-      case 'jodoh':
       case 'cekjodoh':
         return this.checkJodoh(context, input);
       case 'cekbucin':
@@ -330,7 +325,6 @@ export class FunCheckViewModel {
       case 'kapan':
         return this.answerQuestion(input, WHEN_ANSWERS, 'kapan');
       case 'cekiman':
-      case 'cekdosa':
         return this.checkIman(context, input);
       case 'cekmasadepan':
       case 'cekkaya':
@@ -382,7 +376,7 @@ export class FunCheckViewModel {
           pair = [selfTarget(context), { name: names[0]! }];
         } else {
           return {
-            text: 'Gunakan *.jodoh @tag*, balas pesan dengan *.jodoh*, atau tulis *.jodoh Budi & Siti*.',
+            text: 'Gunakan *.cekjodoh @tag*, balas pesan dengan *.cekjodoh*, atau tulis *.cekjodoh Budi & Siti*.',
           };
         }
       }

@@ -18,7 +18,6 @@ import { BmkgService } from '../models/bmkg.service.js';
 import { CryptoService } from '../models/crypto.service.js';
 import { ExchangeRateService } from '../models/exchange-rate.service.js';
 import { FootballService } from '../models/football.service.js';
-import { FreeFireService } from '../models/freefire.service.js';
 import { HolidayService } from '../models/holiday.service.js';
 import { IslamService } from '../models/islam.service.js';
 import { PostalCodeService } from '../models/postal-code.service.js';
@@ -40,7 +39,6 @@ import { Connect4ViewModel } from '../viewmodels/connect4.vm.js';
 import { CryptoViewModel } from '../viewmodels/crypto.vm.js';
 import { FishingViewModel } from '../viewmodels/fishing.vm.js';
 import { FootballViewModel } from '../viewmodels/football.vm.js';
-import { FreeFireViewModel } from '../viewmodels/freefire.vm.js';
 import { FunCheckViewModel } from '../viewmodels/fun-check.vm.js';
 import { GameViewModel } from '../viewmodels/game.vm.js';
 import { GitHubProfileViewModel } from '../viewmodels/github-profile.vm.js';
@@ -96,7 +94,6 @@ export interface BotContainerServices {
   holidayService: HolidayService;
   cryptoService: CryptoService;
   exchangeRateService: ExchangeRateService;
-  freeFireService: FreeFireService;
   steamService: SteamService;
   tcgService: TcgService;
   tmdbService: TmdbService;
@@ -115,7 +112,6 @@ export interface BotContainerViewModels {
   cryptoVM: CryptoViewModel;
   fishingVM: FishingViewModel;
   footballVM: FootballViewModel;
-  freefireVM: FreeFireViewModel;
   funCheckVM: FunCheckViewModel;
   gameVM: GameViewModel;
   githubVM: GitHubProfileViewModel;
@@ -206,7 +202,6 @@ function createDefaultServices(httpCache: HttpJsonCache): BotContainerServices {
     holidayService: new HolidayService({ httpCache }),
     cryptoService: new CryptoService({ httpCache }),
     exchangeRateService: new ExchangeRateService({ httpCache }),
-    freeFireService: new FreeFireService({ httpCache }),
     steamService: new SteamService({ httpCache }),
     tcgService: new TcgService({ httpCache }),
     tmdbService: new TmdbService({ httpCache }),
@@ -248,7 +243,6 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
     holidayService: options.services?.holidayService ?? defaultServices.holidayService,
     cryptoService: options.services?.cryptoService ?? defaultServices.cryptoService,
     exchangeRateService: options.services?.exchangeRateService ?? defaultServices.exchangeRateService,
-    freeFireService: options.services?.freeFireService ?? defaultServices.freeFireService,
     steamService: options.services?.steamService ?? defaultServices.steamService,
     tcgService: options.services?.tcgService ?? defaultServices.tcgService,
     tmdbService: options.services?.tmdbService ?? defaultServices.tmdbService,
@@ -307,8 +301,6 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
       new FishingViewModel(stores.fishingStore)),
     footballVM: getViewModel('footballVM', () =>
       new FootballViewModel(services.footballService)),
-    freefireVM: getViewModel('freefireVM', () =>
-      new FreeFireViewModel(services.freeFireService)),
     funCheckVM: getViewModel('funCheckVM', () =>
       new FunCheckViewModel(Math.random)),
     gameVM: getViewModel('gameVM', () =>
@@ -408,7 +400,6 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
     viewModels.bmkgVM,
     viewModels.postalCodeVM,
     viewModels.wageVM,
-    viewModels.freefireVM,
     viewModels.cekGilaVM,
     viewModels.fishingVM,
     viewModels.publicPriceVM,

@@ -4,12 +4,12 @@ const plugin: CommandPlugin = {
   name: 'adventure',
   menuEntries: [{
     command: 'berburu',
-    aliases: ['adventure', 'hunt', 'duel', 'topberburu'],
+    aliases: ['duel', 'topberburu'],
     category: 'Hiburan & Fun',
     icon: '⚔️',
     description: 'RPG petualangan persisten: berburu monster, naik level, pulihkan HP, upgrade perlengkapan, duel anggota, dan lihat ranking (.berburu, .berburu heal, .berburu upgrade senjata, .duel @tag, .topberburu).',
   }],
-  commands: ['berburu', 'adventure', 'hunt', 'duel', 'topberburu'],
+  commands: ['berburu', 'duel', 'topberburu'],
   async handle(context, services) {
     const result = await services.adventureVM.handleCommand(
       context.command,

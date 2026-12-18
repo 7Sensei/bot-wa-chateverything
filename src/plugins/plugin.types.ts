@@ -14,7 +14,6 @@ import type { HolidayViewModel } from '../viewmodels/holiday.vm.js';
 import type { BmkgViewModel } from '../viewmodels/bmkg.vm.js';
 import type { PostalCodeViewModel } from '../viewmodels/postal-code.vm.js';
 import type { WageViewModel } from '../viewmodels/wage.vm.js';
-import type { FreeFireViewModel } from '../viewmodels/freefire.vm.js';
 import type { StickerViewModel } from '../viewmodels/sticker.vm.js';
 import type { CekGilaViewModel } from '../viewmodels/cek-gila.vm.js';
 import type { FishingViewModel } from '../viewmodels/fishing.vm.js';
@@ -48,7 +47,6 @@ export interface PluginServices {
   bmkgVM: BmkgViewModel;
   postalCodeVM: PostalCodeViewModel;
   wageVM: WageViewModel;
-  freefireVM: FreeFireViewModel;
   cekGilaVM: CekGilaViewModel;
   fishingVM: FishingViewModel;
   amongUsVM: AmongUsViewModel;

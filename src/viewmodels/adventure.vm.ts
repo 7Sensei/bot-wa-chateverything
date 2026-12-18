@@ -476,7 +476,7 @@ export class AdventureViewModel {
   private helpText(): string {
     return (
       `🗺️ *RPG Berburu — Panduan*\n\n` +
-      `• *.berburu* / *.hunt* — cari monster atau peti (cooldown 60 detik)\n` +
+      `• *.berburu* — cari monster atau peti (cooldown 60 detik)\n` +
       `• *.berburu profil* / *.berburu tas* — lihat status petualang\n` +
       `• *.berburu heal* / *.berburu potion* — pulihkan HP dengan potion\n` +
       `• *.berburu upgrade [senjata|armor]* — tingkatkan perlengkapan\n` +

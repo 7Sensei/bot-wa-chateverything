@@ -32,10 +32,31 @@ test('bot container composes stores, services, view models, plugins and router',
 
   await pluginManager.start();
   assert.ok((await pluginManager.getCommands()).includes('bola'));
+  assert.equal((await pluginManager.getCommands()).some((command) =>
+    ['ff', 'freefire', 'cekff'].includes(command)
+  ), false);
   assert.ok((await pluginManager.getCommands()).includes('trivia'));
   assert.ok((await pluginManager.getCommands()).includes('tebak'));
   assert.ok((await pluginManager.getCommands()).includes('cekwaifu'));
   assert.ok((await pluginManager.getCommands()).includes('waifu'));
+  const removedPing = await container.router.route({
+    chatId: 'private@s.whatsapp.net',
+    senderId: 'user@s.whatsapp.net',
+    messageId: 'container-ping-removed',
+    command: '',
+    args: [],
+    rawText: '.ping',
+  });
+  assert.equal(removedPing.handled, false);
+  const status = await container.router.route({
+    chatId: 'private@s.whatsapp.net',
+    senderId: 'user@s.whatsapp.net',
+    messageId: 'container-status-command',
+    command: '',
+    args: [],
+    rawText: '.status',
+  });
+  assert.equal(status.handled, true);
   const tebakMenu = await container.router.route({
     chatId: 'tebak-container@g.us',
     senderId: 'user@s.whatsapp.net',

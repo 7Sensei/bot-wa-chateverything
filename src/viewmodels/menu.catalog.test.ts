@@ -22,13 +22,6 @@ const pluginMenuEntries: PluginMenuEntry[] = [
     description: 'Cek klasemen, jadwal, dan skor sepak bola.',
   },
   {
-    command: 'ff',
-    aliases: ['freefire', 'cekff'],
-    category: 'Hiburan & Fun',
-    description: 'Cek profil Free Fire.',
-    icon: '🔥',
-  },
-  {
     command: 'cekwaifu',
     aliases: ['waifu'],
     category: 'Hiburan & Fun',
@@ -37,9 +30,7 @@ const pluginMenuEntries: PluginMenuEntry[] = [
   },
   {
     command: 'cekkhodam',
-    aliases: [
-      'cekiman', 'cekdosa', 'cekmasadepan', 'cekkaya', 'cekmental', 'cekstress', 'cekhoki',
-    ],
+    aliases: ['cekiman', 'cekmasadepan', 'cekmental', 'cekhoki'],
     category: 'Hiburan & Fun',
     description: 'Cek dan ramal dengan hasil acak.',
     icon: '🎲',
@@ -55,8 +46,8 @@ const pluginMenuEntries: PluginMenuEntry[] = [
 
 const pluginCommands = [
   'exif', 'amongus', 'au', 'impostor', 'bola', 'klasemen', 'jadwalbola', 'skorbola',
-  'ff', 'freefire', 'cekff', 'cekwaifu', 'waifu',
-  'cekkhodam', 'cekiman', 'cekdosa', 'cekmasadepan', 'cekkaya', 'cekmental', 'cekstress', 'cekhoki',
+  'cekwaifu', 'waifu',
+  'cekkhodam', 'cekiman', 'cekmasadepan', 'cekkaya', 'cekmental', 'cekstress', 'cekhoki',
   'ship',
 ];
 
@@ -70,7 +61,6 @@ test('default menu lists core and registered plugin categories without command d
   assert.match(result.messages[0]!, /Hiburan & Fun/);
   assert.match(result.messages[0]!, /Olahraga & Sepak Bola/);
   assert.doesNotMatch(result.messages[0]!, /\.s\b|Ubah gambar/i);
-  assert.doesNotMatch(result.messages[0]!, /Free Fire|freefire/i);
 });
 
 test('all menu renders core icons and registered plugin metadata', () => {
@@ -89,7 +79,6 @@ test('all menu renders core icons and registered plugin metadata', () => {
   assert.match(result.messages[0]!, /\.amongus`\s\/\s`\.au`\s\/\s`\.impostor`/);
   assert.match(result.messages[0]!, /\.bola`\s\/\s`\.klasemen`\s\/\s`\.jadwalbola`\s\/\s`\.skorbola`/);
   assert.match(result.messages[0]!, /\.custom-plugin-command\b/);
-  assert.match(result.messages[0]!, /🔥 `\.ff` \/ `\.freefire` \/ `\.cekff`/);
   assert.match(result.messages[0]!, /💖 `\.cekwaifu` \/ `\.waifu`/);
   assert.match(result.messages[0]!, /🎲 `\.cekkhodam`/);
   assert.match(result.messages[0]!, /💞 `\.ship`/);
@@ -152,14 +141,14 @@ test('trivia plugin metadata appears in the menu with its answer deadline', () =
 });
 
 test('menu icons fall back to command or category for custom entries', () => {
-  const result = buildMenuMessages('alldetail', '.', ['unknown-command', 'ff', 'new-anime'], [
+  const result = buildMenuMessages('alldetail', '.', ['unknown-command', 'cekwaifu', 'new-anime'], [
     {
       command: 'unknown-command',
       category: 'Fitur eksperimental',
       description: 'Perintah kustom.',
     },
     {
-      command: 'ff',
+      command: 'cekwaifu',
       category: 'Game',
       description: 'Perintah dengan ikon berdasarkan nama.',
     },
@@ -172,6 +161,6 @@ test('menu icons fall back to command or category for custom entries', () => {
 
   assert.ok(result);
   assert.ok(result.messages.some((message) => /✨ `\.unknown-command`/.test(message)));
-  assert.ok(result.messages.some((message) => /🔥 `\.ff`/.test(message)));
+  assert.ok(result.messages.some((message) => /💖 `\.cekwaifu`/.test(message)));
   assert.ok(result.messages.some((message) => /🎌 `\.new-anime`/.test(message)));
 });

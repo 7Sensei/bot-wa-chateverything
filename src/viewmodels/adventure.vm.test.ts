@@ -36,11 +36,11 @@ test('hunting uses deterministic encounters, applies the 60-second cooldown, and
 
     now += 59_999;
     assert.match(
-      (await viewModel.handleCommand('hunt', [], userId, 'Rani')).text,
+      (await viewModel.handleCommand('berburu', [], userId, 'Rani')).text,
       /dalam \*1 detik\*/
     );
     now += 1;
-    const second = await viewModel.handleCommand('adventure', [], userId, 'Rani');
+    const second = await viewModel.handleCommand('berburu', [], userId, 'Rani');
     assert.match(second.text, /Slime Hutan/);
     const player = await store.getPlayer(userId);
     assert.equal(player.huntsWon, 2);
@@ -126,7 +126,7 @@ test('heals with stored potions or buys one for 50 coins when the inventory is e
     assert.equal(after.potions, 0);
 
     await store.upsertPlayer({ ...after, hp: 50, coins: 100 });
-    const bought = await viewModel.handleCommand('adventure', ['potion'], userId);
+    const bought = await viewModel.handleCommand('berburu', ['potion'], userId);
     assert.match(bought.text, /dibeli seharga 50 koin/);
     after = await store.getPlayer(userId);
     assert.equal(after.hp, 100);

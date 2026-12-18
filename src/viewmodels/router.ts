@@ -23,7 +23,6 @@ import type { HolidayViewModel } from './holiday.vm.js';
 import type { BmkgViewModel } from './bmkg.vm.js';
 import type { PostalCodeViewModel } from './postal-code.vm.js';
 import type { WageViewModel } from './wage.vm.js';
-import type { FreeFireViewModel } from './freefire.vm.js';
 import type { CekGilaViewModel } from './cek-gila.vm.js';
 import type { FishingViewModel } from './fishing.vm.js';
 import type { AmongUsViewModel } from './among-us.vm.js';
@@ -83,7 +82,6 @@ export class CommandRouter {
     private readonly bmkgVM: BmkgViewModel,
     private readonly postalCodeVM: PostalCodeViewModel,
     private readonly wageVM: WageViewModel,
-    private readonly freefireVM: FreeFireViewModel,
     private readonly cekGilaVM: CekGilaViewModel,
     private readonly fishingVM: FishingViewModel,
     private readonly publicPriceVM: PublicPriceViewModel,
@@ -114,7 +112,6 @@ export class CommandRouter {
       bmkgVM: this.bmkgVM,
       postalCodeVM: this.postalCodeVM,
       wageVM: this.wageVM,
-      freefireVM: this.freefireVM,
       cekGilaVM: this.cekGilaVM,
       fishingVM: this.fishingVM,
       amongUsVM: this.amongUsVM,
@@ -214,7 +211,7 @@ export class CommandRouter {
     register(['id'], (context) => reply(
       `🆔 *ID chat ini:*\n\`${context.chatId}\`\n\n_Salin ID di atas lalu tambahkan ke variabel ALLOWED_CHATS di file .env._`
     ));
-    register(['status', 'ping'], () => reply(this.getStatusText()));
+    register(['status'], () => reply(this.getStatusText()));
     register(['ttt', 'tictactoe'], (context) => reply(this.gameVM.tictactoe({
       chatId: context.chatId,
       senderJid: context.senderId,

@@ -4,14 +4,13 @@ const plugin: CommandPlugin = {
   name: 'fun-check',
   menuEntries: [{
     command: 'cekkhodam',
-    aliases: ['khodam', 'jodoh', 'cekjodoh', 'cekbucin', 'ceksultan', 'ceksabar', 'apakah', 'kapan'],
+    aliases: ['cekjodoh', 'cekbucin', 'ceksultan', 'ceksabar', 'apakah', 'kapan'],
     category: 'Hiburan & Fun',
     icon: '🎲',
     description: 'Cek khodam, kecocokan, bucin, iman, masa depan, mental, hoki, atau tanya Kerang Ajaib.',
   },
   {
     command: 'cekiman',
-    aliases: ['cekdosa'],
     category: 'Hiburan & Fun',
     icon: '🕌',
     description: 'Cek persentase iman dan dosa beserta catatan malaikat.',
@@ -38,8 +37,6 @@ const plugin: CommandPlugin = {
   }],
   commands: [
     'cekkhodam',
-    'khodam',
-    'jodoh',
     'cekjodoh',
     'cekbucin',
     'ceksultan',
@@ -47,7 +44,6 @@ const plugin: CommandPlugin = {
     'apakah',
     'kapan',
     'cekiman',
-    'cekdosa',
     'cekmasadepan',
     'cekkaya',
     'cekmental',
