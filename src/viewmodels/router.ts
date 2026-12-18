@@ -40,6 +40,7 @@ import type { PluginContext, PluginServices } from '../plugins/plugin.types.js';
 import type { FootballViewModel } from './football.vm.js';
 import type { TriviaViewModel } from './trivia.vm.js';
 import type { WaifuViewModel } from './waifu.vm.js';
+import type { MbgViewModel } from './mbg.vm.js';
 
 export interface RouteResult {
   handled: boolean;
@@ -89,7 +90,8 @@ export class CommandRouter {
     private readonly funCheckVM: FunCheckViewModel,
     private readonly footballVM: FootballViewModel,
     private readonly triviaVM: TriviaViewModel,
-    private readonly waifuVM: WaifuViewModel
+    private readonly waifuVM: WaifuViewModel,
+    private readonly mbgVM: MbgViewModel
   ) {
     this.registerCoreCommands();
   }
@@ -126,6 +128,7 @@ export class CommandRouter {
       tebakVM: this.tebakVM,
       triviaVM: this.triviaVM,
       waifuVM: this.waifuVM,
+      mbgVM: this.mbgVM,
     };
   }
   /**

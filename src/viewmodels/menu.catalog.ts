@@ -69,6 +69,7 @@ const COMMAND_ICON_GROUPS: ReadonlyArray<readonly [string, string]> = [
   ['🧠', 'cekmental cekstress'],
   ['🍀', 'cekhoki'],
   ['💖', 'cekwaifu waifu'],
+  ['🍱', 'cekmbg'],
   ['🛒', 'sembako pangan hargapangan het'],
   ['⛽️', 'bbm'],
   ['🛵', 'ojol tarifojol'],

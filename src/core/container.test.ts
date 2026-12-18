@@ -22,10 +22,12 @@ test('bot container composes stores, services, view models, plugins and router',
   assert.ok(container.services.footballService);
   assert.ok(container.services.bmkgService);
   assert.ok(container.services.waifuService);
+  assert.ok(container.services.hokHeroService);
   assert.ok(container.viewModels.footballVM);
   assert.ok(container.viewModels.autoSholatVM);
   assert.ok(container.viewModels.triviaVM);
   assert.ok(container.viewModels.waifuVM);
+  assert.ok(container.viewModels.mbgVM);
   for (const [name, viewModel] of Object.entries(container.viewModels)) {
     assert.ok(viewModel, `ViewModel ${name} harus dibuat`);
   }
@@ -39,6 +41,7 @@ test('bot container composes stores, services, view models, plugins and router',
   assert.ok((await pluginManager.getCommands()).includes('tebak'));
   assert.ok((await pluginManager.getCommands()).includes('cekwaifu'));
   assert.ok((await pluginManager.getCommands()).includes('waifu'));
+  assert.ok((await pluginManager.getCommands()).includes('cekmbg'));
   const removedPing = await container.router.route({
     chatId: 'private@s.whatsapp.net',
     senderId: 'user@s.whatsapp.net',

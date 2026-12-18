@@ -39,6 +39,10 @@ export interface BotConfig {
   readonly malClientId: string;
   readonly apitcgApiKey: string;
   readonly tmdbApiKey: string;
+  supabaseUrl: string;
+  readonly supabaseAnonKey: string;
+  supabaseHokBucket: string;
+  supabaseHokPrefix: string;
 }
 
 export const config: BotConfig = {
@@ -75,6 +79,12 @@ export const config: BotConfig = {
   malClientId: '',
   apitcgApiKey: '',
   tmdbApiKey: '',
+  supabaseUrl: (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, ''),
+  supabaseAnonKey: '',
+  supabaseHokBucket: (process.env.SUPABASE_HOK_BUCKET || '').trim(),
+  supabaseHokPrefix: (process.env.SUPABASE_HOK_PREFIX || 'heroes')
+    .trim()
+    .replace(/^\/+|\/+$/g, '') || 'heroes',
 };
 
 // Simpan password vault sebagai properti non-enumerable agar tidak pernah ikut tercetak saat config di-log/JSON.stringify
@@ -101,6 +111,13 @@ Object.defineProperty(config, 'apitcgApiKey', {
 
 Object.defineProperty(config, 'tmdbApiKey', {
   value: process.env.TMDB_API_KEY || '',
+  enumerable: false,
+  writable: false,
+  configurable: false,
+});
+
+Object.defineProperty(config, 'supabaseAnonKey', {
+  value: (process.env.SUPABASE_ANON_KEY || '').trim(),
   enumerable: false,
   writable: false,
   configurable: false,

@@ -8,6 +8,8 @@ import { GitHubProfileViewModel } from '../viewmodels/github-profile.vm.js';
 import { MyAnimeListViewModel } from '../viewmodels/myanimelist.vm.js';
 import { WaifuService } from '../models/waifu.service.js';
 import { WaifuViewModel } from '../viewmodels/waifu.vm.js';
+import { HokHeroService } from '../models/hok-hero.service.js';
+import { MbgViewModel } from '../viewmodels/mbg.vm.js';
 import { MandiViewModel } from '../viewmodels/mandi.vm.js';
 import { KursViewModel } from '../viewmodels/kurs.vm.js';
 import { CryptoViewModel } from '../viewmodels/crypto.vm.js';
@@ -352,6 +354,15 @@ test('plugin manager loads commands and hot-reloads updated plugin modules', asy
     githubVM: new GitHubProfileViewModel(),
     myAnimeListVM: new MyAnimeListViewModel('test-client-id'),
     waifuVM: new WaifuViewModel(new WaifuService()),
+    mbgVM: new MbgViewModel(new HokHeroService({
+      config: {
+        supabaseUrl: 'https://supabase.example',
+        supabaseAnonKey: 'eyJ.test.key',
+        supabaseHokBucket: 'assets-hok-female',
+        supabaseHokPrefix: 'heroes',
+      },
+      fetchImpl: async () => new Response('[]', { headers: { 'content-type': 'application/json' } }),
+    })),
     mandiVM: new MandiViewModel(),
     kursVM: createKursViewModel(),
     cryptoVM: createCryptoViewModel(),
@@ -816,8 +827,22 @@ test('built-in command plugins register metadata requirements and mandi works in
   for (const command of ['cekwaifu', 'waifu']) {
     assert.equal(commands.includes(command), true);
   }
+  assert.equal(commands.includes('cekmbg'), true);
 
   let waifuApiAvailable = false;
+  const hokHeroService = new HokHeroService({
+    config: {
+      supabaseUrl: 'https://supabase.example',
+      supabaseAnonKey: 'sb_publishable_test',
+      supabaseHokBucket: 'assets-hok-female',
+      supabaseHokPrefix: 'heroes',
+    },
+    fetchImpl: async () => new Response(JSON.stringify([
+      { id: null, name: 'Angela' },
+      { id: 'skin-id', name: '0.jpg' },
+    ]), { headers: { 'content-type': 'application/json' } }),
+    random: () => 0,
+  });
   const services = {
     stickerVM: new StickerViewModel(),
     githubVM: new GitHubProfileViewModel(),
@@ -844,6 +869,7 @@ test('built-in command plugins register metadata requirements and mandi works in
         }), { headers: { 'content-type': 'application/json' } });
       },
     })),
+    mbgVM: new MbgViewModel(hokHeroService, () => 0),
     mandiVM: new MandiViewModel(),
     kursVM: createKursViewModel(),
     cryptoVM: createCryptoViewModel(),
@@ -874,6 +900,34 @@ test('built-in command plugins register metadata requirements and mandi works in
     footballVM: new FootballViewModel(),
     tebakVM: new TebakViewModel(),
   };
+  const mbgReply = await manager.dispatch('cekmbg', {
+    ...context,
+    command: 'cekmbg',
+    mentionedJids: ['628111@s.whatsapp.net'],
+    quotedSenderJid: '628222@s.whatsapp.net',
+  }, services);
+  assert.match(mbgReply?.menuText || '', /@628111/);
+  assert.deepEqual(mbgReply?.mentions, ['628111@s.whatsapp.net']);
+  assert.match(mbgReply?.imageUrl || '', /assets-hok-female\/heroes\/Angela\/0\.jpg/);
+
+  const missingMbgConfig = {
+    ...services,
+    mbgVM: new MbgViewModel(new HokHeroService({
+      config: {
+        supabaseUrl: '',
+        supabaseAnonKey: '',
+        supabaseHokBucket: '',
+        supabaseHokPrefix: 'heroes',
+      },
+    })),
+  };
+  const unavailableMbg = await manager.dispatch('cekmbg', {
+    ...context,
+    command: 'cekmbg',
+  }, missingMbgConfig);
+  assert.match(unavailableMbg?.menuText || '', /Maaf.*SUPABASE_URL/);
+  assert.equal(unavailableMbg?.imageUrl, undefined);
+
   for (const removedCommand of [
     'adventure', 'hunt', 'pancing', 'fishing', 'khodam', 'jodoh', 'cekdosa',
   ]) {

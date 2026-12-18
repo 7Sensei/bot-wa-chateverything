@@ -47,6 +47,7 @@ const pluginMenuEntries: PluginMenuEntry[] = [
 const pluginCommands = [
   'exif', 'amongus', 'au', 'impostor', 'bola', 'klasemen', 'jadwalbola', 'skorbola',
   'cekwaifu', 'waifu',
+  'cekmbg',
   'cekkhodam', 'cekiman', 'cekmasadepan', 'cekkaya', 'cekmental', 'cekstress', 'cekhoki',
   'ship',
 ];
@@ -80,6 +81,7 @@ test('all menu renders core icons and registered plugin metadata', () => {
   assert.match(result.messages[0]!, /\.bola`\s\/\s`\.klasemen`\s\/\s`\.jadwalbola`\s\/\s`\.skorbola`/);
   assert.match(result.messages[0]!, /\.custom-plugin-command\b/);
   assert.match(result.messages[0]!, /💖 `\.cekwaifu` \/ `\.waifu`/);
+  assert.match(result.messages[0]!, /🍱 `\.cekmbg`/);
   assert.match(result.messages[0]!, /🎲 `\.cekkhodam`/);
   assert.match(result.messages[0]!, /💞 `\.ship`/);
   assert.doesNotMatch(result.messages[0]!, /Tampilkan pack|Cek klasemen/);

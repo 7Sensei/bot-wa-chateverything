@@ -153,6 +153,8 @@ Seluruh variabel tersedia di [`.env.example`](./.env.example). Variabel penting 
 | `TEBAK_IMAGE_URL_TEMPLATE` | `https://<akun>.github.io/<repo>/level/{level}/{file}.webp` | Template URL gambar soal (wajib diawali `https://` dan memuat `{file}`) |
 | `TEBAK_IMAGE_CACHE_MB` | `50` | Batas cache gambar `.tebak` (RAM LRU & cache disk `data/cache/tebak/`) |
 | `TEBAK_ANSWER_WINDOW_SEC` | `300` | Batas waktu menjawab soal `.tebak` (detik; default 5 menit) |
+| `SUPABASE_URL` / `SUPABASE_ANON_KEY` / `SUPABASE_HOK_BUCKET` | *(kosong)* | Konfigurasi Supabase Storage publik untuk `.cekmbg`; bucket contoh `assets-hok-female` |
+| `SUPABASE_HOK_PREFIX` | `heroes` | Prefix folder hero di dalam bucket `.cekmbg` |
 | `MAL_CLIENT_ID`, `APITCG_API_KEY`, `TMDB_API_KEY` | *(kosong)* | API key opsional untuk MyAnimeList, API TCG, dan TMDB |
 
 ---
@@ -282,6 +284,7 @@ Gunakan `.menu` di WhatsApp untuk melihat daftar kategori, `.menu all` untuk sem
 | `.tmdb` / `.film` / `.movie` / `.series` | Pencarian film, serial, aktor, trending, & jadwal tayang (`TMDB_API_KEY`) |
 | `.anime` / `.mal` / `.animeinfo` / `.animedetail` / `.topanime` / `.seasonal` / `.manga` / `.mangainfo` / `.mangadetail` / `.topmanga` | Katalog, detail, & ranking MyAnimeList (`MAL_CLIENT_ID`) |
 | `.cekwaifu` / `.waifu` | Cek kecocokan waifu karakter dari AniList, dapat memakai nama, mention, atau reply |
+| `.cekmbg` | Dapatkan hero HOK perempuan dan skin secara acak dari Supabase Storage |
 | `.steam` | Info, harga, dan diskon Steam Indonesia |
 | `.mandi`, `.cekgila` / `.gila`, `.cekkhodam`, `.cekjodoh`, `.cekbucin`, `.ceksultan`, `.ceksabar`, `.cekiman`, `.cekmasadepan` / `.cekkaya`, `.cekmental` / `.cekstress`, `.cekhoki`, `.apakah`, `.kapan`, `.hilih`, `.mock` / `.spongebob`, `.roast`, `.gombal`, `.pantun` | Kumpulan perintah hiburan ringan |
 | `.siapa <pertanyaan>` / `.ship` | Pilih anggota grup atau pasangkan dua anggota secara acak (khusus grup) |

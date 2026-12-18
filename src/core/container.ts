@@ -27,6 +27,7 @@ import { TcgService } from '../models/tcg.service.js';
 import { TmdbService } from '../models/tmdb.service.js';
 import { WageService } from '../models/wage.service.js';
 import { WaifuService } from '../models/waifu.service.js';
+import { HokHeroService } from '../models/hok-hero.service.js';
 import { HttpJsonCache } from '../utils/http-cache.js';
 import { AmongUsViewModel } from '../viewmodels/among-us.vm.js';
 import { AdventureViewModel } from '../viewmodels/adventure.vm.js';
@@ -47,6 +48,7 @@ import { HolidayViewModel } from '../viewmodels/holiday.vm.js';
 import { IslamViewModel } from '../viewmodels/islam.vm.js';
 import { KursViewModel } from '../viewmodels/kurs.vm.js';
 import { MandiViewModel } from '../viewmodels/mandi.vm.js';
+import { MbgViewModel } from '../viewmodels/mbg.vm.js';
 import { MyAnimeListViewModel } from '../viewmodels/myanimelist.vm.js';
 import { PostalCodeViewModel } from '../viewmodels/postal-code.vm.js';
 import { PublicPriceViewModel } from '../viewmodels/public-price.vm.js';
@@ -98,6 +100,7 @@ export interface BotContainerServices {
   tcgService: TcgService;
   tmdbService: TmdbService;
   waifuService: WaifuService;
+  hokHeroService: HokHeroService;
 }
 
 export interface BotContainerViewModels {
@@ -134,6 +137,7 @@ export interface BotContainerViewModels {
   wageVM: WageViewModel;
   triviaVM: TriviaViewModel;
   waifuVM: WaifuViewModel;
+  mbgVM: MbgViewModel;
 }
 
 export interface BotContainerCallbacks {
@@ -206,6 +210,7 @@ function createDefaultServices(httpCache: HttpJsonCache): BotContainerServices {
     tcgService: new TcgService({ httpCache }),
     tmdbService: new TmdbService({ httpCache }),
     waifuService: new WaifuService({ httpCache }),
+    hokHeroService: new HokHeroService({ config }),
   };
 }
 
@@ -247,6 +252,7 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
     tcgService: options.services?.tcgService ?? defaultServices.tcgService,
     tmdbService: options.services?.tmdbService ?? defaultServices.tmdbService,
     waifuService: options.services?.waifuService ?? defaultServices.waifuService,
+    hokHeroService: options.services?.hokHeroService ?? defaultServices.hokHeroService,
   };
 
   const getViewModel = <K extends keyof BotContainerViewModels>(
@@ -369,6 +375,8 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
       )),
     waifuVM: getViewModel('waifuVM', () =>
       new WaifuViewModel(services.waifuService)),
+    mbgVM: getViewModel('mbgVM', () =>
+      new MbgViewModel(services.hokHeroService, Math.random)),
   };
 
   const pluginManager = options.pluginManager ?? commandPluginManager;
@@ -407,7 +415,8 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
     viewModels.funCheckVM,
     viewModels.footballVM,
     viewModels.triviaVM,
-    viewModels.waifuVM
+    viewModels.waifuVM,
+    viewModels.mbgVM
   );
 
   let disposed = false;
