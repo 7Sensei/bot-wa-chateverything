@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { HokHeroService, type HokHeroServiceConfig } from './hok-hero.service.js';
+import {
+  HokHeroService,
+  type HokHeroServiceConfig,
+} from './hok-hero.service.js';
+import type { HokHeroMetadataProvider } from './hok-hero-metadata.js';
 
 const config: HokHeroServiceConfig = {
   supabaseUrl: 'https://project.supabase.co/',
@@ -18,6 +22,22 @@ function response(data: unknown, status = 200): Response {
 
 function requestBody(init: RequestInit | undefined): Record<string, unknown> {
   return JSON.parse(String(init?.body)) as Record<string, unknown>;
+}
+
+function metadataService(
+  folder: string,
+  metadata?: HokHeroMetadataProvider
+): HokHeroService {
+  return new HokHeroService({
+    config,
+    metadata,
+    random: () => 0,
+    fetchImpl: async (_input, init) => {
+      return requestBody(init).prefix === 'heroes'
+        ? response([{ id: null, name: folder }])
+        : response([{ id: 'skin', name: '1.jpg' }]);
+    },
+  });
 }
 
 test('paginates folder listing, filters placeholders, and encodes public image paths', async () => {
@@ -133,6 +153,30 @@ test('uses the six-hour cache for both hero folders and skin files', async () =>
   await service.getRandomHero();
   await service.getRandomHero();
   assert.equal(requests, 2);
+});
+
+test('loads bundled metadata and supports exact and case-insensitive injected lookups', async () => {
+  const bundled = await metadataService('Angela').pickRandomHero();
+  assert.equal(bundled.metadata?.heroId, 142);
+  assert.equal(bundled.metadata?.identity, 'Enigmatic Mage');
+
+  const exact = await metadataService('Angela', {
+    Angela: { role: 'Mage', cnName: '安琪拉' },
+  }).pickRandomHero();
+  assert.deepEqual(exact.metadata, { role: 'Mage', cnName: '安琪拉' });
+
+  const caseInsensitive = await metadataService('angela', {
+    Angela: { role: 'Mage' },
+  }).pickRandomHero();
+  assert.deepEqual(caseInsensitive.metadata, { role: 'Mage' });
+});
+
+test('returns no metadata for unlisted heroes without adding empty fields', async () => {
+  const hero = await metadataService('Unknown Hero', {
+    Angela: { role: 'Mage' },
+  }).pickRandomHero();
+  assert.equal(hero.metadata, undefined);
+  assert.equal(Object.hasOwn(hero, 'metadata'), false);
 });
 
 test('retries at most three different hero folders when they contain no valid images', async () => {

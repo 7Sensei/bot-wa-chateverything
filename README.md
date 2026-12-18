@@ -284,7 +284,7 @@ Gunakan `.menu` di WhatsApp untuk melihat daftar kategori, `.menu all` untuk sem
 | `.tmdb` / `.film` / `.movie` / `.series` | Pencarian film, serial, aktor, trending, & jadwal tayang (`TMDB_API_KEY`) |
 | `.anime` / `.mal` / `.animeinfo` / `.animedetail` / `.topanime` / `.seasonal` / `.manga` / `.mangainfo` / `.mangadetail` / `.topmanga` | Katalog, detail, & ranking MyAnimeList (`MAL_CLIENT_ID`) |
 | `.cekwaifu` / `.waifu` | Cek kecocokan waifu karakter dari AniList, dapat memakai nama, mention, atau reply |
-| `.cekmbg` | Dapatkan hero HOK perempuan dan skin secara acak dari Supabase Storage |
+| `.cekmbg` | Kartu detail hero HOK perempuan acak dari Supabase Storage dengan metadata lokal; sinkronkan metadata manual di PC memakai `npm run sync:hok-meta` |
 | `.steam` | Info, harga, dan diskon Steam Indonesia |
 | `.mandi`, `.cekgila` / `.gila`, `.cekkhodam`, `.cekjodoh`, `.cekbucin`, `.ceksultan`, `.ceksabar`, `.cekiman`, `.cekmasadepan` / `.cekkaya`, `.cekmental` / `.cekstress`, `.cekhoki`, `.apakah`, `.kapan`, `.hilih`, `.mock` / `.spongebob`, `.roast`, `.gombal`, `.pantun` | Kumpulan perintah hiburan ringan |
 | `.siapa <pertanyaan>` / `.ship` | Pilih anggota grup atau pasangkan dua anggota secara acak (khusus grup) |

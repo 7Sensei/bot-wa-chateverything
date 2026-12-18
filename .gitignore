@@ -25,6 +25,9 @@ cache/
 data/settings.db*
 data/
 !data/pkg.dat
+!src/data/
+src/data/*
+!src/data/hok-heroes.json
 
 # Logs
 logs/

@@ -1,3 +1,6 @@
+import hokHeroMetadata from '../data/hok-heroes.json' with { type: 'json' };
+import type { HokHeroMetadata, HokHeroMetadataProvider } from './hok-hero-metadata.js';
+
 export interface HokHeroServiceConfig {
   supabaseUrl: string;
   supabaseAnonKey: string;
@@ -10,6 +13,7 @@ export interface HokHero {
   skinLabel: string;
   totalSkins: number;
   imageUrl: string;
+  metadata?: HokHeroMetadata;
 }
 
 export interface HokHeroServiceOptions {
@@ -18,6 +22,7 @@ export interface HokHeroServiceOptions {
   random?: () => number;
   timeoutMs?: number;
   cacheTtlMs?: number;
+  metadata?: HokHeroMetadataProvider;
 }
 
 interface StorageObject {
@@ -78,6 +83,7 @@ export class HokHeroService {
   private readonly random: () => number;
   private readonly timeoutMs: number;
   private readonly cacheTtlMs: number;
+  private readonly metadata: HokHeroMetadataProvider;
   private readonly foldersCache = new Map<string, CacheEntry<string[]>>();
   private readonly filesCache = new Map<string, CacheEntry<string[]>>();
 
@@ -86,6 +92,7 @@ export class HokHeroService {
     this.random = options.random ?? Math.random;
     this.timeoutMs = options.timeoutMs ?? 10_000;
     this.cacheTtlMs = options.cacheTtlMs ?? DEFAULT_CACHE_TTL_MS;
+    this.metadata = options.metadata ?? hokHeroMetadata;
     if (!Number.isFinite(this.timeoutMs) || this.timeoutMs <= 0) {
       throw new RangeError('Batas waktu permintaan aset HOK harus positif.');
     }
@@ -94,7 +101,7 @@ export class HokHeroService {
     }
   }
 
-  async getRandomHero(): Promise<HokHero> {
+  async pickRandomHero(): Promise<HokHero> {
     const { supabaseUrl, supabaseAnonKey, supabaseHokBucket } = this.options.config;
     const baseUrl = supabaseUrl.trim().replace(/\/+$/, '');
     const anonKey = supabaseAnonKey.trim();
@@ -134,17 +141,33 @@ export class HokHeroService {
       const imagePath = [bucket, ...prefix.split('/'), folder, file]
         .map(encodePathSegment)
         .join('/');
+      const metadata = this.metadataFor(folder);
       return {
         heroName: displayHeroName(folder),
         skinLabel: displaySkinLabel(file),
         totalSkins: files.length,
         imageUrl: `${baseUrl}/storage/v1/object/public/${imagePath}`,
+        ...(metadata ? { metadata } : {}),
       };
     }
 
     throw new Error(
       'Belum ada skin gambar yang bisa dipakai di folder hero HOK. Pastikan file gambar sudah diunggah ke bucket.'
     );
+  }
+
+  async getRandomHero(): Promise<HokHero> {
+    return this.pickRandomHero();
+  }
+
+  private metadataFor(heroName: string): HokHeroMetadata | undefined {
+    const exact = this.metadata[heroName];
+    if (exact) return exact;
+    const normalizedName = heroName.toLowerCase();
+    const match = Object.entries(this.metadata).find(
+      ([name]) => name.toLowerCase() === normalizedName
+    );
+    return match?.[1];
   }
 
   private async getHeroFolders(
