@@ -176,6 +176,7 @@ export class StickerViewModel {
   /**
    * Menangani perintah .som, .ss, atau .soundsticker (Stiker Bersuara)
    * Hanya menerima video/GIF bersuara, mengompresi stiker WebP animasi di bawah 500 KB,
+   * memakai ladder adaptif 30 FPS hingga 6 FPS untuk memenuhi batas 500 KB,
    * dan menyematkan audio Ogg Opus. Jika tidak bersuara, fallback ke stiker animasi biasa.
    */
   async handleSoundSticker(context: ParsedCommand): Promise<void> {

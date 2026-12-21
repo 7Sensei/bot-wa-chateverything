@@ -327,13 +327,41 @@ const STICKER_LADDER: AnimatedWebpStep[] = [
 ];
 
 const SOUND_STICKER_LADDER: AnimatedWebpStep[] = [
-  { size: 512, fps: 15, qscale: 55, compressionLevel: 4 },
-  { size: 512, fps: 12, qscale: 45, compressionLevel: 4 },
-  { size: 384, fps: 10, qscale: 35, compressionLevel: 5 },
-  { size: 320, fps: 8, qscale: 28, compressionLevel: 5 },
-  { size: 256, fps: 6, qscale: 22, compressionLevel: 6 },
-  { size: 224, fps: 5, qscale: 18, compressionLevel: 6 },
+  { size: 512, fps: 30, qscale: 55, compressionLevel: 4 },
+  { size: 512, fps: 25, qscale: 52, compressionLevel: 4 },
+  { size: 512, fps: 20, qscale: 49, compressionLevel: 4 },
+  { size: 512, fps: 15, qscale: 45, compressionLevel: 4 },
+  { size: 384, fps: 12, qscale: 40, compressionLevel: 5 },
+  { size: 320, fps: 10, qscale: 32, compressionLevel: 5 },
+  { size: 256, fps: 8, qscale: 25, compressionLevel: 6 },
+  { size: 224, fps: 6, qscale: 18, compressionLevel: 6 },
 ];
+
+export async function runEncodingLadder<T>(
+  steps: readonly T[],
+  encode: (step: T, index: number) => Promise<Buffer | null>,
+  onStepError?: (error: unknown, step: T, index: number) => void
+): Promise<Buffer | null> {
+  let encodedAtLeastOneStep = false;
+  let lastError: unknown;
+
+  for (let index = 0; index < steps.length; index += 1) {
+    const step = steps[index]!;
+    try {
+      const result = await encode(step, index);
+      encodedAtLeastOneStep = true;
+      if (result) return result;
+    } catch (error) {
+      lastError = error;
+      onStepError?.(error, step, index);
+    }
+  }
+
+  if (!encodedAtLeastOneStep && lastError) {
+    throw new Error('Semua tahap encoding stiker gagal.', { cause: lastError });
+  }
+  return null;
+}
 
 /**
  * Mengonversi video menjadi WebP animasi menggunakan ladder adaptif
@@ -353,34 +381,36 @@ async function encodeAnimatedWebpWithLadder(
   const outputPath = createTempFilePath('webp');
 
   try {
-    for (let i = startIndex; i < ladder.length; i++) {
-      const step = ladder[i]!;
-      await new Promise<void>((resolve, reject) => {
-        const cmd = ffmpeg(inputPath);
-        if (options?.startSec && options.startSec > 0) {
-          cmd.setStartTime(options.startSec);
-        }
-        cmd
-          .duration(clipSeconds)
-          .outputOptions([
-            '-vcodec', 'libwebp',
-            '-vf', buildStickerFilter(step.size, step.fps, options?.crop),
-            '-loop', '0',
-            '-lossless', '0',
-            '-qscale', String(step.qscale),
-            '-compression_level', String(step.compressionLevel),
-            '-preset', 'default',
-            '-an',
-          ])
-          .output(outputPath)
-          .on('end', () => resolve())
-          .on('error', (err) => reject(err))
-          .run();
-      });
+    return await runEncodingLadder(
+      ladder.slice(startIndex),
+      async (step) => {
+        await deleteTempFile(outputPath);
+        await new Promise<void>((resolve, reject) => {
+          const cmd = ffmpeg(inputPath);
+          if (options?.startSec && options.startSec > 0) {
+            cmd.setStartTime(options.startSec);
+          }
+          cmd
+            .duration(clipSeconds)
+            .outputOptions([
+              '-vcodec', 'libwebp',
+              '-vf', buildStickerFilter(step.size, step.fps, options?.crop),
+              '-loop', '0',
+              '-lossless', '0',
+              '-qscale', String(step.qscale),
+              '-compression_level', String(step.compressionLevel),
+              '-preset', 'default',
+              '-an',
+            ])
+            .output(outputPath)
+            .on('end', () => resolve())
+            .on('error', (err) => reject(err))
+            .run();
+        });
 
-      const webpBuffer = await fs.readFile(outputPath);
+        const webpBuffer = await fs.readFile(outputPath);
+        if (webpBuffer.length > targetLimit) return null;
 
-      if (webpBuffer.length <= targetLimit) {
         const withExif = await embedStickerExif(
           webpBuffer,
           options?.packName || config.stickerPackName,
@@ -388,16 +418,20 @@ async function encodeAnimatedWebpWithLadder(
           options?.categories
         );
 
-        if (withExif.length <= maxFinalBytes) {
-          logger.debug(
-            { size: step.size, fps: step.fps, qscale: step.qscale, bytes: withExif.length },
-            'Berhasil mengompresi stiker animasi'
-          );
-          return withExif;
-        }
+        if (withExif.length > maxFinalBytes) return null;
+        logger.debug(
+          { size: step.size, fps: step.fps, qscale: step.qscale, bytes: withExif.length },
+          'Berhasil mengompresi stiker animasi'
+        );
+        return withExif;
+      },
+      (error, step, index) => {
+        logger.warn(
+          { err: error, size: step.size, fps: step.fps, attempt: index + 1 },
+          'Tahap encoding stiker gagal, mencoba setelan berikutnya'
+        );
       }
-    }
-    return null;
+    );
   } finally {
     await deleteTempFile(outputPath);
   }
@@ -496,21 +530,13 @@ export async function videoToSoundSticker(
     const audio = await videoToStickerAudio(inputPath, clipSeconds, startSec);
     const hasAudio = audio !== null;
 
-    // 3. Pilih titik awal ladder berdasarkan durasi agar tidak membuang waktu di Termux
-    //    > 7 detik: langsung mulai di 384px; > 4 detik: mulai di 512px fps 12; <= 4 detik: mulai dari atas
-    let startIndex = 0;
-    if (clipSeconds > 7) {
-      startIndex = 2;
-    } else if (clipSeconds > 4) {
-      startIndex = 1;
-    }
-
+    // Selalu mulai dari kualitas tertinggi; lanjut turun sampai muat atau semua tahap gagal.
     const finalSticker = await encodeAnimatedWebpWithLadder(
       inputPath,
       clipSeconds,
       500_000,
       SOUND_STICKER_LADDER,
-      startIndex,
+      0,
       options
     );
 
