@@ -62,57 +62,57 @@ const KHODAMS = [
 const ELEMENTS = ['Api', 'Es', 'Listrik', 'Angin', 'Tanah', 'Bayangan', 'Wi-Fi'] as const;
 
 const KHODAM_SIDE_EFFECTS = [
-  'Efek samping: kalau lapar, mendadak hafal semua promo mi instan.',
-  'Efek samping: setiap masuk ruangan, kipas angin ikut menoleh.',
-  'Efek samping: sinyal Wi-Fi naik, tapi cuma di dekat rice cooker.',
-  'Efek samping: sering menyapa kucing yang ternyata patung.',
-  'Efek samping: langkah kaki berbunyi seperti sandal kena air.',
-  'Efek samping: kalau berbohong, kulkas rumah mengeluarkan bunyi "ting".',
-  'Efek samping: punya aura kuat untuk menemukan tutup wadah yang hilang.',
-  'Efek samping: setiap malam ingin mengecek apakah kompor sudah mati.',
-  'Efek samping: bisa membuat obrolan grup ramai dengan stiker yang sama.',
-  'Efek samping: mendadak ingin menawar harga cabai di tengah mimpi.',
+  'Efeknya: kalau lapar, langsung hafal semua promo mi instan.',
+  'Efeknya: tiap masuk ruangan, kipas angin kayak ikut nengok.',
+  'Efeknya: Wi-Fi terasa lebih kencang, tapi cuma dekat rice cooker.',
+  'Efeknya: suka nyapa kucing yang ternyata patung.',
+  'Efeknya: jalan pakai sandal bunyinya kecipak-kecipuk.',
+  'Efeknya: tiap bohong, kulkas rumah bunyi "ting".',
+  'Efeknya: jago nemuin tutup wadah yang entah ke mana.',
+  'Efeknya: tiap malam kepikiran, kompor udah dimatiin belum?',
+  'Efeknya: grup jadi rame gara-gara stiker yang itu lagi.',
+  'Efeknya: pernah nawar harga cabai pas lagi mimpi.',
 ] as const;
 
 const BUCI_DIAGNOSES = [
-  { max: 19, text: 'Masih mandiri; chat dibalas kalau sempat, bukan kalau kangen.' },
-  { max: 39, text: 'Mulai bucin tipis; satu centang saja sudah jadi bahan analisis.' },
-  { max: 59, text: 'Bucin menengah; nama dia sudah masuk daftar pencarian terbaru.' },
-  { max: 79, text: 'Bucin berat; notifikasi darinya mengalahkan alarm pagi.' },
-  { max: 100, text: 'Bucin maksimal; kalau dia bilang jadi awan, kamu siap jadi langit.' },
+  { max: 19, text: 'Masih santai, chat dibales kalau sempat.' },
+  { max: 39, text: 'Mulai kepikiran kalau chat-nya belum dibales.' },
+  { max: 59, text: 'Lumayan bucin, namanya sering muncul di pikiran.' },
+  { max: 79, text: 'Bucinnya udah berat, notif dari dia paling ditunggu.' },
+  { max: 100, text: 'Bucin parah, dia bilang apa aja kamu iyain.' },
 ] as const;
 
 const SULTAN_DIAGNOSES = [
-  { max: 19, text: 'Dompet sedang mode hemat; saldo melihat tanggal tua langsung tiarap.' },
-  { max: 39, text: 'Cukup untuk jajan, asal tidak mengajak satu RT.' },
-  { max: 59, text: 'Kelas menengah bahagia; bisa traktir asal patungan parkir.' },
-  { max: 79, text: 'Aura sultan mulai tampak; keranjang belanja berani dibuka.' },
-  { max: 100, text: 'Sultan lokal! Bahkan uang receh punya manajer investasi.' },
+  { max: 19, text: 'Lagi hemat, tanggal tua bikin dompet ikut puasa.' },
+  { max: 39, text: 'Masih bisa jajan, asal jangan sekalian nraktir satu grup.' },
+  { max: 59, text: 'Cukup aman, sesekali bisa nraktir asal parkir patungan.' },
+  { max: 79, text: 'Lagi lumayan cuan, keranjang belanja mulai berani dibuka.' },
+  { max: 100, text: 'Sultan banget, uang receh aja kayak punya rencana sendiri.' },
 ] as const;
 
 const SABAR_DIAGNOSES = [
-  { max: 19, text: 'Sabar setipis tisu kena hujan; antre sebentar sudah cari jalan pintas.' },
-  { max: 39, text: 'Lumayan sabar, tapi pesan "otw" 30 menit tetap menguji iman.' },
-  { max: 59, text: 'Cukup tenang; masih bisa menunggu sambil mengelus dada.' },
-  { max: 79, text: 'Sabar tingkat tinggi; printer macet pun diajak bicara baik-baik.' },
-  { max: 100, text: 'Sabar seluas samudra; loading 99% pun tetap dipercaya.' },
+  { max: 19, text: 'Sabar lagi tipis, antre sebentar aja udah pengin nyerah.' },
+  { max: 39, text: 'Masih lumayan sabar, kecuali ada yang bilang "otw" setengah jam.' },
+  { max: 59, text: 'Cukup tenang, masih kuat nunggu tanpa bolak-balik nanya.' },
+  { max: 79, text: 'Sabar banget, printer macet pun masih diajak ngomong baik-baik.' },
+  { max: 100, text: 'Sabar luas, loading 99% pun masih ditungguin.' },
 ] as const;
 
 const COMPATIBILITY_STATUSES = [
-  { max: 19, text: 'Teman debat yang kompak; soal jodoh perlu rapat lanjutan.' },
-  { max: 39, text: 'Ada chemistry, tapi kadang seperti kopi bertemu kecap.' },
-  { max: 59, text: 'Cukup serasi; asal jadwal makan dan pilihan film bisa disepakati.' },
-  { max: 79, text: 'Cocok banget; tinggal menentukan siapa yang menyimpan password Wi-Fi.' },
-  { max: 100, text: 'Pasangan serasi; semesta saja minta tips komunikasi.' },
+  { max: 19, text: 'Sering beda pendapat, tapi masih bisa ketawa bareng.' },
+  { max: 39, text: 'Lumayan nyambung, walau kadang selera kalian beda jauh.' },
+  { max: 59, text: 'Cukup cocok, asal bisa sepakat mau makan apa.' },
+  { max: 79, text: 'Cocok banget, tinggal gantian pilih film.' },
+  { max: 100, text: 'Serasi banget, ngobrol apa aja kayaknya nyambung.' },
 ] as const;
 
 const COMPATIBILITY_FORECASTS = [
-  'Ramalan: hubungan kalian berpotensi langgeng selama tidak rebutan charger.',
-  'Ramalan: kencan pertama mungkin berakhir dengan debat menentukan menu.',
-  'Ramalan: salah satu akan bilang "terserah", lalu menolak semua pilihan.',
-  'Ramalan: masa depan cerah, terutama kalau ada diskon makanan berdua.',
-  'Ramalan: jangan lupa komunikasi; telepati belum termasuk paket data.',
-  'Ramalan: kalian bisa jadi pasangan hebat atau tim kuis yang berisik.',
+  'Kayaknya bakal awet asal nggak rebutan charger.',
+  'Kalau pergi bareng, siap-siap lama milih mau makan apa.',
+  'Salah satu mungkin bilang "terserah", tapi semua pilihan ditolak.',
+  'Makin cocok kalau ada diskon makan berdua.',
+  'Jangan cuma saling kode, ngomong langsung aja.',
+  'Bisa jadi pasangan seru, atau tim kuis paling berisik.',
 ] as const;
 
 const MAGIC_SHELL_ANSWERS = [
@@ -162,11 +162,11 @@ const WHEN_ANSWERS = [
 ] as const;
 
 const IMAN_NOTES = [
-  { max: 19, text: 'Malaikat mencatat: alarm subuh sudah berbunyi, negosiasi dengan bantal masih berlangsung.' },
-  { max: 39, text: 'Malaikat mencatat: niat baiknya ada, tinggal dijadwalkan dan jangan di-snooze.' },
-  { max: 59, text: 'Malaikat mencatat: sudah berusaha konsisten, kadang kalender yang perlu diingatkan.' },
-  { max: 79, text: 'Malaikat mencatat: amal baik mulai rutin; semoga tidak cuma saat baterai sosial penuh.' },
-  { max: 100, text: 'Malaikat mencatat: semangatnya tinggi, tetap rendah hati dan jangan lupa istirahat.' },
+  { max: 19, text: 'Alarm Subuh bunyi, tapi bantalnya masih susah dilepas.' },
+  { max: 39, text: 'Niat baiknya ada, tinggal jangan ditunda terus.' },
+  { max: 59, text: 'Udah lumayan konsisten, walau kadang masih kelewat.' },
+  { max: 79, text: 'Makin rajin berbuat baik, pertahanin ya.' },
+  { max: 100, text: 'Semangatnya bagus, tetap rendah hati dan jangan lupa istirahat.' },
 ] as const;
 
 const FUTURE_PROFESSIONS = [
@@ -194,38 +194,38 @@ const FUTURE_TRIALS = [
 ] as const;
 
 const MENTAL_STATUSES = [
-  { max: 19, text: 'Pikiran sedang mode hemat baterai.' },
-  { max: 39, text: 'Masih waras, hanya tab di kepala kebanyakan.' },
-  { max: 59, text: 'Kewarasan stabil, sinyal fokus kadang satu bar.' },
-  { max: 79, text: 'Butuh jeda; kalender juga menyarankan cuti.' },
-  { max: 100, text: 'Alarm istirahat berbunyi dari dalam kepala.' },
+  { max: 19, text: 'Lagi santai, paling cuma butuh ngemil.' },
+  { max: 39, text: 'Masih aman, cuma isi kepala lagi agak rame.' },
+  { max: 59, text: 'Lumayan capek, istirahat bentar kayaknya enak.' },
+  { max: 79, text: 'Lagi banyak pikiran, coba jeda sebentar.' },
+  { max: 100, text: 'Capek banget kayaknya, jangan lupa rehat.' },
 ] as const;
 
 const MENTAL_DIAGNOSES = [
-  'Sindrom membuka kulkas lalu lupa tujuan.',
-  'Gangguan konsentrasi akibat notifikasi grup dan godaan camilan.',
-  'Pikiran mengalami terlalu banyak tab, satu di antaranya memutar lagu lama.',
-  'Kelelahan ringan karena memikirkan balasan chat yang cukup dijawab "oke".',
-  'Otak sedang memasang pembaruan; jangan matikan saat proses berlangsung.',
+  'Kebanyakan mikir sampai buka kulkas lupa mau ngapain.',
+  'Notif grup kebanyakan, fokusnya kabur duluan.',
+  'Isi kepala kebanyakan tab, satu lagi muter lagu yang sama.',
+  'Kepikiran balasan chat yang sebenarnya cukup dijawab "oke".',
+  'Otak lagi loading, kasih waktu bentar.',
 ] as const;
 
 const MENTAL_RECIPES = [
-  'Minum air putih, tarik napas, lalu jauhkan tugas dari tombol snooze.',
-  'Satu porsi tidur cukup dan istirahat dari debat dengan kolom komentar.',
-  'Racikan: 2 gelas air, 1 peregangan, dan 0 notifikasi selama lima menit.',
-  'Kompres dengan playlist santai; jangan diminum, ini resep bercanda.',
-  'Istirahat sebentar, makan teratur, lalu delegasikan satu tab ke hari esok.',
+  'Minum air, tarik napas, terus istirahat bentar.',
+  'Tidur yang cukup dan jangan scroll sampai pagi.',
+  'Minum air sama peregangan sebentar, notifnya mute dulu.',
+  'Putar lagu santai, jangan dipikirin serius-serius.',
+  'Rehat dulu, urusan lain bisa dilanjutin nanti.',
 ] as const;
 
 const HOKI_COLORS = ['Hijau daun', 'Biru langit', 'Kuning pisang', 'Ungu terong', 'Oranye senja'] as const;
 const SIAL_COLORS = ['Abu-abu cucian lupa diangkat', 'Cokelat kardus lembap', 'Merah notifikasi tagihan', 'Beige nasi sudah dingin', 'Hitam layar saat baterai 1%'] as const;
 
 const HOKI_WARNINGS = [
-  'Waspada: jangan percaya sandal yang posisinya menghadap pintu.',
-  'Peringatan: kipas angin mungkin mengincar rambut yang belum disisir.',
-  'Hati-hati memilih antrean; kasir sebelah selalu terlihat lebih cepat.',
-  'Jangan menaruh camilan dekat laptop. Rapat bisa berubah jadi waktu ngemil.',
-  'Hari ini hindari berkata "sebentar lagi" pada alarm pagi.',
+  'Hati-hati, jangan sampai lupa bawa kunci.',
+  'Jangan taruh camilan dekat laptop, nanti kerja malah ngemil.',
+  'Kalau antre, jangan pindah jalur. Biasanya yang ditinggal malah lebih cepat.',
+  'Cek dulu kompor sebelum pergi.',
+  'Jangan bilang "sebentar lagi" ke alarm pagi.',
 ] as const;
 
 const COMMANDS = [
@@ -315,11 +315,11 @@ export class FunCheckViewModel {
       case 'cekjodoh':
         return this.checkJodoh(context, input);
       case 'cekbucin':
-        return this.checkScore(context, input, 'Kadar Kebucinan', BUCI_DIAGNOSES);
+        return this.checkScore(context, input, 'Bucin', BUCI_DIAGNOSES);
       case 'ceksultan':
-        return this.checkScore(context, input, 'Kondisi Kesultanan Dompet', SULTAN_DIAGNOSES);
+        return this.checkScore(context, input, 'Sultan', SULTAN_DIAGNOSES);
       case 'ceksabar':
-        return this.checkScore(context, input, 'Tingkat Kesabaran', SABAR_DIAGNOSES);
+        return this.checkScore(context, input, 'Kesabaran', SABAR_DIAGNOSES);
       case 'apakah':
         return this.answerQuestion(input, MAGIC_SHELL_ANSWERS, 'apakah');
       case 'kapan':
@@ -388,11 +388,11 @@ export class FunCheckViewModel {
     const mentions = targetMentions(pair);
     return {
       text:
-        `💞 *Cek Kecocokan*\n\n` +
+        `💞 *Cek Jodoh*\n\n` +
         `${pair[0].name} 💘 ${pair[1].name}\n` +
-        `Skor: *${compatibility}%*\n` +
+        `Cocok: *${compatibility}%*\n` +
         `${heartBar(compatibility)}\n\n` +
-        `Status: ${status}\n${forecast}`,
+        `Kelihatannya: ${status}\n${forecast}`,
       ...(mentions ? { mentions } : {}),
     };
   }
@@ -407,8 +407,8 @@ export class FunCheckViewModel {
     const value = score(this.randomFn);
     return {
       text:
-        `🎭 *${title}*\n\n` +
-        `Target: ${target.name}\n` +
+        `🎭 *Cek ${title}*\n\n` +
+        `Buat: ${target.name}\n` +
         `Skor: *${value}%*\n` +
         `[${scoreBar(value)}]\n\n` +
         diagnosis(value, ranges),
@@ -441,7 +441,7 @@ export class FunCheckViewModel {
       text:
         `🕌 *Cek Iman ${target.name}*\n\n` +
         `Iman: *${iman}%* | Dosa: *${100 - iman}%*\n` +
-        `📝 Catatan Malaikat: ${diagnosis(iman, IMAN_NOTES)}`,
+        `📝 Catatan: ${diagnosis(iman, IMAN_NOTES)}`,
       ...(target.jid ? { mentions: [target.jid] } : {}),
     };
   }
@@ -464,10 +464,10 @@ export class FunCheckViewModel {
     return {
       text:
         `🧠 *Cek Mental ${target.name}*\n\n` +
-        `Tingkat stres: *${stress}%*\n` +
-        `Status kewarasan: ${diagnosis(stress, MENTAL_STATUSES)}\n` +
-        `Diagnosis ngawur: ${choose(MENTAL_DIAGNOSES, this.randomFn)}\n` +
-        `💊 Resep obat kocak: ${choose(MENTAL_RECIPES, this.randomFn)}\n\n` +
+        `Stres: *${stress}%*\n` +
+        `Lagi ngerasa: ${diagnosis(stress, MENTAL_STATUSES)}\n` +
+        `Kebayangnya: ${choose(MENTAL_DIAGNOSES, this.randomFn)}\n` +
+        `💡 Biar enakan: ${choose(MENTAL_RECIPES, this.randomFn)}\n\n` +
         '_Ini hiburan, bukan diagnosis atau saran medis._',
       ...(target.jid ? { mentions: [target.jid] } : {}),
     };
@@ -480,7 +480,7 @@ export class FunCheckViewModel {
     return {
       text:
         `🍀 *Cek Hoki ${target.name} Hari Ini*\n\n` +
-        `Keberuntungan: *${luck}%*\n` +
+        `Peluang hoki: *${luck}%*\n` +
         `Angka hoki: *${luckyNumber}*\n` +
         `Warna hoki: *${choose(HOKI_COLORS, this.randomFn)}*\n` +
         `Warna sial: *${choose(SIAL_COLORS, this.randomFn)}*\n` +

@@ -23,7 +23,7 @@ test('khodam returns a funny name, element, power, side effect and target mentio
   assert.match(result.text, /Khodam @6282222222222/);
   assert.match(result.text, /Elemen: \*(Api|Es|Listrik|Angin|Tanah|Bayangan|Wi-Fi)\*/);
   assert.match(result.text, /Kesaktian: \*\d{1,3}%\*/);
-  assert.match(result.text, /Efek samping:/);
+  assert.match(result.text, /Efeknya:/);
   assert.deepEqual(result.mentions, [secondJid]);
 
   const byName = viewModel.handleCommandResult('cekkhodam', {
@@ -39,10 +39,10 @@ test('jodoh pairs two mentions and returns both mention JIDs', () => {
     { ...context(), mentionedJids: [firstJid, secondJid] }
   );
   assert.match(result.text, /@6281111111111 💘 @6282222222222/);
-  assert.match(result.text, /Skor: \*\d{1,3}%\*/);
+  assert.match(result.text, /Cocok: \*\d{1,3}%\*/);
   assert.match(result.text, /❤️|🖤/);
-  assert.match(result.text, /Status:/);
-  assert.match(result.text, /Ramalan:/);
+  assert.match(result.text, /Kelihatannya:/);
+  assert.match(result.text, /Kayaknya|Kalau pergi|Salah satu|Makin cocok|Jangan cuma|Bisa jadi/);
   assert.deepEqual(result.mentions, [firstJid, secondJid]);
 });
 
@@ -85,12 +85,12 @@ test('jodoh parses two manual names and pairs one name with the sender', () => {
   }
 });
 
-test('bucin, sultan and sabar use command-specific diagnoses and ten-box bars', () => {
+test('bucin, sultan and sabar use casual diagnoses and ten-box bars', () => {
   const viewModel = new FunCheckViewModel(() => 0.5);
   const checks = [
-    ['cekbucin', 'Kadar Kebucinan', 'Bucin menengah'],
-    ['ceksultan', 'Kondisi Kesultanan Dompet', 'Kelas menengah bahagia'],
-    ['ceksabar', 'Tingkat Kesabaran', 'Cukup tenang'],
+    ['cekbucin', 'Cek Bucin', 'Lumayan bucin'],
+    ['ceksultan', 'Cek Sultan', 'Cukup aman'],
+    ['ceksabar', 'Cek Kesabaran', 'Cukup tenang'],
   ] as const;
 
   for (const [command, title, diagnosis] of checks) {
@@ -144,7 +144,7 @@ test('cekiman reports complementary percentages and angel notes', () => {
   const result = viewModel.handleCommandResult('cekiman', context('Siti'));
   assert.match(result.text, /Cek Iman Siti/);
   assert.match(result.text, /Iman: \*50%\* \| Dosa: \*50%\*/);
-  assert.match(result.text, /Catatan Malaikat:/);
+  assert.match(result.text, /Catatan:/);
 
   const target = viewModel.handleCommandResult('cekiman', {
     ...context(),
@@ -179,14 +179,14 @@ test('cekmasadepan and cekkaya include profession, absurd wealth and life trial'
   assert.match(alias.text, /Ramalan Masa Depan Budi/);
 });
 
-test('cekmental and cekstress include stress, status, diagnosis and a joke prescription', () => {
+test('cekmental and cekstress use casual wording and keep the medical disclaimer', () => {
   const viewModel = new FunCheckViewModel(() => 0.5);
   const result = viewModel.handleCommandResult('cekmental', context());
   assert.match(result.text, /Cek Mental Budi/);
-  assert.match(result.text, /Tingkat stres: \*50%\*/);
-  assert.match(result.text, /Status kewarasan:/);
-  assert.match(result.text, /Diagnosis ngawur:/);
-  assert.match(result.text, /Resep obat kocak:/);
+  assert.match(result.text, /Stres: \*50%\*/);
+  assert.match(result.text, /Lagi ngerasa:/);
+  assert.match(result.text, /Kebayangnya:/);
+  assert.match(result.text, /Biar enakan:/);
   assert.match(result.text, /bukan diagnosis atau saran medis/);
 
   const target = viewModel.handleCommandResult('cekstress', {
@@ -201,13 +201,34 @@ test('cekhoki includes bounded luck, a lucky number, colors and a warning', () =
   const result = new FunCheckViewModel(() => 0.5)
     .handleCommandResult('cekhoki', context());
   assert.match(result.text, /Cek Hoki Budi Hari Ini/);
-  assert.match(result.text, /Keberuntungan: \*50%\*/);
+  assert.match(result.text, /Peluang hoki: \*50%\*/);
   assert.match(result.text, /Angka hoki: \*50\*/);
   assert.match(result.text, /Warna hoki:/);
   assert.match(result.text, /Warna sial:/);
-  assert.match(result.text, /⚠️ (Waspada:|Peringatan:|Hati-hati|Jangan menaruh|Hari ini hindari)/);
+  assert.match(result.text, /⚠️ (Hati-hati|Jangan taruh|Kalau antre|Cek dulu|Jangan bilang)/);
 
   const boundary = new FunCheckViewModel(() => 0)
     .handleCommandResult('cekhoki', context());
-  assert.match(boundary.text, /Keberuntungan: \*0%\*/);
+  assert.match(boundary.text, /Peluang hoki: \*0%\*/);
+});
+
+test('the requested fun checks avoid stiff/formal labels', () => {
+  const viewModel = new FunCheckViewModel(() => 0.5);
+  const outputs = [
+    'cekkhodam',
+    'cekjodoh',
+    'cekbucin',
+    'ceksultan',
+    'ceksabar',
+    'cekiman',
+    'cekmental',
+    'cekhoki',
+  ].map((command) => viewModel.handleCommandResult(command, context()).text);
+
+  for (const output of outputs) {
+    assert.doesNotMatch(
+      output,
+      /Efek samping:|Catatan Malaikat:|Kadar Kebucinan|Kesultanan Dompet|Tingkat Kesabaran|Status kewarasan:|Diagnosis ngawur:|Resep obat kocak:|Ramalan:/
+    );
+  }
 });
