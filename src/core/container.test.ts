@@ -2,11 +2,18 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import test from 'node:test';
 import { PluginManager } from '../plugins/plugin-manager.js';
+import { StickerPackService } from '../models/sticker-pack.service.js';
 import { createBotContainer } from './container.js';
 
 test('bot container composes stores, services, view models, plugins and router', async (t) => {
   const pluginManager = new PluginManager(path.resolve(process.cwd(), 'src', 'plugins'));
-  const container = createBotContainer({ pluginManager });
+  const stickerPackService = new StickerPackService({
+    fetchImpl: async () => Response.json([]),
+  });
+  const container = createBotContainer({
+    pluginManager,
+    services: { stickerPackService },
+  });
   t.after(async () => {
     container.dispose();
     await pluginManager.stop();
@@ -23,6 +30,7 @@ test('bot container composes stores, services, view models, plugins and router',
   assert.ok(container.services.bmkgService);
   assert.ok(container.services.waifuService);
   assert.ok(container.services.hokHeroService);
+  assert.equal(container.services.stickerPackService, stickerPackService);
   assert.ok(container.viewModels.footballVM);
   assert.ok(container.viewModels.autoSholatVM);
   assert.ok(container.viewModels.triviaVM);
@@ -60,6 +68,16 @@ test('bot container composes stores, services, view models, plugins and router',
     rawText: '.status',
   });
   assert.equal(status.handled, true);
+  const packList = await container.router.route({
+    chatId: 'private@s.whatsapp.net',
+    senderId: 'user@s.whatsapp.net',
+    messageId: 'container-pack-command',
+    command: '',
+    args: [],
+    rawText: '.pack',
+  });
+  assert.equal(packList.handled, true);
+  assert.match(packList.menuText || '', /Belum ada sticker pack/);
   const tebakMenu = await container.router.route({
     chatId: 'tebak-container@g.us',
     senderId: 'user@s.whatsapp.net',

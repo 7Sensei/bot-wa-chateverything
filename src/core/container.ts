@@ -28,6 +28,7 @@ import { TmdbService } from '../models/tmdb.service.js';
 import { WageService } from '../models/wage.service.js';
 import { WaifuService } from '../models/waifu.service.js';
 import { HokHeroService } from '../models/hok-hero.service.js';
+import { StickerPackService } from '../models/sticker-pack.service.js';
 import { HttpJsonCache } from '../utils/http-cache.js';
 import { AmongUsViewModel } from '../viewmodels/among-us.vm.js';
 import { AdventureViewModel } from '../viewmodels/adventure.vm.js';
@@ -67,6 +68,7 @@ import { commandPluginManager, PluginManager } from '../plugins/plugin-manager.j
 import { logger as defaultLogger } from '../utils/logger.js';
 import { CommandRouter } from '../viewmodels/router.js';
 import { WhatsAppView } from '../views/whatsapp.view.js';
+import { PackCommand } from '../commands/pack.js';
 
 export interface BotContainerStores {
   sessionStore: typeof sessionStore;
@@ -101,6 +103,7 @@ export interface BotContainerServices {
   tmdbService: TmdbService;
   waifuService: WaifuService;
   hokHeroService: HokHeroService;
+  stickerPackService: StickerPackService;
 }
 
 export interface BotContainerViewModels {
@@ -211,6 +214,7 @@ function createDefaultServices(httpCache: HttpJsonCache): BotContainerServices {
     tmdbService: new TmdbService({ httpCache }),
     waifuService: new WaifuService({ httpCache }),
     hokHeroService: new HokHeroService({ config }),
+    stickerPackService: new StickerPackService({ supabaseUrl: config.supabaseUrl }),
   };
 }
 
@@ -253,6 +257,7 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
     tmdbService: options.services?.tmdbService ?? defaultServices.tmdbService,
     waifuService: options.services?.waifuService ?? defaultServices.waifuService,
     hokHeroService: options.services?.hokHeroService ?? defaultServices.hokHeroService,
+    stickerPackService: options.services?.stickerPackService ?? defaultServices.stickerPackService,
   };
 
   const getViewModel = <K extends keyof BotContainerViewModels>(
@@ -281,6 +286,11 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
       ((chatId, text, messageId, mentions) =>
         whatsAppView.sendMenu(chatId, text, messageId, mentions)),
   };
+  const packCommand = new PackCommand(
+    services.stickerPackService,
+    (chatId, text, messageId) => whatsAppView.sendMenu(chatId, text, messageId),
+    (chatId, content) => whatsAppView.sendPackMessage(chatId, content)
+  );
   const viewModels: BotContainerViewModels = {
     adventureVM: getViewModel('adventureVM', () =>
       new AdventureViewModel(stores.adventureStore)),
@@ -416,7 +426,8 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
     viewModels.footballVM,
     viewModels.triviaVM,
     viewModels.waifuVM,
-    viewModels.mbgVM
+    viewModels.mbgVM,
+    packCommand
   );
 
   let disposed = false;

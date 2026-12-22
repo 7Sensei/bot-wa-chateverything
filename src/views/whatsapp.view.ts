@@ -12,6 +12,7 @@ import { OutboundThrottle } from '../utils/outbound-throttle.js';
 import type { AutoSholatViewModel } from '../viewmodels/auto-sholat.vm.js';
 
 export type WASocket = ReturnType<typeof makeWASocket>;
+export type WhatsAppOutboundContent = Parameters<WASocket['sendMessage']>[1];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -754,5 +755,14 @@ export class WhatsAppView {
     } finally {
       if (messageId) this.forgetMessage(chatId, messageId);
     }
+  }
+
+  async sendPackMessage(
+    chatId: string,
+    content: WhatsAppOutboundContent
+  ): Promise<void> {
+    if (!this.sock) throw new Error('Socket WhatsApp belum terhubung.');
+    const sent = await this.sendMessageWithQuotedFallback(chatId, content);
+    if (!sent) throw new Error('WhatsApp gagal mengirim media pack.');
   }
 }

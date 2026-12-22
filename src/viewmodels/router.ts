@@ -41,6 +41,7 @@ import type { FootballViewModel } from './football.vm.js';
 import type { TriviaViewModel } from './trivia.vm.js';
 import type { WaifuViewModel } from './waifu.vm.js';
 import type { MbgViewModel } from './mbg.vm.js';
+import type { PackCommand } from '../commands/pack.js';
 
 export interface RouteResult {
   handled: boolean;
@@ -91,7 +92,8 @@ export class CommandRouter {
     private readonly footballVM: FootballViewModel,
     private readonly triviaVM: TriviaViewModel,
     private readonly waifuVM: WaifuViewModel,
-    private readonly mbgVM: MbgViewModel
+    private readonly mbgVM: MbgViewModel,
+    private readonly packCommand: PackCommand
   ) {
     this.registerCoreCommands();
   }
@@ -191,6 +193,7 @@ export class CommandRouter {
       await this.audioVM.handleAudio(context, true);
       return { handled: true };
     });
+    register(['pack'], (context) => this.packCommand.handle(context));
     register(['menu', 'help', 'bantuan'], async (context) => {
       const prefix = config.prefix;
       if (context.args.length > 1) {

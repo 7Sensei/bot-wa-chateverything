@@ -19,6 +19,7 @@ const CORE_MENU_GROUPS: readonly MenuGroup[] = [
       { commands: ['scrop', 'stikercrop'], icon: '🖼️', summary: 'Buat stiker dengan crop penuh.' },
       { commands: ['toimg', 'img'], icon: '📷', summary: 'Ubah stiker statis menjadi gambar.' },
       { commands: ['som', 'ss', 'soundsticker'], icon: '🔊', summary: 'Ubah video menjadi stiker bersuara.' },
+      { commands: ['pack'], icon: '📦', summary: 'Lihat dan kirim sound sticker pack dari Supabase (.pack <slug>).' },
     ],
   },
   {
