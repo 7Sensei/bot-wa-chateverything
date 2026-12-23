@@ -289,7 +289,8 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
   const packCommand = new PackCommand(
     services.stickerPackService,
     (chatId, text, messageId) => whatsAppView.sendMenu(chatId, text, messageId),
-    (chatId, content) => whatsAppView.sendPackMessage(chatId, content)
+    (chatId, content) => whatsAppView.sendPackMessage(chatId, content),
+    (chatId, input) => whatsAppView.sendPackSoundSticker(chatId, input)
   );
   const viewModels: BotContainerViewModels = {
     adventureVM: getViewModel('adventureVM', () =>

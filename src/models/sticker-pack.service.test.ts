@@ -52,7 +52,12 @@ test('manifest fetch parses media items from the encoded pack endpoint', async (
         count: 2,
         hasAudio: true,
         items: [
-          { id: 'sticker', src: 'https://assets.example/sticker.webp' },
+          {
+            id: 'sticker',
+            src: 'https://assets.example/sticker.webp',
+            audio: 'https://assets.example/sticker.ogg',
+            durationMs: 9250,
+          },
           { id: 'video', src: 'https://assets.example/video.webm', audio: 'https://assets.example/sound.ogg' },
         ],
       });
@@ -61,6 +66,8 @@ test('manifest fetch parses media items from the encoded pack endpoint', async (
 
   const manifest = await service.getStickerPackManifest('lofi');
   assert.equal(manifest.items.length, 2);
+  assert.equal(manifest.items[0]?.durationMs, 9250);
+  assert.equal(manifest.items[1]?.durationMs, undefined);
   assert.equal(manifest.items[1]?.audio, 'https://assets.example/sound.ogg');
 });
 

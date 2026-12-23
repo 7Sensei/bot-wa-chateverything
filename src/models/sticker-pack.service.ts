@@ -15,6 +15,7 @@ export interface StickerPackItem {
   id: string;
   src: string;
   audio?: string;
+  durationMs?: number;
 }
 
 export interface StickerPackManifest {
@@ -96,6 +97,16 @@ function parseItem(value: unknown): StickerPackItem {
   };
   if (value.audio !== undefined && value.audio !== null && value.audio !== '') {
     item.audio = validAssetUrl(value.audio, 'audio');
+  }
+  if (value.durationMs !== undefined) {
+    if (typeof value.durationMs !== 'number' ||
+      !Number.isFinite(value.durationMs) ||
+      value.durationMs <= 0) {
+      throw new StickerPackServiceError(
+        'Data sticker pack tidak valid: durationMs harus berupa angka positif.'
+      );
+    }
+    item.durationMs = value.durationMs;
   }
   return item;
 }

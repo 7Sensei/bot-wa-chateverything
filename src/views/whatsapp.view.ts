@@ -765,4 +765,13 @@ export class WhatsAppView {
     const sent = await this.sendMessageWithQuotedFallback(chatId, content);
     if (!sent) throw new Error('WhatsApp gagal mengirim media pack.');
   }
+
+  async sendPackSoundSticker(
+    chatId: string,
+    input: Omit<SoundStickerInput, 'quoted'>
+  ): Promise<void> {
+    if (!this.sock) throw new Error('Socket WhatsApp belum terhubung.');
+    const sentMessageId = await this.sendSoundStickerMessage(chatId, input);
+    if (!sentMessageId) throw new Error('WhatsApp gagal mengirim sound sticker pack.');
+  }
 }
