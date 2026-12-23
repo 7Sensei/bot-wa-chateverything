@@ -41,6 +41,7 @@ export interface BotConfig {
   readonly tmdbApiKey: string;
   supabaseUrl: string;
   readonly supabaseAnonKey: string;
+  readonly supabaseServiceRoleKey: string;
   supabaseHokBucket: string;
   supabaseHokPrefix: string;
 }
@@ -81,6 +82,7 @@ export const config: BotConfig = {
   tmdbApiKey: '',
   supabaseUrl: (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, ''),
   supabaseAnonKey: '',
+  supabaseServiceRoleKey: '',
   supabaseHokBucket: (process.env.SUPABASE_HOK_BUCKET || '').trim(),
   supabaseHokPrefix: (process.env.SUPABASE_HOK_PREFIX || 'heroes')
     .trim()
@@ -118,6 +120,13 @@ Object.defineProperty(config, 'tmdbApiKey', {
 
 Object.defineProperty(config, 'supabaseAnonKey', {
   value: (process.env.SUPABASE_ANON_KEY || '').trim(),
+  enumerable: false,
+  writable: false,
+  configurable: false,
+});
+
+Object.defineProperty(config, 'supabaseServiceRoleKey', {
+  value: (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim(),
   enumerable: false,
   writable: false,
   configurable: false,

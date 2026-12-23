@@ -35,6 +35,8 @@ const FIELD_STICKER_AUDIO = 26;    // StickerMessage.<audio>, belum ada di proto
 const FIELD_SOUND_WRAPPER = 134;   // Message.<FutureProofMessage stiker bersuara>
 const FIELD_FUTURE_PROOF_MESSAGE = 1;
 const SIDECAR_CHUNK = 64 * 1024;
+export const SOUND_STICKER_MAX_WEBP_BYTES = 500_000;
+export const SOUND_STICKER_MAX_AUDIO_BYTES = 256_000;
 
 /**
  * Menandai objek Message yang harus dikirim dalam format stiker bersuara.
@@ -140,6 +142,24 @@ export type SoundStickerInput = {
   quoted?: WAMessage;
 };
 
+export function assertSoundStickerLimits(input: SoundStickerInput): void {
+  if (!Buffer.isBuffer(input.sticker) || input.sticker.length === 0) {
+    throw new Error('File WebP sound sticker kosong atau tidak valid.');
+  }
+  if (input.sticker.length > SOUND_STICKER_MAX_WEBP_BYTES) {
+    throw new Error(`WebP sound sticker melebihi batas ${SOUND_STICKER_MAX_WEBP_BYTES} byte.`);
+  }
+  if (!Buffer.isBuffer(input.audio) || input.audio.length === 0) {
+    throw new Error('File Ogg sound sticker kosong atau tidak valid.');
+  }
+  if (input.audio.length > SOUND_STICKER_MAX_AUDIO_BYTES) {
+    throw new Error(`Audio sound sticker melebihi batas ${SOUND_STICKER_MAX_AUDIO_BYTES} byte.`);
+  }
+  if (!Number.isFinite(input.durationMs) || input.durationMs <= 0) {
+    throw new Error('Durasi sound sticker harus berupa angka positif.');
+  }
+}
+
 /**
  * Mengunggah kedua media (visual stiker & audio), merakit struktur pesan stiker bersuara,
  * dan mengirimkannya melalui relayMessage Baileys. Mengembalikan ID pesan WhatsApp.
@@ -150,6 +170,7 @@ export async function sendSoundSticker(
   input: SoundStickerInput
 ): Promise<string> {
   if (!socket.user?.id) throw new Error('Socket WhatsApp belum terautentikasi.');
+  assertSoundStickerLimits(input);
 
   const options = { upload: socket.waUploadToServer, mediaUploadTimeoutMs: 60_000 };
   const visual = await prepareWAMessageMedia(

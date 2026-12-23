@@ -389,9 +389,17 @@ export function createWhatsAppConnection(
 
         let isGroupAdmin = false;
         let isBotAdmin = false;
+        const isOwner = connectionRuntime.settingsVM.isOwnerUser(senderId, alternateSenderId);
+        const packSubcommand = rawCommand === 'pack'
+          ? rawText.slice(config.prefix.length).trim().split(/\s+/)[1]?.toLowerCase()
+          : undefined;
         if (
           isGroup &&
-          (rawCommand === 'welcome' || commandPluginManager.requiresGroupMetadata(rawCommand))
+          (
+            rawCommand === 'welcome' ||
+            (rawCommand === 'pack' && !isOwner && (packSubcommand === 'upload' || packSubcommand === 'refresh')) ||
+            commandPluginManager.requiresGroupMetadata(rawCommand)
+          )
         ) {
           try {
             const metadata = await connectionSock.groupMetadata(chatId);
@@ -462,7 +470,7 @@ export function createWhatsAppConnection(
           isGroupAdmin,
           isSenderAdmin: isGroupAdmin,
           isBotAdmin,
-          isOwner: connectionRuntime.settingsVM.isOwnerUser(senderId, alternateSenderId),
+          isOwner,
           media,
         };
 

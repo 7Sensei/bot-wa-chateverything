@@ -29,7 +29,9 @@ import { WageService } from '../models/wage.service.js';
 import { WaifuService } from '../models/waifu.service.js';
 import { HokHeroService } from '../models/hok-hero.service.js';
 import { StickerPackService } from '../models/sticker-pack.service.js';
+import { videoToSoundSticker } from '../models/sticker.service.js';
 import { HttpJsonCache } from '../utils/http-cache.js';
+import { mediaQueue } from '../utils/queue.js';
 import { AmongUsViewModel } from '../viewmodels/among-us.vm.js';
 import { AdventureViewModel } from '../viewmodels/adventure.vm.js';
 import { AudioViewModel } from '../viewmodels/audio.vm.js';
@@ -214,7 +216,10 @@ function createDefaultServices(httpCache: HttpJsonCache): BotContainerServices {
     tmdbService: new TmdbService({ httpCache }),
     waifuService: new WaifuService({ httpCache }),
     hokHeroService: new HokHeroService({ config }),
-    stickerPackService: new StickerPackService({ supabaseUrl: config.supabaseUrl }),
+    stickerPackService: new StickerPackService({
+      supabaseUrl: config.supabaseUrl,
+      serviceRoleKey: config.supabaseServiceRoleKey,
+    }),
   };
 }
 
@@ -290,7 +295,11 @@ export function createBotContainer(options: BotContainerOptions = {}): BotContai
     services.stickerPackService,
     (chatId, text, messageId) => whatsAppView.sendMenu(chatId, text, messageId),
     (chatId, content) => whatsAppView.sendPackMessage(chatId, content),
-    (chatId, input) => whatsAppView.sendPackSoundSticker(chatId, input)
+    (chatId, input) => whatsAppView.sendPackSoundSticker(chatId, input),
+    undefined,
+    undefined,
+    undefined,
+    (input) => mediaQueue.enqueue(() => videoToSoundSticker(input))
   );
   const viewModels: BotContainerViewModels = {
     adventureVM: getViewModel('adventureVM', () =>

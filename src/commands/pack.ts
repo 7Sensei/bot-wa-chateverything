@@ -1,11 +1,16 @@
-import type { ParsedCommand } from '../utils/message-extractor.js';
+import type { ParsedCommand, ParsedMedia } from '../utils/message-extractor.js';
 import type { WhatsAppOutboundContent } from '../views/whatsapp.view.js';
 import {
   StickerPackNotFoundError,
   StickerPackService,
   type StickerPackManifest,
 } from '../models/sticker-pack.service.js';
-import type { SoundStickerInput } from '../models/sound-sticker.service.js';
+import {
+  assertSoundStickerLimits,
+  SOUND_STICKER_MAX_WEBP_BYTES,
+  type SoundStickerInput,
+} from '../models/sound-sticker.service.js';
+import type { SoundStickerResult } from '../models/types.js';
 
 export interface PackCommandResult {
   handled: true;
@@ -19,6 +24,7 @@ type SendSoundSticker = (
   chatId: string,
   input: Omit<SoundStickerInput, 'quoted'>
 ) => Promise<void>;
+type BuildSoundSticker = (input: Buffer) => Promise<SoundStickerResult>;
 type Wait = (milliseconds: number) => Promise<void>;
 
 const delay: Wait = (milliseconds) =>
@@ -35,6 +41,17 @@ function assetContent(url: string): WhatsAppOutboundContent {
 
 function isWebpUrl(url: string): boolean {
   return new URL(url).pathname.toLowerCase().endsWith('.webp');
+}
+
+function isWebpBuffer(buffer: Buffer): boolean {
+  return buffer.length >= 20 &&
+    buffer.toString('ascii', 0, 4) === 'RIFF' &&
+    buffer.toString('ascii', 8, 12) === 'WEBP';
+}
+
+function isAuthorizedPackManager(context: ParsedCommand): boolean {
+  return context.isOwner === true ||
+    (context.isGroup === true && (context.isSenderAdmin ?? context.isGroupAdmin) === true);
 }
 
 function formatPackList(packs: Awaited<ReturnType<StickerPackService['getStickerPacks']>>): string {
@@ -64,7 +81,8 @@ export class PackCommand {
     private readonly sendSoundSticker: SendSoundSticker,
     private readonly wait: Wait = delay,
     private readonly fetchImpl: typeof fetch = fetch,
-    private readonly timeoutMs = 15_000
+    private readonly timeoutMs = 15_000,
+    private readonly buildSoundSticker?: BuildSoundSticker
   ) {
     if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
       throw new RangeError('Batas waktu unduhan sticker pack harus positif.');
@@ -72,6 +90,60 @@ export class PackCommand {
   }
 
   async handle(context: ParsedCommand): Promise<PackCommandResult> {
+    const subcommand = context.args[0]?.toLowerCase();
+    if (subcommand === 'upload') {
+      const slug = context.args[1];
+      if (context.args.length !== 2 || !slug) {
+        return {
+          handled: true,
+          isMenu: true,
+          menuText: 'Gunakan *.pack upload <slug>* sambil melampirkan atau me-reply stiker WebP atau video/GIF.',
+        };
+      }
+      if (!isAuthorizedPackManager(context)) {
+        return {
+          handled: true,
+          isMenu: true,
+          menuText: '❌ Upload pack hanya dapat digunakan oleh owner bot atau admin grup.',
+        };
+      }
+      return this.uploadItem(context, slug.trim().toLowerCase());
+    }
+
+    if (subcommand === 'refresh') {
+      if (context.args.length !== 1) {
+        return { handled: true, isMenu: true, menuText: 'Gunakan *.pack refresh*.' };
+      }
+      if (!isAuthorizedPackManager(context)) {
+        return {
+          handled: true,
+          isMenu: true,
+          menuText: '❌ Refresh daftar pack hanya dapat digunakan oleh owner bot atau admin grup.',
+        };
+      }
+      try {
+        const packs = await this.service.refreshStickerPacksFromSupabase();
+        return {
+          handled: true,
+          isMenu: true,
+          menuText: `✅ Daftar pack berhasil diperbarui dari Supabase.\n\n${formatPackList(packs)}`,
+        };
+      } catch (error) {
+        return { handled: true, isMenu: true, menuText: failureMessage(error, '') };
+      }
+    }
+
+    if (subcommand === 'list') {
+      if (context.args.length !== 1) {
+        return {
+          handled: true,
+          isMenu: true,
+          menuText: 'Gunakan *.pack list* atau *.pack <slug>*.',
+        };
+      }
+      return this.listPacks();
+    }
+
     if (context.args.length > 1) {
       return {
         handled: true,
@@ -82,19 +154,7 @@ export class PackCommand {
 
     const slug = context.args[0];
     if (!slug) {
-      try {
-        return {
-          handled: true,
-          isMenu: true,
-          menuText: formatPackList(await this.service.getStickerPacks()),
-        };
-      } catch (error) {
-        return {
-          handled: true,
-          isMenu: true,
-          menuText: failureMessage(error, ''),
-        };
-      }
+      return this.listPacks();
     }
 
     let manifest: StickerPackManifest;
@@ -146,6 +206,155 @@ export class PackCommand {
         isMenu: true,
         menuText: `❌ Pengiriman pack "${slug}" terhenti${itemNumber ? ` pada item ${itemNumber}` : ''} dari ${manifest.count}. ${error instanceof Error ? error.message : 'Coba lagi nanti.'}`,
       };
+    }
+  }
+
+  private async listPacks(): Promise<PackCommandResult> {
+    try {
+      return {
+        handled: true,
+        isMenu: true,
+        menuText: formatPackList(await this.service.getStickerPacks()),
+      };
+    } catch (error) {
+      return {
+        handled: true,
+        isMenu: true,
+        menuText: failureMessage(error, ''),
+      };
+    }
+  }
+
+  private async uploadItem(
+    context: ParsedCommand,
+    slug: string
+  ): Promise<PackCommandResult> {
+    try {
+      if (!/^[a-z0-9][a-z0-9_-]*$/i.test(slug)) {
+        throw new Error('Slug pack tidak valid. Gunakan huruf, angka, tanda hubung, atau garis bawah.');
+      }
+      if (!context.media) {
+        throw new Error('Lampirkan atau reply stiker WebP atau video/GIF dengan *.pack upload <slug>*.');
+      }
+
+      const asset = await this.prepareUploadAsset(context.media);
+      const existing = await this.getExistingManifest(slug);
+      const nextNumber = existing.items.reduce((highest, item) => {
+        const itemNumber = /^\d+$/.test(item.id) ? Number(item.id) : 0;
+        return Math.max(highest, itemNumber);
+      }, 0) + 1;
+      const id = String(nextNumber).padStart(2, '0');
+      const stickerFileName = `${id}.webp`;
+      const stickerUrl = await this.service.uploadPackAsset(
+        slug,
+        stickerFileName,
+        asset.sticker,
+        'image/webp'
+      );
+
+      const newItem: StickerPackManifest['items'][number] = {
+        id,
+        src: stickerUrl,
+      };
+      if (asset.audio) {
+        const audioFileName = `${id}.ogg`;
+        const audioUrl = await this.service.uploadPackAsset(
+          slug,
+          audioFileName,
+          asset.audio,
+          'audio/ogg'
+        );
+        newItem.audio = audioUrl;
+        newItem.durationMs = asset.durationMs;
+      }
+
+      const items = [...existing.items, newItem];
+      const manifest: StickerPackManifest = {
+        slug,
+        count: items.length,
+        hasAudio: items.some((item) => Boolean(item.audio)),
+        items,
+      };
+      await this.service.uploadPackAsset(
+        slug,
+        'manifest.json',
+        Buffer.from(JSON.stringify(manifest, null, 2)),
+        'application/json'
+      );
+      await this.service.rebuildAndUploadPacksJson();
+
+      return {
+        handled: true,
+        isMenu: true,
+        menuText:
+          `✅ Berhasil menambahkan item *${id}* ke pack *${slug}*.\n` +
+          `Jumlah item sekarang: *${items.length}*.\n` +
+          `WebP: ${stickerUrl}` +
+          (newItem.audio ? `\nAudio: ${newItem.audio}` : ''),
+      };
+    } catch (error) {
+      return {
+        handled: true,
+        isMenu: true,
+        menuText: `❌ Gagal mengunggah item ke pack "${slug}". ${error instanceof Error ? error.message : 'Coba lagi nanti.'}`,
+      };
+    }
+  }
+
+  private async getExistingManifest(slug: string): Promise<StickerPackManifest> {
+    try {
+      return await this.service.getStickerPackManifest(slug);
+    } catch (error) {
+      if (!(error instanceof StickerPackNotFoundError)) throw error;
+      return { slug, count: 0, hasAudio: false, items: [] };
+    }
+  }
+
+  private async prepareUploadAsset(
+    media: ParsedMedia
+  ): Promise<{ sticker: Buffer; audio?: Buffer; durationMs?: number }> {
+    const mimeType = media.mimetype.toLowerCase();
+    if (mimeType === 'image/webp' || media.fileName?.toLowerCase().endsWith('.webp')) {
+      if (media.fileLength && media.fileLength > SOUND_STICKER_MAX_WEBP_BYTES) {
+        throw new Error(`WebP melebihi batas ${SOUND_STICKER_MAX_WEBP_BYTES} byte.`);
+      }
+      const sticker = await media.download();
+      this.assertValidWebp(sticker);
+      return { sticker };
+    }
+
+    if (!mimeType.startsWith('video/') && !media.isAnimated) {
+      throw new Error('Format tidak didukung. Gunakan stiker WebP atau video/GIF bersuara.');
+    }
+    if (!this.buildSoundSticker) {
+      throw new Error('Pemroses sound sticker belum tersedia.');
+    }
+
+    const source = await media.download();
+    const result = await this.buildSoundSticker(source);
+    this.assertValidWebp(result.sticker);
+    if (!result.hasAudio) return { sticker: result.sticker };
+    if (!result.audio) {
+      throw new Error('Audio sound sticker tidak berhasil dibuat.');
+    }
+
+    const soundSticker = {
+      sticker: result.sticker,
+      audio: result.audio,
+      durationMs: result.durationMs,
+    };
+    assertSoundStickerLimits(soundSticker);
+    return {
+      sticker: result.sticker,
+      audio: result.audio,
+      durationMs: result.durationMs,
+    };
+  }
+
+  private assertValidWebp(sticker: Buffer): void {
+    if (!isWebpBuffer(sticker)) throw new Error('Media yang diterima bukan file WebP yang valid.');
+    if (sticker.length > SOUND_STICKER_MAX_WEBP_BYTES) {
+      throw new Error(`WebP melebihi batas ${SOUND_STICKER_MAX_WEBP_BYTES} byte.`);
     }
   }
 

@@ -92,3 +92,134 @@ test('HTTP failures and malformed JSON are reported explicitly', async () => {
   });
   await assert.rejects(invalidJson.getStickerPacks(), /bukan JSON yang valid/);
 });
+
+test('remote pack folder listing uses the service role and ignores files', async () => {
+  let requestBody: unknown;
+  const service = new StickerPackService({
+    supabaseUrl: 'https://supabase.example',
+    serviceRoleKey: 'service-role-secret',
+    fetchImpl: async (input, init = {}) => {
+      assert.equal(String(input), 'https://supabase.example/storage/v1/object/list/assets-stickers');
+      assert.equal(init.method, 'POST');
+      const headers = new Headers(init.headers);
+      assert.equal(headers.get('Authorization'), 'Bearer service-role-secret');
+      assert.equal(headers.get('apikey'), 'service-role-secret');
+      requestBody = JSON.parse(String(init.body));
+      return Response.json([
+        { id: null, name: 'lofi' },
+        { id: 'file-id', name: '01.webp' },
+        { id: null, name: '.emptyFolderPlaceholder' },
+      ]);
+    },
+  });
+
+  assert.deepEqual(await service.listRemotePackFolders(), ['lofi']);
+  assert.deepEqual(requestBody, {
+    prefix: 'pack',
+    limit: 100,
+    offset: 0,
+    sortBy: { column: 'name', order: 'asc' },
+  });
+});
+
+test('remote refresh reads manifests and updates the six-hour cache', async () => {
+  let requests = 0;
+  const service = new StickerPackService({
+    supabaseUrl: 'https://supabase.example',
+    serviceRoleKey: 'service-role-secret',
+    fetchImpl: async (input, init = {}) => {
+      requests += 1;
+      if (init.method === 'POST') {
+        return Response.json([{ id: null, name: 'lofi' }]);
+      }
+      assert.equal(
+        String(input),
+        'https://supabase.example/storage/v1/object/public/assets-stickers/pack/lofi/manifest.json'
+      );
+      return Response.json({
+        slug: 'lofi',
+        count: 1,
+        hasAudio: true,
+        items: [{
+          id: '01',
+          src: 'https://assets.example/01.webp',
+          audio: 'https://assets.example/01.ogg',
+          durationMs: 9250,
+        }],
+      });
+    },
+  });
+
+  const refreshed = await service.refreshStickerPacksFromSupabase();
+  assert.equal(refreshed.length, 1);
+  assert.equal(refreshed[0]?.slug, 'lofi');
+  assert.equal(refreshed[0]?.stickers[0]?.durationMs, 9250);
+  assert.deepEqual(await service.getStickerPacks(), refreshed);
+  assert.equal(requests, 2);
+});
+
+test('asset upload uses the storage endpoint, service role, and upsert header', async () => {
+  const asset = Buffer.from([1, 2, 3]);
+  const service = new StickerPackService({
+    supabaseUrl: 'https://supabase.example',
+    serviceRoleKey: 'service-role-secret',
+    fetchImpl: async (input, init = {}) => {
+      assert.equal(
+        String(input),
+        'https://supabase.example/storage/v1/object/assets-stickers/pack/lofi/01.webp'
+      );
+      assert.equal(init.method, 'POST');
+      const headers = new Headers(init.headers);
+      assert.equal(headers.get('Authorization'), 'Bearer service-role-secret');
+      assert.equal(headers.get('Content-Type'), 'image/webp');
+      assert.equal(headers.get('x-upsert'), 'true');
+      assert.deepEqual(Buffer.from(await new Response(init.body).arrayBuffer()), asset);
+      return new Response('uploaded', { status: 200 });
+    },
+  });
+
+  assert.equal(
+    await service.uploadPackAsset('lofi', '01.webp', asset, 'image/webp'),
+    'https://supabase.example/storage/v1/object/public/assets-stickers/pack/lofi/01.webp'
+  );
+});
+
+test('remote folder listing reports HTTP failures explicitly', async () => {
+  const service = new StickerPackService({
+    serviceRoleKey: 'service-role-secret',
+    fetchImpl: async () => new Response(null, { status: 403 }),
+  });
+
+  await assert.rejects(service.listRemotePackFolders(), /HTTP 403/);
+});
+
+test('remote refresh reports folders without manifests instead of silently omitting them', async () => {
+  const service = new StickerPackService({
+    serviceRoleKey: 'service-role-secret',
+    fetchImpl: async (input, init = {}) => {
+      if (init.method === 'POST') return Response.json([{ id: null, name: 'broken-pack' }]);
+      return new Response(null, { status: 404 });
+    },
+  });
+
+  await assert.rejects(
+    service.refreshStickerPacksFromSupabase(),
+    /Folder pack "broken-pack" tidak memiliki manifest\.json/
+  );
+});
+
+test('empty remote refresh also replaces the cached public pack list', async () => {
+  let requests = 0;
+  const service = new StickerPackService({
+    serviceRoleKey: 'service-role-secret',
+    fetchImpl: async (_input, init = {}) => {
+      requests += 1;
+      assert.equal(init.method, 'POST');
+      return Response.json([]);
+    },
+  });
+
+  assert.deepEqual(await service.refreshStickerPacksFromSupabase(), []);
+  assert.deepEqual(await service.getStickerPacks(), []);
+  assert.equal(requests, 1);
+});

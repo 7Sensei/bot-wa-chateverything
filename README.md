@@ -33,7 +33,7 @@ Bot WhatsApp modular berbasis **TypeScript (ESM)** dengan arsitektur **MVVM + Pl
 
 | Kategori | Fitur & Perintah Utama | Ringkasan |
 |---|---|---|
-| **Stiker & Konversi Media** | `.s` / `.stiker` / `.sticker`, `.scrop`, `.toimg`, `.som` / `.ss`, `.pack`, `.audio` / `.mp3` / `.potong` / `.trim`, `.vn`, `.exif` | Konversi gambar, video, GIF, WebM, dan WebP menjadi stiker statis/animasi 512×512 (`< 1 MB`), **sound sticker** (`< 500 KB` WebP + `< 256 KB` Ogg Opus), unduh sound sticker pack publik, ekstraksi/potong MP3, Voice Note PTT, efek audio (`bass`, `chipmunk`, `lambat`, `robot`), serta edit/inspeksi metadata pack & author. Semua proses `ffmpeg` berjalan lewat antrean `1` job pada satu waktu agar aman bagi RAM Termux. |
+| **Stiker & Konversi Media** | `.s` / `.stiker` / `.sticker`, `.scrop`, `.toimg`, `.som` / `.ss`, `.pack`, `.audio` / `.mp3` / `.potong` / `.trim`, `.vn`, `.exif` | Konversi gambar, video, GIF, WebM, dan WebP menjadi stiker statis/animasi 512×512 (`< 1 MB`), **sound sticker** (`< 500 KB` WebP + `< 256 KB` Ogg Opus), unduh, refresh, dan unggah sticker pack publik, ekstraksi/potong MP3, Voice Note PTT, efek audio (`bass`, `chipmunk`, `lambat`, `robot`), serta edit/inspeksi metadata pack & author. Semua proses `ffmpeg` berjalan lewat antrean `1` job pada satu waktu agar aman bagi RAM Termux. |
 | **Islami & Pengingat Otomatis** | `.islam` / `.muslim` / `.islami`, `.sholat`, `.quran`, `.hadis`, `.arbain`, `.husna`, `.hijriah`, `.kiblat`, `.autosholat` | Panduan ibadah terstruktur via MyQuran API v3 tanpa API key: jadwal sholat & imsakiyah, Al-Qur’an & tafsir, hadis & Arbain Nawawi, Asmaul Husna, kalender Hijriah, arah kiblat, serta pengingat jadwal sholat otomatis grup (`.autosholat`, khusus owner dari `BOT_OWNER_JIDS` di `.env`). |
 | **Game Grup & Trivia** | `.tebak`, `.petunjuk`, `.trivia`, `.amongus`, `.c4`, `.suit`, `.susunkata`, `.ttt`, `.hangman`, `.bomb`, `.guess`, `.berburu`, `.mancing`, `.tcg` | **Tebak Gambar (`.tebak`)** dengan progres grup **20 gambar per level**, *disk pre-caching* otomatis (`data/cache/tebak/`), batas waktu **5 menit** + *auto-reveal*, `.petunjuk`, `.tebak skip`, dan klasemen `.tebak top`. Ditambah `.trivia` (timer **3 menit** + *auto-reveal*) serta berbagai mini-game grup & RPG persisten. |
 | **Informasi, Hiburan & Utilitas** | `.bola`, `.gempa`, `.cuaca`, `.nowcast`, `.sembako`, `.het`, `.bbm`, `.ojol`, `.ump` / `.umk`, `.kodepos`, `.libur`, `.kurs`, `.crypto`, `.ghstalk`, `.tmdb`, `.anime` / `.manga`, `.cekwaifu` / `.waifu`, `.steam` | Data publik real-time dan ber-cache: klasemen & jadwal bola ESPN, gempa & cuaca BMKG, harga pangan PIHPS/HET/BBM/ojol, UMP/UMK, kode pos, hari libur nasional, kurs valas & kripto, profil GitHub, film/serial TMDB, MyAnimeList, waifu karakter dari AniList, Steam, serta hiburan lokal (`.mandi`, `.cekiman`, `.cekmasadepan`, `.cekmental`, `.cekhoki`, `.cekkhodam`, `.cekjodoh`, `.roast`, `.pantun`, `.siapa`, `.ship`, dll.). |
@@ -153,7 +153,8 @@ Seluruh variabel tersedia di [`.env.example`](./.env.example). Variabel penting 
 | `TEBAK_IMAGE_URL_TEMPLATE` | `https://<akun>.github.io/<repo>/level/{level}/{file}.webp` | Template URL gambar soal (wajib diawali `https://` dan memuat `{file}`) |
 | `TEBAK_IMAGE_CACHE_MB` | `50` | Batas cache gambar `.tebak` (RAM LRU & cache disk `data/cache/tebak/`) |
 | `TEBAK_ANSWER_WINDOW_SEC` | `300` | Batas waktu menjawab soal `.tebak` (detik; default 5 menit) |
-| `SUPABASE_URL` / `SUPABASE_ANON_KEY` / `SUPABASE_HOK_BUCKET` | *(kosong)* | Konfigurasi Supabase Storage publik untuk `.cekmbg`; bucket contoh `assets-hok-female` |
+| `SUPABASE_URL` / `SUPABASE_ANON_KEY` / `SUPABASE_HOK_BUCKET` | *(kosong)* | Konfigurasi Supabase Storage untuk `.cekmbg` dan `.pack`; bucket `.pack` adalah `assets-stickers` |
+| `SUPABASE_SERVICE_ROLE_KEY` | *(kosong)* | Kunci rahasia untuk `.pack refresh` dan `.pack upload`; jangan dibagikan atau dicatat di log |
 | `SUPABASE_HOK_PREFIX` | `heroes` | Prefix folder hero di dalam bucket `.cekmbg` |
 | `MAL_CLIENT_ID`, `APITCG_API_KEY`, `TMDB_API_KEY` | *(kosong)* | API key opsional untuk MyAnimeList, API TCG, dan TMDB |
 
@@ -222,7 +223,10 @@ Gunakan `.menu` di WhatsApp untuk melihat daftar kategori, `.menu all` untuk sem
 | `.toimg` / `.img` | Ubah stiker statis menjadi gambar PNG |
 | `.exif` | Lihat metadata pack, author, dan emoji dari stiker yang dibalas |
 | `.som` / `.ss` / `.soundsticker` | Ubah video/GIF/WebM menjadi stiker bersuara (otomatis fallback ke stiker biasa jika tanpa audio) |
-| `.pack` / `.pack <slug>` | Lihat daftar sound sticker pack publik atau kirim seluruh isi pack berdasarkan slug |
+| `.pack` / `.pack list` | Lihat daftar pack publik dan contoh perintah berdasarkan slug |
+| `.pack <slug>` | Kirim seluruh isi sticker/sound sticker pack berdasarkan slug |
+| `.pack refresh` | Ambil ulang daftar folder dan manifest dari Supabase Storage (owner/admin grup) |
+| `.pack upload <slug>` | Lampirkan atau reply stiker WebP atau video/GIF; owner/admin grup dapat menambahkannya ke pack. Sound sticker dibatasi WebP ≤ 500.000 byte dan Ogg ≤ 256.000 byte |
 | `.audio` / `.mp3` / `.potong` / `.trim` | Ekstrak MP3 atau potong audio (`<mulai> <durasi>` dan efek opsional) |
 | `.vn` / `.voicenote` / `.ptt` | Konversi audio/video ke Voice Note PTT (`bass`, `chipmunk`, `lambat`, `robot`) |
 | `.menu` / `.help` / `.bantuan` | Tampilkan kategori fitur, semua command (`.menu all`), atau detail lengkap (`.menu alldetail`) |
